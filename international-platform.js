@@ -5,21 +5,23 @@
   const labels = {
     ministry_history:"Ministry History", leadership:"Leadership", prophetic_teaching:"Prophetic Teachings",
     crusade:"International Crusades", humanitarian:"Humanitarian Foundation", blog:"Christian Blog",
-    bookstore:"Christian Bookstore", broadcast:"Broadcast Archive", testimony:"Testimony Archive"
+    bookstore:"Christian Bookstore", broadcast:"Broadcast Archive", testimony:"Testimony Archive", hymn:"Gospel Hymns"
   };
   const mount = {
     ministry_history:"historyContent", leadership:"leadershipContent", prophetic_teaching:"propheticContent",
     crusade:"crusadeContent", humanitarian:"humanitarianContent", blog:"blogContent",
-    bookstore:"bookstoreContent", broadcast:"broadcastContent", testimony:"testimonyContent"
+    bookstore:"bookstoreContent", broadcast:"broadcastContent", testimony:"testimonyContent", hymn:"hymnContent"
   };
   function card(x,type) {
     const image = x.image_url && /^https:\/\//i.test(x.image_url)
       ? '<img src="'+esc(x.image_url)+'" alt="" loading="lazy" style="width:100%;aspect-ratio:16/9;object-fit:cover">'
       : '<div class="thumb">'+(type==="bookstore"?"▤":"✦")+'</div>';
-    const media = x.media_url && /^https:\/\//i.test(x.media_url)
+    const media = type!=="bookstore" && x.media_url && /^https:\/\//i.test(x.media_url)
       ? (/\.(mp4|webm|mov)(?:$|[?#])/i.test(x.media_url)
         ? '<video controls playsinline preload="metadata" src="'+esc(x.media_url)+'" style="width:100%;max-height:230px">'+(x.subtitles_url && /^https:\/\//i.test(x.subtitles_url) ? '<track kind="subtitles" src="'+esc(x.subtitles_url)+'" srclang="'+esc(x.subtitle_language||"en")+'" label="'+esc(x.language||"English")+'" default>' : '')+'</video>'
-        : '<a target="_blank" rel="noopener noreferrer" href="'+esc(x.media_url)+'">Open media →</a>')
+        : (type==="hymn" && /\.(mp3|m4a|aac|ogg|wav)(?:$|[?#])/i.test(x.media_url)
+          ? '<audio controls preload="none" src="'+esc(x.media_url)+'" style="width:100%"></audio><a target="_blank" rel="noopener noreferrer" download href="'+esc(x.media_url)+'">Download hymn →</a>'
+          : '<a target="_blank" rel="noopener noreferrer" href="'+esc(x.media_url)+'">Open media →</a>'))
       : "";
     const pay = type==="bookstore" && Number(x.price_ngn)>0
       ? '<button class="btn" type="button" data-buy-book="'+esc(x.id)+'" data-title="'+esc(x.title)+'" data-amount="'+Number(x.price_ngn)+'">Buy securely with Paystack</button>'
@@ -72,14 +74,14 @@
       '<div class="item"><span><b>'+esc(x.title)+'</b><br>'+esc(labels[x.content_type]||x.content_type)+' • '+esc(x.language||"English")+' • '+(x.published?"Published":"Draft")+' • '+(x.approved?"Approved":"Awaiting approval")+'</span><span><button type="button" data-content-edit="'+esc(x.id)+'">Edit</button> <button type="button" data-content-toggle="'+esc(x.id)+'" data-published="'+x.published+'">'+(x.published?"Unpublish":"Publish")+'</button> <button type="button" data-content-delete="'+esc(x.id)+'">Delete</button></span></div>'
     ).join("")||'<p class="empty">No international content has been added yet.</p>';
   }
-  async function uploadContentAsset(file,folder,maxBytes){
+  async function uploadContentAsset(file,folder,maxBytes,bucket="thoci-media"){
     if(!file)return null;
     if(file.size>maxBytes)throw new Error("The selected "+folder+" file is too large.");
     const clean=file.name.normalize("NFKD").replace(/[^a-zA-Z0-9._-]/g,"-").slice(-100);
     const path=folder+"/"+crypto.randomUUID()+"-"+clean;
-    const {data,error}=await window.db.storage.from("thoci-media").upload(path,file,{cacheControl:"3600",upsert:false,contentType:file.type});
+    const {data,error}=await window.db.storage.from(bucket).upload(path,file,{cacheControl:"3600",upsert:false,contentType:file.type});
     if(error)throw error;
-    const {data:publicData}=window.db.storage.from("thoci-media").getPublicUrl(data.path);
+    const {data:publicData}=window.db.storage.from(bucket).getPublicUrl(data.path);
     return {url:publicData.publicUrl,path:data.path};
   }
   if(contentForm) contentForm.addEventListener("submit",async e=>{
@@ -89,10 +91,10 @@
     try{
       const image=await uploadContentAsset(contentForm.elements.image_file.files[0],"images",15*1024*1024);
       if(image)uploaded.push(image);
-      const resource=await uploadContentAsset(contentForm.elements.resource_file.files[0],"resources",500*1024*1024);
+      const resource=await uploadContentAsset(contentForm.elements.resource_file.files[0],"resources",500*1024*1024,f.content_type==="bookstore"?"thoci-store":"thoci-media");
       if(resource)uploaded.push(resource);
       const record={content_type:f.content_type,title:f.title.trim(),summary:f.summary||null,body:f.body||null,
-        image_url:image?.url||f.image_url||null,media_url:resource?.url||f.media_url||null,subtitles_url:f.subtitles_url||null,
+        image_url:image?.url||f.image_url||null,media_url:f.content_type==="bookstore"?null:(resource?.url||f.media_url||null),resource_path:f.content_type==="bookstore"?(resource?.path||null):null,subtitles_url:f.subtitles_url||null,
         subtitle_language:f.subtitle_language||"en",country:f.country||null,location:f.location||null,
         event_date:f.event_date?new Date(f.event_date).toISOString():null,language:f.language||"English",
         price_ngn:f.price_ngn?Number(f.price_ngn):null,external_payment_url:f.external_payment_url||null,
@@ -166,7 +168,7 @@
     const params=new URLSearchParams(location.search),order=params.get("book_order"),reference=params.get("reference");if(!order||!reference)return;
     const notice=$("bookPurchaseNotice");if(notice){notice.textContent="Verifying your Paystack payment…";notice.classList.add("show");}
     try{const response=await fetch("https://thoci-office-api.onrender.com/api/bookstore/verify",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({order_id:order,reference})});
-      const result=await response.json();if(!response.ok)throw new Error(result.error||"Payment verification failed.");if(notice){notice.textContent=result.message;notice.classList.add("show");}
+      const result=await response.json();if(!response.ok)throw new Error(result.error||"Payment verification failed.");if(notice){notice.textContent=result.message;notice.classList.add("show");if(result.download_url){const link=document.createElement("a");link.href=result.download_url;link.target="_blank";link.rel="noopener noreferrer";link.textContent=" Download your purchased resource";link.style.display="inline-block";link.style.marginTop="8px";link.style.fontWeight="800";notice.appendChild(document.createElement("br"));notice.appendChild(link);}}
     }catch(err){if(notice){notice.textContent=err.message||"Payment verification is pending. Contact the ministry with your receipt.";notice.classList.add("show");}}
     const url=new URL(location.href);url.searchParams.delete("book_order");url.searchParams.delete("reference");history.replaceState({},document.title,url.pathname+url.search+url.hash);
   }
