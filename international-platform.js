@@ -1,6 +1,5 @@
-/* THOCI-TV international content modules. Requires the existing Supabase client in window.db. */
+/* THOCI-TV international ministry platform modules */
 (() => {
-  const db = window.db || (typeof window.supabase !== "undefined" ? null : null);
   const $ = id => document.getElementById(id);
   const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const labels = {
@@ -14,100 +13,144 @@
     bookstore:"bookstoreContent", broadcast:"broadcastContent"
   };
   function card(x,type) {
-    const image = x.image_url && /^https:\/\//i.test(x.image_url) ? '<img src="'+esc(x.image_url)+'" alt="" loading="lazy" style="width:100%;aspect-ratio:16/9;object-fit:cover">' : '<div class="thumb">'+(type==="bookstore"?"▤":"✦")+'</div>';
-    const media = x.media_url && /^https:\/\//i.test(x.media_url) ? ( /\.(mp4|webm|mov)(?:$|[?#])/i.test(x.media_url) ? '<video controls playsinline preload="metadata" src="'+esc(x.media_url)+'" style="width:100%;max-height:230px">'+(x.subtitles_url && /^https:\/\//i.test(x.subtitles_url) ? '<track kind="subtitles" src="'+esc(x.subtitles_url)+'" srclang="'+esc(x.subtitle_language||"en")+'" label="'+esc(x.language||"English")+'" default>' : '')+'</video>' : '<a target="_blank" rel="noopener" href="'+esc(x.media_url)+'">Open media →</a>') : "";
-    const pay = type==="bookstore" && Number(x.price_ngn)>0 ? '<button class="btn" type="button" data-buy-book="'+esc(x.id)+'" data-title="'+esc(x.title)+'" data-amount="'+Number(x.price_ngn)+'">Buy securely with Paystack</button>' : (type==="bookstore" && x.external_payment_url && /^https:\/\//i.test(x.external_payment_url) ? '<a class="btn" target="_blank" rel="noopener" href="'+esc(x.external_payment_url)+'">Purchase / Pay securely</a>' : "");
-    const meta = [x.country,x.location,x.event_date?new Date(x.event_date).toLocaleDateString():"",x.language].filter(Boolean).join(" • ");
-    return '<article class="card">'+image+'<div class="card-body"><small>'+esc(labels[type])+'</small><h3>'+esc(x.title)+'</h3>'+(meta?'<p>'+esc(meta)+'</p>':'')+(x.summary?'<p>'+esc(x.summary)+'</p>':'')+(x.body?'<p style="white-space:pre-wrap">'+esc(x.body)+'</p>':'')+media+(x.price_ngn?'<p><b>₦'+Number(x.price_ngn).toLocaleString("en-NG")+'</b></p>':'')+pay+'</div></article>';
+    const image = x.image_url && /^https:\/\//i.test(x.image_url)
+      ? '<img src="'+esc(x.image_url)+'" alt="" loading="lazy" style="width:100%;aspect-ratio:16/9;object-fit:cover">'
+      : '<div class="thumb">'+(type==="bookstore"?"▤":"✦")+'</div>';
+    const media = x.media_url && /^https:\/\//i.test(x.media_url)
+      ? (/\.(mp4|webm|mov)(?:$|[?#])/i.test(x.media_url)
+        ? '<video controls playsinline preload="metadata" src="'+esc(x.media_url)+'" style="width:100%;max-height:230px">'+(x.subtitles_url && /^https:\/\//i.test(x.subtitles_url) ? '<track kind="subtitles" src="'+esc(x.subtitles_url)+'" srclang="'+esc(x.subtitle_language||"en")+'" label="'+esc(x.language||"English")+'" default>' : '')+'</video>'
+        : '<a target="_blank" rel="noopener noreferrer" href="'+esc(x.media_url)+'">Open media →</a>')
+      : "";
+    const pay = type==="bookstore" && Number(x.price_ngn)>0
+      ? '<button class="btn" type="button" data-buy-book="'+esc(x.id)+'" data-title="'+esc(x.title)+'" data-amount="'+Number(x.price_ngn)+'">Buy securely with Paystack</button>'
+      : (type==="bookstore" && x.external_payment_url && /^https:\/\//i.test(x.external_payment_url)
+        ? '<a class="btn" target="_blank" rel="noopener noreferrer" href="'+esc(x.external_payment_url)+'">Purchase / Pay securely</a>' : "");
+    const meta=[x.country,x.location,x.event_date?new Date(x.event_date).toLocaleDateString():"",x.language].filter(Boolean).join(" • ");
+    return '<article class="card">'+image+'<div class="card-body"><small>'+esc(labels[type]||type)+'</small><h3>'+esc(x.title)+'</h3>'+(meta?'<p>'+esc(meta)+'</p>':'')+(x.summary?'<p>'+esc(x.summary)+'</p>':'')+(x.body?'<p style="white-space:pre-wrap">'+esc(x.body)+'</p>':'')+media+(Number(x.price_ngn)>0?'<p><b>₦'+Number(x.price_ngn).toLocaleString("en-NG")+'</b></p>':'')+pay+'</div></article>';
   }
   async function load() {
     if (!window.db) return;
+    const filter=$("contentLanguage")?.value || "";
     for (const [type,id] of Object.entries(mount)) {
       const target=$(id); if(!target) continue;
-      const {data,error}=await window.db.from("thoci_content").select("*").eq("content_type",type).eq("published",true).eq("approved",true).order("created_at",{ascending:false}).limit(60);
-      target.innerHTML=error?'<p class="empty">This section is being prepared. Please check again soon.</p>':chosen.length?chosen.map(x=>card(x,type)).join(""):'<p class="empty">THOCI will publish approved '+esc(labels[type].toLowerCase())+' updates here.</p>';
+      const {data,error}=await window.db.from("thoci_content").select("*")
+        .eq("content_type",type).eq("published",true).eq("approved",true)
+        .order("created_at",{ascending:false}).limit(100);
+      const chosen=(data||[]).filter(x=>!filter || (x.language||"English").toLowerCase()===filter.toLowerCase());
+      target.innerHTML=error
+        ? '<p class="empty">This section is temporarily unavailable. Please check again soon.</p>'
+        : chosen.length?chosen.map(x=>card(x,type)).join("")
+        : '<p class="empty">THOCI will publish approved '+esc(labels[type].toLowerCase())+' updates here.</p>';
     }
   }
-  document.addEventListener("DOMContentLoaded",()=>{load();loadTestimonyArchive();});
-  window.addEventListener("thoci:media-loaded",load);
+  async function loadTestimonyArchive() {
+    const target=$("testimonyArchive"); if(!target || !window.db)return;
+    const {data,error}=await window.db.from("thoci_submissions").select("id,name,message,created_at")
+      .eq("submission_type","Testimony").eq("approved",true).eq("published",true)
+      .order("created_at",{ascending:false}).limit(60);
+    target.innerHTML=error?'<p class="empty">The testimony archive is temporarily unavailable.</p>':
+      (data||[]).length?(data||[]).map(x=>'<article class="card"><div class="card-body"><small>Approved testimony</small><h3>'+esc(x.name||"Heirs family member")+'</h3><p style="white-space:pre-wrap">'+esc(x.message||"")+'</p></div></article>').join("")
+      :'<p class="empty">Approved testimonies will appear here after ministry review.</p>';
+  }
   window.thociInternationalReload=load;
+  window.thociTestimonyReload=loadTestimonyArchive;
+  $("contentLanguage")?.addEventListener("change",load);
 
-  const partnerForm = $("partnerForm");
-  if (partnerForm) partnerForm.addEventListener("submit", async e => {
-    e.preventDefault();
-    const f=Object.fromEntries(new FormData(partnerForm));
-    const notice=$("partnerNotice");
+  const partnerForm=$("partnerForm");
+  if(partnerForm) partnerForm.addEventListener("submit",async e=>{
+    e.preventDefault();const f=Object.fromEntries(new FormData(partnerForm)),notice=$("partnerNotice");
     const {error}=await window.db.from("thoci_partners").insert({name:f.name,email:f.email,contact:f.contact||null,country:f.country,partner_type:f.partner_type,message:f.message||null});
     if(error){notice.textContent="We could not receive this application yet. Please try again or email the ministry.";notice.classList.add("show");return;}
     partnerForm.reset();notice.textContent="Thank you. Your partnership application has been received for ministry review.";notice.classList.add("show");
   });
+
   const contentForm=$("internationalContentForm");
   async function renderContentAdmin(){
-    const target=$("internationalContentAdmin"); if(!target || !$("adminPanel") || $("adminPanel").classList.contains("hide"))return;
-    const {data,error}=await window.db.from("thoci_content").select("*").order("created_at",{ascending:false}).limit(150);
-    target.innerHTML=error?'<p class="empty">Content records are unavailable. Apply the international platform database migration and refresh.</p>':(data||[]).map(x=>'<div class="item"><span><b>'+esc(x.title)+'</b><br>'+esc(labels[x.content_type]||x.content_type)+' • '+(x.published?'Published':'Draft')+' • '+(x.approved?'Approved':'Awaiting approval')+'</span><span><button type="button" data-content-toggle="'+esc(x.id)+'" data-published="'+x.published+'">'+(x.published?'Unpublish':'Publish')+'</button> <button type="button" data-content-delete="'+esc(x.id)+'">Delete</button></span></div>').join("")||'<p class="empty">No international content has been added yet.</p>';
+    const target=$("internationalContentAdmin");if(!target||!$("adminPanel")||$("adminPanel").classList.contains("hide"))return;
+    const {data,error}=await window.db.from("thoci_content").select("*").order("created_at",{ascending:false}).limit(200);
+    target.innerHTML=error?'<p class="empty">Content records could not be loaded.</p>':(data||[]).map(x=>
+      '<div class="item"><span><b>'+esc(x.title)+'</b><br>'+esc(labels[x.content_type]||x.content_type)+' • '+esc(x.language||"English")+' • '+(x.published?"Published":"Draft")+' • '+(x.approved?"Approved":"Awaiting approval")+'</span><span><button type="button" data-content-edit="'+esc(x.id)+'">Edit</button> <button type="button" data-content-toggle="'+esc(x.id)+'" data-published="'+x.published+'">'+(x.published?"Unpublish":"Publish")+'</button> <button type="button" data-content-delete="'+esc(x.id)+'">Delete</button></span></div>'
+    ).join("")||'<p class="empty">No international content has been added yet.</p>';
   }
   if(contentForm) contentForm.addEventListener("submit",async e=>{
     e.preventDefault();const f=Object.fromEntries(new FormData(contentForm));
-    const record={content_type:f.content_type,title:f.title.trim(),summary:f.summary||null,body:f.body||null,image_url:f.image_url||null,media_url:f.media_url||null,subtitles_url:f.subtitles_url||null,subtitle_language:f.subtitle_language||"en",country:f.country||null,location:f.location||null,event_date:f.event_date?new Date(f.event_date).toISOString():null,language:f.language||"English",price_ngn:f.price_ngn?Number(f.price_ngn):null,external_payment_url:f.external_payment_url||null,approved:contentForm.elements.approved.checked,published:contentForm.elements.published.checked};
+    const record={content_type:f.content_type,title:f.title.trim(),summary:f.summary||null,body:f.body||null,
+      image_url:f.image_url||null,media_url:f.media_url||null,subtitles_url:f.subtitles_url||null,
+      subtitle_language:f.subtitle_language||"en",country:f.country||null,location:f.location||null,
+      event_date:f.event_date?new Date(f.event_date).toISOString():null,language:f.language||"English",
+      price_ngn:f.price_ngn?Number(f.price_ngn):null,external_payment_url:f.external_payment_url||null,
+      approved:contentForm.elements.approved.checked,published:contentForm.elements.published.checked};
     const notice=$("internationalContentNotice");
     const {error}=await window.db.from("thoci_content").insert(record);
-    if(error){notice.textContent="Could not save content. Check that the international platform migration has been applied. "+error.message;notice.classList.add("show");return;}
-    contentForm.reset();contentForm.elements.language.value="English";contentForm.elements.approved.checked=true;contentForm.elements.published.checked=true;
-    notice.textContent="Content saved. Published and approved items will appear in their public section.";notice.classList.add("show");
+    if(error){notice.textContent="Could not save content: "+error.message;notice.classList.add("show");return;}
+    contentForm.reset();contentForm.elements.language.value="English";contentForm.elements.subtitle_language.value="en";
+    contentForm.elements.approved.checked=true;contentForm.elements.published.checked=true;
+    notice.textContent="Content saved successfully.";notice.classList.add("show");
     await load();await loadTestimonyArchive();await renderContentAdmin();
   });
+
+  async function renderPartners(){
+    const target=$("partnerApplicationsAdmin");if(!target||!$("adminPanel")||$("adminPanel").classList.contains("hide"))return;
+    const {data,error}=await window.db.from("thoci_partners").select("*").order("created_at",{ascending:false}).limit(200);
+    target.innerHTML=error?'<p class="empty">Partnership applications could not be loaded.</p>':(data||[]).map(p=>
+      '<div class="item"><span><b>'+esc(p.name)+'</b> • '+esc(p.partner_type)+'<br>'+esc(p.email)+' • '+esc(p.contact||"")+'<br>'+esc(p.country)+' • <b>'+esc(p.status)+'</b><br>'+esc(p.message||"")+'</span><span><button type="button" data-partner-status="approved" data-id="'+esc(p.id)+'">Approve</button> <button type="button" data-partner-status="declined" data-id="'+esc(p.id)+'">Decline</button></span></div>'
+    ).join("")||'<p class="empty">No partnership applications yet.</p>';
+  }
+  async function renderBookOrders(){
+    const target=$("bookstoreOrders");if(!target||!$("adminPanel")||$("adminPanel").classList.contains("hide"))return;
+    const {data,error}=await window.db.from("thoci_book_orders").select("*").order("created_at",{ascending:false}).limit(200);
+    target.innerHTML=error?'<p class="empty">Bookstore orders could not be loaded.</p>':(data||[]).map(o=>
+      '<div class="item"><span><b>'+esc(o.item_title)+'</b> — ₦'+Number(o.amount_ngn).toLocaleString("en-NG")+'<br>'+esc(o.customer_name)+' • '+esc(o.customer_email)+'<br>Reference: '+esc(o.payment_reference||"Pending")+' • <b>'+esc(o.payment_status)+'</b><br><small>'+esc(o.created_at)+'</small></span></div>'
+    ).join("")||'<p class="empty">No bookstore orders yet.</p>';
+  }
+  window.thociRenderBookOrders=renderBookOrders;
+  window.thociRenderPartnerApplications=renderPartners;
+  setInterval(()=>{if($("adminPanel")&&!$("adminPanel").classList.contains("hide")){renderContentAdmin();renderPartners();renderBookOrders();}},5000);
+
   document.addEventListener("click",async e=>{
     const toggle=e.target.closest("[data-content-toggle]");
     if(toggle){const {error}=await window.db.from("thoci_content").update({published:toggle.dataset.published!=="true",updated_at:new Date().toISOString()}).eq("id",toggle.dataset.contentToggle);if(error){alert("Could not update publication: "+error.message);return;}await load();await renderContentAdmin();return;}
+    const edit=e.target.closest("[data-content-edit]");
+    if(edit){const {data:x,error}=await window.db.from("thoci_content").select("*").eq("id",edit.dataset.contentEdit).single();if(error||!x){alert("Could not load this content.");return;}
+      const title=prompt("Content title:",x.title||"");if(title===null)return;if(!title.trim())return alert("Title is required.");
+      const summary=prompt("Short summary:",x.summary||"");if(summary===null)return;
+      const body=prompt("Full content / article / profile:",x.body||"");if(body===null)return;
+      const {error:updateError}=await window.db.from("thoci_content").update({title:title.trim(),summary:summary||null,body:body||null,updated_at:new Date().toISOString()}).eq("id",x.id);
+      if(updateError){alert("Could not save content: "+updateError.message);return;}await load();await renderContentAdmin();return;
+    }
     const del=e.target.closest("[data-content-delete]");
-    if(del){if(!confirm("Delete this content record?"))return;const {error}=await window.db.from("thoci_content").delete().eq("id",del.dataset.contentDelete);if(error){alert("Could not delete content: "+error.message);return;}await load();await renderContentAdmin();}
+    if(del){if(!confirm("Delete this content record?"))return;const {error}=await window.db.from("thoci_content").delete().eq("id",del.dataset.contentDelete);if(error){alert("Could not delete content: "+error.message);return;}await load();await renderContentAdmin();return;}
+    const partner=e.target.closest("[data-partner-status]");
+    if(partner){const {error}=await window.db.from("thoci_partners").update({status:partner.dataset.partnerStatus}).eq("id",partner.dataset.id);if(error){alert("Could not update partner application: "+error.message);return;}await renderPartners();return;}
   });
-  async function renderBookOrders(){
-    const target=$("bookstoreOrders"); if(!target || !$("adminPanel") || $("adminPanel").classList.contains("hide"))return;
-    const {data,error}=await window.db.from("thoci_book_orders").select("*").order("created_at",{ascending:false}).limit(200);
-    target.innerHTML=error?'<p class="empty">Bookstore orders could not be loaded.</p>':(data||[]).map(o=>'<div class="item"><span><b>'+esc(o.item_title)+'</b> — ₦'+Number(o.amount_ngn).toLocaleString("en-NG")+'<br>'+esc(o.customer_name)+' • '+esc(o.customer_email)+'<br>Reference: '+esc(o.payment_reference||"Pending")+' • <b>'+esc(o.payment_status)+'</b><br><small>'+esc(o.created_at)+'</small></span></div>').join("")||'<p class="empty">No bookstore orders yet.</p>';
-  }
-  window.thociRenderBookOrders=renderBookOrders;
-  setInterval(()=>{if($("adminPanel")&&!$("adminPanel").classList.contains("hide")){renderContentAdmin();renderBookOrders();}},5000);
 
-  window.thociInternationalCard=card;
-
-  const purchaseDialog=$("bookPurchaseDialog"), purchaseForm=$("bookPurchaseForm");
+  const purchaseDialog=$("bookPurchaseDialog"),purchaseForm=$("bookPurchaseForm");
   document.addEventListener("click",e=>{
-    const b=e.target.closest("[data-buy-book]"); if(!b)return;
-    if(!purchaseDialog || !purchaseForm){alert("The secure purchase form is unavailable. Please refresh the page.");return;}
-    purchaseForm.elements.item_title.value=b.dataset.title;
-    purchaseForm.elements.amount.value=b.dataset.amount;
-    purchaseForm.elements.item_id.value=b.dataset.buyBook;
-    const title=$("bookPurchaseTitle"); if(title)title.textContent="Purchase: "+b.dataset.title;
-    const notice=$("bookPurchaseNotice"); if(notice){notice.textContent="";notice.classList.remove("show");}
+    const b=e.target.closest("[data-buy-book]");if(!b)return;
+    if(!purchaseDialog||!purchaseForm){alert("Secure purchase form unavailable. Refresh the page.");return;}
+    purchaseForm.elements.item_title.value=b.dataset.title;purchaseForm.elements.amount.value=b.dataset.amount;purchaseForm.elements.item_id.value=b.dataset.buyBook;
+    const title=$("bookPurchaseTitle");if(title)title.textContent="Purchase: "+b.dataset.title;
+    const amount=$("bookPurchaseAmount");if(amount)amount.textContent="₦"+Number(b.dataset.amount).toLocaleString("en-NG");
+    const notice=$("bookPurchaseNotice");if(notice){notice.textContent="";notice.classList.remove("show");}
     if(purchaseDialog.showModal)purchaseDialog.showModal();else purchaseDialog.setAttribute("open","");
   });
-  const closePurchase=$("closeBookPurchase");
-  if(closePurchase)closePurchase.addEventListener("click",()=>purchaseDialog?.close?.());
+  $("closeBookPurchase")?.addEventListener("click",()=>purchaseDialog?.close?.());
   if(purchaseForm)purchaseForm.addEventListener("submit",async e=>{
-    e.preventDefault();
-    const f=Object.fromEntries(new FormData(purchaseForm)),button=purchaseForm.querySelector("button[type=submit]"),notice=$("bookPurchaseNotice");
+    e.preventDefault();const f=Object.fromEntries(new FormData(purchaseForm)),button=purchaseForm.querySelector('button[type="submit"]'),notice=$("bookPurchaseNotice");
     button.disabled=true;button.textContent="Connecting to Paystack…";
-    try{
-      const response=await fetch("https://thoci-office-api.onrender.com/api/bookstore/initialize",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:f.name,email:f.email,contact:f.contact,item_title:f.item_title,amount:Number(f.amount)})});
-      const result=await response.json();if(!response.ok||!result.authorization_url)throw new Error(result.error||"Could not start secure payment.");
-      location.href=result.authorization_url;
+    try{const response=await fetch("https://thoci-office-api.onrender.com/api/bookstore/initialize",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:f.name,email:f.email,contact:f.contact,item_title:f.item_title,amount:Number(f.amount)})});
+      const result=await response.json();if(!response.ok||!result.authorization_url)throw new Error(result.error||"Could not start secure payment.");location.href=result.authorization_url;
     }catch(err){notice.textContent=err.message||"Purchase could not be started.";notice.classList.add("show");button.disabled=false;button.textContent="Continue to Paystack";}
   });
   async function verifyBookCallback(){
-    const params=new URLSearchParams(location.search),order=params.get("book_order"),reference=params.get("reference");
-    if(!order||!reference)return;
+    const params=new URLSearchParams(location.search),order=params.get("book_order"),reference=params.get("reference");if(!order||!reference)return;
     const notice=$("bookPurchaseNotice");if(notice){notice.textContent="Verifying your Paystack payment…";notice.classList.add("show");}
-    try{
-      const response=await fetch("https://thoci-office-api.onrender.com/api/bookstore/verify",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({order_id:order,reference})});
-      const result=await response.json();if(!response.ok)throw new Error(result.error||"Payment verification failed.");
-      if(notice){notice.textContent=result.message;notice.classList.add("show");}
-      if(purchaseDialog?.open)purchaseDialog.close();
+    try{const response=await fetch("https://thoci-office-api.onrender.com/api/bookstore/verify",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({order_id:order,reference})});
+      const result=await response.json();if(!response.ok)throw new Error(result.error||"Payment verification failed.");if(notice){notice.textContent=result.message;notice.classList.add("show");}
     }catch(err){if(notice){notice.textContent=err.message||"Payment verification is pending. Contact the ministry with your receipt.";notice.classList.add("show");}}
     const url=new URL(location.href);url.searchParams.delete("book_order");url.searchParams.delete("reference");history.replaceState({},document.title,url.pathname+url.search+url.hash);
   }
-  document.addEventListener("DOMContentLoaded",verifyBookCallback);
-
+  document.addEventListener("DOMContentLoaded",()=>{load();loadTestimonyArchive();verifyBookCallback();});
+  if(document.readyState==="interactive"||document.readyState==="complete"){load();loadTestimonyArchive();verifyBookCallback();}
+  window.thociInternationalCard=card;
 })();
