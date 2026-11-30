@@ -16,7 +16,7 @@
     const image = x.image_url && /^https:\/\//i.test(x.image_url)
       ? '<img src="'+esc(x.image_url)+'" alt="" loading="lazy" style="width:100%;aspect-ratio:16/9;object-fit:cover">'
       : '<div class="thumb">'+(type==="bookstore"?"▤":"✦")+'</div>';
-    const media = type!=="bookstore" && x.media_url && /^https:\/\//i.test(x.media_url)
+    const media = (type!=="bookstore" || !(Number(x.price_ngn)>0)) && x.media_url && /^https:\/\//i.test(x.media_url)
       ? (/\.(mp4|webm|mov)(?:$|[?#])/i.test(x.media_url)
         ? '<video controls playsinline preload="metadata" src="'+esc(x.media_url)+'" style="width:100%;max-height:230px">'+(x.subtitles_url && /^https:\/\//i.test(x.subtitles_url) ? '<track kind="subtitles" src="'+esc(x.subtitles_url)+'" srclang="'+esc(x.subtitle_language||"en")+'" label="'+esc(x.language||"English")+'" default>' : '')+'</video>'
         : (type==="hymn" && /\.(mp3|m4a|aac|ogg|wav)(?:$|[?#])/i.test(x.media_url)
@@ -91,10 +91,11 @@
     try{
       const image=await uploadContentAsset(contentForm.elements.image_file.files[0],"images",15*1024*1024);
       if(image)uploaded.push(image);
-      const resource=await uploadContentAsset(contentForm.elements.resource_file.files[0],"resources",500*1024*1024,f.content_type==="bookstore"?"thoci-store":"thoci-media");
+      const paidBook=f.content_type==="bookstore"&&Number(f.price_ngn)>0;
+      const resource=await uploadContentAsset(contentForm.elements.resource_file.files[0],"resources",500*1024*1024,paidBook?"thoci-store":"thoci-media");
       if(resource)uploaded.push(resource);
       const record={content_type:f.content_type,title:f.title.trim(),summary:f.summary||null,body:f.body||null,
-        image_url:image?.url||f.image_url||null,media_url:f.content_type==="bookstore"?null:(resource?.url||f.media_url||null),resource_path:f.content_type==="bookstore"?(resource?.path||null):null,subtitles_url:f.subtitles_url||null,
+        image_url:image?.url||f.image_url||null,media_url:paidBook?null:(resource?.url||f.media_url||null),resource_path:paidBook?(resource?.path||null):null,subtitles_url:f.subtitles_url||null,
         subtitle_language:f.subtitle_language||"en",country:f.country||null,location:f.location||null,
         event_date:f.event_date?new Date(f.event_date).toISOString():null,language:f.language||"English",
         price_ngn:f.price_ngn?Number(f.price_ngn):null,external_payment_url:f.external_payment_url||null,
