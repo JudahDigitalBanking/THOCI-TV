@@ -212,6 +212,12 @@ async function requireThociAdmin(req) {
 }
 
 app.get("/api/newsletter/unsubscribe", async (req, res) => {
+  const token = String(req.query.token || "").trim();
+  if (!token || token.length > 100 || !db) return res.status(400).send("This unsubscribe link is invalid.");
+  res.status(200).type("html").send("<!doctype html><html><meta name='viewport' content='width=device-width'><title>THOCI TV Newsletter</title><body style='font:16px Arial,sans-serif;max-width:620px;margin:60px auto;padding:24px;color:#17233b'><h1 style='color:#071b49'>THOCI TV</h1><p>Confirm that you want to stop receiving THOCI TV newsletter emails.</p><form method='post' action='/api/newsletter/unsubscribe?token=" + encodeURIComponent(token) + "'><button style='background:#071b49;color:#fff;border:0;border-radius:8px;padding:12px 18px'>Unsubscribe</button></form><p><a href='" + PUBLIC_SITE_URL + "'>Return to THOCI TV</a></p></body></html>");
+});
+
+app.post("/api/newsletter/unsubscribe", async (req, res) => {
   try {
     const token = String(req.query.token || "").trim();
     if (!token || token.length > 100 || !db) return res.status(400).send("This unsubscribe link is invalid.");
@@ -242,11 +248,21 @@ app.post("/api/newsletter/send", async (req, res) => {
     if (subscriberError) throw subscriberError;
     if (!subscribers?.length) return res.json({ ok: true, sent: 0, skipped: 0, failed: 0, message: "Newsletter published. There are currently no active subscribers to email." });
     const deliveryRows = subscribers.map(s => ({ newsletter_id: newsletter.id, subscriber_id: s.id, recipient_email: s.email, status: "pending" }));
-    const { data: newDeliveries, error: insertError } = await db.from("thoci_newsletter_deliveries")
-      .upsert(deliveryRows, { onConflict: "newsletter_id,subscriber_id", ignoreDuplicates: true }).select("id,subscriber_id,recipient_email");
+    const { error: insertError } = await db.from("thoci_newsletter_deliveries")
+      .upsert(deliveryRows, { onConflict: "newsletter_id,subscriber_id", ignoreDuplicates: true });
     if (insertError) throw insertError;
-    const queued = newDeliveries || [];
-    if (!queued.length) return res.json({ ok: true, sent: 0, skipped: subscribers.length, failed: 0, message: "This newsletter has already been sent to all currently active subscribers." });
+    // Failed and interrupted pending sends can be retried. Claiming pending rows
+    // with one conditional UPDATE prevents two admins from sending the same row.
+    const { error: retryError } = await db.from("thoci_newsletter_deliveries")
+      .update({ status: "pending", error_message: null, updated_at: new Date().toISOString() })
+      .eq("newsletter_id", newsletter.id).eq("status", "failed");
+    if (retryError) throw retryError;
+    const { data: queued, error: claimError } = await db.from("thoci_newsletter_deliveries")
+      .update({ status: "sending", updated_at: new Date().toISOString() })
+      .eq("newsletter_id", newsletter.id).eq("status", "pending")
+      .select("id,subscriber_id,recipient_email");
+    if (claimError) throw claimError;
+    if (!queued?.length) return res.json({ ok: true, sent: 0, skipped: subscribers.length, failed: 0, message: "This newsletter has already been sent to all currently active subscribers." });
     const byId = new Map(subscribers.map(s => [s.id, s]));
     let sent = 0, failed = 0;
     const plainBody = String(newsletter.body || "").slice(0, 50000);
