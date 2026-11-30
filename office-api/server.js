@@ -190,5 +190,97 @@ app.post("/api/bookstore/verify", async (req, res) => {
   }
 });
 
+
+const RESEND_API_KEY = process.env.RESEND_API_KEY;
+const RESEND_FROM_EMAIL = process.env.RESEND_FROM_EMAIL;
+const SUPABASE_PUBLISHABLE_KEY = process.env.SUPABASE_PUBLISHABLE_KEY;
+const PUBLIC_SITE_URL = process.env.PUBLIC_SITE_URL || "https://thoci-tv.onrender.com";
+const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+
+async function requireThociAdmin(req) {
+  const auth = String(req.headers.authorization || "");
+  const token = auth.startsWith("Bearer ") ? auth.slice(7) : "";
+  if (!token || !db || !SUPABASE_PUBLISHABLE_KEY) return false;
+  const { data: userData, error: userError } = await db.auth.getUser(token);
+  if (userError || !userData?.user) return false;
+  const scoped = createClient(supabaseUrl, SUPABASE_PUBLISHABLE_KEY, {
+    global: { headers: { Authorization: "Bearer " + token } },
+    auth: { persistSession: false, autoRefreshToken: false }
+  });
+  const { data: allowed, error } = await scoped.rpc("is_thoci_admin");
+  return !error && allowed === true;
+}
+
+app.get("/api/newsletter/unsubscribe", async (req, res) => {
+  try {
+    const token = String(req.query.token || "").trim();
+    if (!token || token.length > 100 || !db) return res.status(400).send("This unsubscribe link is invalid.");
+    const { data, error } = await db.from("thoci_newsletter_subscribers")
+      .update({ status: "unsubscribed", unsubscribed_at: new Date().toISOString() })
+      .eq("unsubscribe_token", token).eq("status", "active").select("id");
+    if (error) throw error;
+    const message = data?.length ? "You have been unsubscribed from THOCI TV newsletter emails." : "This email address is already unsubscribed, or the link is no longer valid.";
+    res.status(200).type("html").send("<!doctype html><html><meta name='viewport' content='width=device-width'><title>THOCI TV Newsletter</title><body style='font:16px Arial,sans-serif;max-width:620px;margin:60px auto;padding:24px;color:#17233b'><h1 style='color:#071b49'>THOCI TV</h1><p>" + escapeHtml(message) + "</p><p><a href='" + PUBLIC_SITE_URL + "'>Return to THOCI TV</a></p></body></html>");
+  } catch (err) {
+    console.error("newsletter unsubscribe error", err);
+    res.status(500).send("We could not process your request. Please contact the THOCI Office.");
+  }
+});
+
+app.post("/api/newsletter/send", async (req, res) => {
+  try {
+    if (!(await requireThociAdmin(req))) return res.status(403).json({ error: "Only an authorised THOCI administrator can send newsletters." });
+    if (!RESEND_API_KEY || !RESEND_FROM_EMAIL) return res.status(503).json({ error: "Email delivery is not configured yet. Add the Resend API key and verified sender address in Render." });
+    if (!db) return res.status(503).json({ error: "Newsletter database is unavailable." });
+    const newsletterId = String(req.body?.newsletter_id || "").trim();
+    if (!/^[0-9a-f-]{36}$/i.test(newsletterId)) return res.status(400).json({ error: "A valid newsletter ID is required." });
+    const { data: newsletter, error: newsletterError } = await db.from("thoci_newsletters")
+      .select("id,title,summary,body,cover_image_url,attachment_url,status,published_at").eq("id", newsletterId).single();
+    if (newsletterError || !newsletter || newsletter.status !== "published" || !newsletter.published_at) return res.status(409).json({ error: "Publish this newsletter before sending it." });
+    const { data: subscribers, error: subscriberError } = await db.from("thoci_newsletter_subscribers")
+      .select("id,full_name,email,unsubscribe_token").eq("status", "active").limit(5000);
+    if (subscriberError) throw subscriberError;
+    if (!subscribers?.length) return res.json({ ok: true, sent: 0, skipped: 0, failed: 0, message: "Newsletter published. There are currently no active subscribers to email." });
+    const deliveryRows = subscribers.map(s => ({ newsletter_id: newsletter.id, subscriber_id: s.id, recipient_email: s.email, status: "pending" }));
+    const { data: newDeliveries, error: insertError } = await db.from("thoci_newsletter_deliveries")
+      .upsert(deliveryRows, { onConflict: "newsletter_id,subscriber_id", ignoreDuplicates: true }).select("id,subscriber_id,recipient_email");
+    if (insertError) throw insertError;
+    const queued = newDeliveries || [];
+    if (!queued.length) return res.json({ ok: true, sent: 0, skipped: subscribers.length, failed: 0, message: "This newsletter has already been sent to all currently active subscribers." });
+    const byId = new Map(subscribers.map(s => [s.id, s]));
+    let sent = 0, failed = 0;
+    const plainBody = String(newsletter.body || "").slice(0, 50000);
+    const htmlBody = escapeHtml(plainBody).replace(/\r?\n/g, "<br>");
+    for (const delivery of queued) {
+      const subscriber = byId.get(delivery.subscriber_id);
+      const unsubscribeUrl = PUBLIC_SITE_URL + "/api/newsletter/unsubscribe?token=" + encodeURIComponent(subscriber?.unsubscribe_token || "");
+      const cover = /^https:\/\//i.test(newsletter.cover_image_url || "") ? '<img src="' + escapeHtml(newsletter.cover_image_url) + '" alt="" style="width:100%;max-width:560px;height:auto;border-radius:12px;margin:12px 0">' : "";
+      const attachment = /^https:\/\//i.test(newsletter.attachment_url || "") ? '<p><a href="' + escapeHtml(newsletter.attachment_url) + '">View or download the newsletter attachment</a></p>' : "";
+      const html = '<div style="font-family:Arial,sans-serif;line-height:1.65;color:#17233b;max-width:620px;margin:auto;padding:24px"><div style="background:#071b49;color:#fff;padding:22px;border-radius:12px"><div style="font-size:12px;letter-spacing:2px;color:#f0cd7b">THE HEIRS OF CHRIST INTERNATIONAL</div><h1 style="margin:8px 0;color:#fff">THOCI TV Newsletter</h1><div style="color:#e7edf8">Raising Heirs • Taking Nations</div></div><p>Hello ' + escapeHtml(subscriber?.full_name || "Heir") + ',</p><h2 style="color:#071b49">' + escapeHtml(newsletter.title) + '</h2><p style="color:#68748a">' + escapeHtml(newsletter.summary || "") + '</p>' + cover + '<div>' + htmlBody + '</div>' + attachment + '<hr style="border:0;border-top:1px solid #e6e9ef;margin:28px 0"><p style="font-size:12px;color:#68748a">You received this email because you subscribed to THOCI TV ministry updates. <a href="' + unsubscribeUrl + '">Unsubscribe</a>.</p><p style="font-size:12px;color:#68748a">The Heirs Of Christ International • THOCI TV</p></div>';
+      try {
+        const response = await fetch("https://api.resend.com/emails", {
+          method: "POST", headers: { Authorization: "Bearer " + RESEND_API_KEY, "Content-Type": "application/json" },
+          body: JSON.stringify({ from: RESEND_FROM_EMAIL, to: [delivery.recipient_email], subject: "THOCI TV Newsletter: " + newsletter.title, html,
+            text: "Hello " + (subscriber?.full_name || "Heir") + ",\n\n" + newsletter.title + "\n\n" + (newsletter.summary || "") + "\n\n" + plainBody + "\n\nUnsubscribe: " + unsubscribeUrl,
+            headers: { "List-Unsubscribe": "<" + unsubscribeUrl + ">", "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" } })
+        });
+        const result = await response.json();
+        if (!response.ok || !result?.id) throw new Error(result?.message || "Resend rejected the email.");
+        const { error: updateError } = await db.from("thoci_newsletter_deliveries").update({ status: "sent", provider_message_id: result.id, sent_at: new Date().toISOString(), updated_at: new Date().toISOString() }).eq("id", delivery.id);
+        if (updateError) throw updateError;
+        sent++;
+      } catch (err) {
+        failed++;
+        await db.from("thoci_newsletter_deliveries").update({ status: "failed", error_message: String(err.message || err).slice(0, 500), updated_at: new Date().toISOString() }).eq("id", delivery.id);
+      }
+    }
+    res.json({ ok: true, sent, skipped: subscribers.length - queued.length, failed, message: "Newsletter email run completed." });
+  } catch (err) {
+    console.error("newsletter send error", err);
+    res.status(500).json({ error: "Newsletter email delivery failed. Please check the Office API logs." });
+  }
+});
+
+
 const port = process.env.PORT || 10000;
 app.listen(port, "0.0.0.0", () => console.log("THOCI Office API listening on " + port));
