@@ -78,7 +78,7 @@ app.post("/api/bookstore/initialize", async (req, res) => {
     if (!PAYSTACK_KEY || !db) return res.status(503).json({ error: "The bookstore payment service is not configured." });
     // Price and title are loaded from the published catalogue; never trust a browser-supplied price.
     const { data: item, error: itemError } = await db.from("thoci_content")
-      .select("id,title,price_ngn,content_type,published,approved")
+      .select("id,title,price_ngn,content_type,published,approved,resource_path")
       .eq("id", item_id).single();
     const naira = Number(item?.price_ngn);
     const amountKobo = Math.round(naira * 100);
@@ -90,6 +90,7 @@ app.post("/api/bookstore/initialize", async (req, res) => {
       customer_name: String(name).slice(0,120),
       customer_email: String(email).slice(0,254),
       customer_contact: String(contact || "").slice(0,80) || null,
+      item_id: item.id,
       item_title: item.title,
       amount_ngn: naira,
       payment_status: "pending"
@@ -137,7 +138,7 @@ app.post("/api/bookstore/verify", async (req, res) => {
     }
     if (!PAYSTACK_KEY || !db) return res.status(503).json({ error: "The bookstore verification service is not configured." });
     const { data: order, error: orderError } = await db.from("thoci_book_orders")
-      .select("id,amount_ngn,payment_status,payment_reference,item_title").eq("id", order_id).single();
+      .select("id,item_id,amount_ngn,payment_status,payment_reference,item_title").eq("id", order_id).single();
     if (orderError || !order) return res.status(404).json({ error: "The bookstore order could not be found." });
     if (order.payment_status === "paid" && order.payment_reference === reference) {
       return res.json({ ok: true, message: "Your payment is already verified. Thank you for your purchase." });
@@ -159,7 +160,22 @@ app.post("/api/bookstore/verify", async (req, res) => {
     const { error: updateError } = await db.from("thoci_book_orders")
       .update({ payment_status: "paid", payment_reference: String(reference) }).eq("id", order_id);
     if (updateError) throw updateError;
-    return res.json({ ok: true, message: "Payment verified. Thank you for purchasing from the THOCI Christian Bookstore." });
+    let downloadUrl = null;
+    if (order.item_id) {
+      const { data: item, error: itemError } = await db.from("thoci_content")
+        .select("resource_path,content_type,published,approved").eq("id", order.item_id).maybeSingle();
+      if (itemError) throw itemError;
+      if (item?.content_type === "bookstore" && item.published && item.approved && item.resource_path) {
+        const { data: signed, error: signError } = await db.storage.from("thoci-store").createSignedUrl(item.resource_path, 3600);
+        if (signError) throw signError;
+        downloadUrl = signed?.signedUrl || null;
+      }
+    }
+    return res.json({
+      ok: true,
+      message: "Payment verified. Thank you for purchasing from the THOCI Christian Bookstore.",
+      download_url: downloadUrl
+    });
   } catch (err) {
     console.error("bookstore verification error", err);
     return res.status(500).json({ error: "Could not verify this purchase at this time." });
