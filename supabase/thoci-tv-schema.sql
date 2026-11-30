@@ -94,3 +94,10 @@ drop policy if exists "admin update submissions" on public.thoci_submissions;
 create policy "admin update submissions" on public.thoci_submissions for update to authenticated using (public.is_thoci_admin()) with check (public.is_thoci_admin());
 drop policy if exists "admin delete submissions" on public.thoci_submissions;
 create policy "admin delete submissions" on public.thoci_submissions for delete to authenticated using (public.is_thoci_admin());
+
+-- Explicit API privileges (RLS still controls which rows are visible or writable).
+grant usage on schema public to anon, authenticated;
+grant select on public.thoci_videos, public.thoci_audios, public.thoci_events, public.thoci_settings to anon, authenticated;
+grant insert on public.thoci_submissions to anon, authenticated;
+grant select, insert, update, delete on public.thoci_videos, public.thoci_audios, public.thoci_events, public.thoci_settings to authenticated;
+grant select, update, delete on public.thoci_submissions to authenticated;
