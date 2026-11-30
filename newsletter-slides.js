@@ -33,13 +33,15 @@
     const current=slides[slideIndex]; if(slideTimer)clearTimeout(slideTimer);
     slideTimer=setTimeout(()=>{slideIndex=(slideIndex+1)%slides.length;paintSlide()},Math.max(3,Math.min(30,Number(current.duration_seconds)||7))*1000);
   }
+  const fallbackSlides=[{title:"Faith. Truth. Transformation.",subtitle:"Welcome to THOCI TV — The Heirs Of Christ International Television.",button_text:"Watch THOCI Live",button_url:"#live",duration_seconds:7},{title:"Raising Heirs • Taking Nations",subtitle:"Join The Heirs Of Christ International for the Word, prayer, worship and testimonies.",button_text:"Explore THOCI TV",button_url:"#watch",duration_seconds:7}];
   async function loadSlides(){
-    if(!db)return;
-    const {data,error}=await db.from("thoci_homepage_slides").select("*").eq("is_active",true).order("sort_order",{ascending:true});
-    if(error){console.warn("THOCI homepage slides unavailable",error);return}
-    slides=data||[];slideIndex=Math.min(slideIndex,Math.max(0,slides.length-1));
-    if(!slides.length){slides=[{title:"Faith. Truth. Transformation.",subtitle:"Welcome to THOCI TV — The Heirs Of Christ International Television.",button_text:"Watch THOCI Live",button_url:"#live",duration_seconds:7}]}
-    paintSlide();
+    try{
+      if(!db)throw new Error("The media database client is not available.");
+      const {data,error}=await db.from("thoci_homepage_slides").select("*").eq("is_active",true).order("sort_order",{ascending:true});
+      if(error)throw error;
+      slides=(data||[]).length?data:fallbackSlides;
+    }catch(error){console.warn("THOCI homepage slides unavailable; using built-in slides.",error);slides=fallbackSlides}
+    slideIndex=Math.min(slideIndex,Math.max(0,slides.length-1));paintSlide();
   }
   const publicNewsletterCard=n=>'<article class="card">'+(n.cover_image_url&&safeHttps(n.cover_image_url)?'<img src="'+esc(safeHttps(n.cover_image_url))+'" alt="" loading="lazy" style="width:100%;aspect-ratio:16/9;object-fit:cover">':'<div class="thumb gold">✉</div>')+'<div class="card-body"><small>THOCI NEWSLETTER</small><h3>'+esc(n.title)+'</h3><p>'+esc(n.summary||"News and ministry updates from The Heirs Of Christ International.")+'</p><button class="text-btn" type="button" data-read-newsletter="'+esc(n.id)+'">Read newsletter →</button><div class="newsletter-body hide" id="newsletter-body-'+esc(n.id)+'" style="white-space:pre-wrap;margin-top:12px">'+esc(n.body||"")+'</div></div></article>';
   async function loadNewsletters(){
@@ -136,7 +138,7 @@
     const nt=e.target.closest("[data-news-toggle]");if(nt){const status=nt.dataset.status==="published"?"draft":"published";const {error}=await db.from("thoci_newsletters").update({status,published_at:status==="published"?new Date().toISOString():null,updated_at:new Date().toISOString()}).eq("id",nt.dataset.newsToggle);if(error)alert(error.message);else{msg("newsletterEditorNotice",status==="published"?"Newsletter published on THOCI-TV. No subscriber emails were sent.":"Newsletter moved back to draft.");await loadNewsletters();await renderAdmin()}return}
     const nd=e.target.closest("[data-news-delete]");if(nd){if(!confirm("Delete this newsletter?"))return;const {error}=await db.from("thoci_newsletters").delete().eq("id",nd.dataset.newsDelete);if(error)alert(error.message);else await renderAdmin()}
   });
-  const init=async()=>{await Promise.all([loadSlides(),loadNewsletters()]);await renderAdmin()};
+  const init=async()=>{try{await Promise.all([loadSlides(),loadNewsletters()]);await renderAdmin()}catch(error){console.error("THOCI TV media module startup failed",error);if(!slides.length){slides=fallbackSlides;paintSlide()}}};
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();
   window.addEventListener("hashchange",()=>{if(location.hash==="#admin")renderAdmin()});
   setInterval(()=>{if($("adminPanel")&&!$("adminPanel").classList.contains("hide"))renderAdmin()},15000);
