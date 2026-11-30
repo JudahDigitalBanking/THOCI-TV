@@ -202,6 +202,15 @@ app.post("/api/bookstore/verify", async (req, res) => {
 });
 
 
+app.post("/api/international-visitors/register", async (req,res)=>{try{
+ if(!db)return res.status(503).json({error:"Visitor registration is temporarily unavailable."});
+ const v=req.body||{};const full_name=String(v.full_name||"").trim(),email=String(v.email||"").trim().toLowerCase(),country=String(v.country||"").trim(),phone=String(v.phone||"").trim(),visit_type=String(v.visit_type||"").trim();
+ if(full_name.length<2||full_name.length>120||!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)||email.length>254||!country||country.length>100||!phone||phone.length>40||!["Online International Visit","Face-to-Face Visit in Ile-Ife, Nigeria"].includes(visit_type))return res.status(400).json({error:"Please complete your name, valid email, country, phone number and visit type."});
+ const {data,error}=await db.from("thoci_international_visitors").insert({full_name,email,country,phone,visit_type,preferred_date:String(v.preferred_date||"").slice(0,100)||null,message:String(v.message||"").slice(0,1500)||null}).select("id,created_at").single();
+ if(error)throw error;
+ res.status(201).json({ok:true,reference:data.id,message:"Your visitor registration has been received. THOCI will contact you with the next steps."});
+ }catch(err){console.error("international visitor registration",err);res.status(500).json({error:"We could not save your registration. Please try again or contact THOCI on WhatsApp."});}});
+app.get("/api/international-visitors/admin",async(req,res)=>{try{if(!(await requireThociAdmin(req)))return res.status(403).json({error:"Administrator access required."});const {data,error}=await db.from("thoci_international_visitors").select("*").order("created_at",{ascending:false}).limit(500);if(error)throw error;res.json({ok:true,visitors:data});}catch(err){console.error("visitor admin list",err);res.status(500).json({error:"Could not load visitor registrations."});}});
 const RESEND_API_KEY = process.env.RESEND_API_KEY;
 const RESEND_FROM_EMAIL = process.env.RESEND_FROM_EMAIL;
 const SUPABASE_PUBLISHABLE_KEY = process.env.SUPABASE_PUBLISHABLE_KEY;
