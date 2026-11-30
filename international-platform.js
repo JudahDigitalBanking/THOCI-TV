@@ -58,6 +58,50 @@
   window.thociTestimonyReload=loadTestimonyArchive;
   $("contentLanguage")?.addEventListener("change",load);
 
+
+  const leaderForm=$("leaderForm");
+  async function renderLeadershipAdmin(){
+    const target=$("leadershipAdminList");
+    if(!target||!$("adminPanel")||$("adminPanel").classList.contains("hide"))return;
+    const {data,error}=await window.db.from("thoci_content").select("id,title,summary,body,image_url,published,approved").eq("content_type","leadership").order("created_at",{ascending:true}).limit(200);
+    target.innerHTML=error?'<p class="empty">Leadership profiles could not be loaded.</p>':(data||[]).map(x=>
+      '<div class="item" style="align-items:center"><span style="display:flex;gap:12px;align-items:center">'+
+      (x.image_url?'<img src="'+esc(x.image_url)+'" alt="" style="width:54px;height:64px;object-fit:cover;border-radius:8px">':'<span style="width:54px;height:64px;border-radius:8px;background:#eef2f8;display:grid;place-items:center">✦</span>')+
+      '<span><b>'+esc(x.title)+'</b><br>'+esc(x.summary||"")+'<br><small>'+(x.published?"Published":"Draft")+'</small></span></span>'+
+      '<button type="button" data-leader-edit="'+esc(x.id)+'">Edit</button></div>'
+    ).join("")||'<p class="empty">No leaders added yet. Add the first leadership profile above.</p>';
+  }
+  function resetLeaderForm(){
+    if(!leaderForm)return;
+    leaderForm.reset();leaderForm.elements.leader_id.value="";leaderForm.elements.existing_image_url.value="";
+    $("leaderFormHeading").textContent="Add a leader";$("leaderSaveButton").textContent="Add leader to THOCI";
+    $("leaderCurrentPhoto").textContent="No existing photo selected.";$("leaderPhotoPreview").innerHTML="";
+  }
+  if(leaderForm)leaderForm.addEventListener("submit",async e=>{
+    e.preventDefault();const f=Object.fromEntries(new FormData(leaderForm)),notice=$("leaderNotice"),button=$("leaderSaveButton");
+    button.disabled=true;button.textContent="Saving leader…";
+    try{
+      const photo=await uploadContentAsset(leaderForm.elements.photo_file.files[0],"leadership",15*1024*1024);
+      const record={content_type:"leadership",title:f.name.trim(),summary:f.position.trim(),body:f.responsibilities.trim(),
+        image_url:photo?photo.url:(f.existing_image_url||null),language:"English",approved:true,
+        published:leaderForm.elements.published.checked,updated_at:new Date().toISOString()};
+      if(!record.title||!record.summary||!record.body)throw new Error("Leader name, position and responsibilities are required.");
+      const result=f.leader_id?await window.db.from("thoci_content").update(record).eq("id",f.leader_id):await window.db.from("thoci_content").insert(record);
+      if(result.error)throw result.error;
+      notice.textContent=f.leader_id?"Leadership profile updated successfully.":"Leader added successfully.";
+      notice.classList.add("show");resetLeaderForm();await load();await renderLeadershipAdmin();
+    }catch(err){notice.textContent="Could not save leader: "+(err.message||"Please try again.");notice.classList.add("show");}
+    finally{button.disabled=false;button.textContent="Add leader to THOCI";}
+  });
+  $("leaderCancelEdit")?.addEventListener("click",resetLeaderForm);
+  $("leaderPhotoFile")?.addEventListener("change",()=>{
+    const file=$("leaderPhotoFile").files[0],preview=$("leaderPhotoPreview");
+    if(!file){preview.innerHTML="";return;}
+    if(!file.type.startsWith("image/")){alert("Please choose an image file.");$("leaderPhotoFile").value="";return;}
+    const url=URL.createObjectURL(file);
+    preview.innerHTML='<img src="'+url+'" alt="Selected leader photo preview" style="width:100px;height:120px;object-fit:cover;border-radius:10px">';
+  });
+
   const partnerForm=$("partnerForm");
   if(partnerForm) partnerForm.addEventListener("submit",async e=>{
     e.preventDefault();const f=Object.fromEntries(new FormData(partnerForm)),notice=$("partnerNotice");
@@ -128,9 +172,23 @@
   }
   window.thociRenderBookOrders=renderBookOrders;
   window.thociRenderPartnerApplications=renderPartners;
-  setInterval(()=>{if($("adminPanel")&&!$("adminPanel").classList.contains("hide")){renderContentAdmin();renderPartners();renderBookOrders();}},5000);
+  window.thociRenderLeadershipAdmin=renderLeadershipAdmin;
+  setInterval(()=>{if($("adminPanel")&&!$("adminPanel").classList.contains("hide")){renderContentAdmin();renderPartners();renderBookOrders();renderLeadershipAdmin();}},5000);
 
   document.addEventListener("click",async e=>{
+
+    const leaderEdit=e.target.closest("[data-leader-edit]");
+    if(leaderEdit){
+      const {data:x,error}=await window.db.from("thoci_content").select("*").eq("id",leaderEdit.dataset.leaderEdit).single();
+      if(error||!x){alert("Could not load this leader profile.");return;}
+      leaderForm.elements.leader_id.value=x.id;leaderForm.elements.name.value=x.title||"";
+      leaderForm.elements.position.value=x.summary||"";leaderForm.elements.responsibilities.value=x.body||"";
+      leaderForm.elements.existing_image_url.value=x.image_url||"";leaderForm.elements.published.checked=!!x.published;
+      $("leaderFormHeading").textContent="Edit leadership profile";$("leaderSaveButton").textContent="Save leader changes";
+      $("leaderCurrentPhoto").textContent=x.image_url?"Current photo is saved. Upload a new photo to replace it.":"No photo has been added yet.";
+      $("leaderPhotoPreview").innerHTML=x.image_url?'<img src="'+esc(x.image_url)+'" alt="Current leader photo" style="width:100px;height:120px;object-fit:cover;border-radius:10px">':"";
+      leaderForm.scrollIntoView({behavior:"smooth",block:"center"});return;
+    }
     const toggle=e.target.closest("[data-content-toggle]");
     if(toggle){const {error}=await window.db.from("thoci_content").update({published:toggle.dataset.published!=="true",updated_at:new Date().toISOString()}).eq("id",toggle.dataset.contentToggle);if(error){alert("Could not update publication: "+error.message);return;}await load();await renderContentAdmin();return;}
     const edit=e.target.closest("[data-content-edit]");
