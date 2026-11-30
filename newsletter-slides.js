@@ -103,7 +103,7 @@
       const savedId=result.data?.id||editingNewsletter;
       newsForm.reset();editingNewsletter=null;editingNewsletterWasPublished=false;button.textContent="Save newsletter";
       msg("newsletterEditorNotice",status==="published"?"Newsletter published on THOCI-TV.":"Newsletter saved as a draft.");
-      if(status===\"published\")msg(\"newsletterEditorNotice\",\"Newsletter published on THOCI-TV. No subscriber emails were sent. Use Send test preview first, then Send to subscribers when ready.\");
+      if(status==="published")msg("newsletterEditorNotice","Newsletter published on THOCI-TV. No subscriber emails were sent. Use Send test preview first, then Send to subscribers when ready.");
       await loadNewsletters();await renderAdmin();
     }catch(err){msg("newsletterEditorNotice","Could not save newsletter: "+err.message)}finally{button.disabled=false}
   });
