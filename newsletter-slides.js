@@ -1,0 +1,120 @@
+/* THOCI-TV homepage carousel and newsletter modules. Uses the existing Supabase client and thoci-media bucket. */
+(() => {
+  const db = window.db;
+  const $ = id => document.getElementById(id);
+  const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const safeHttps = value => { try { const u=new URL(String(value||"")); return u.protocol==="https:" ? u.href : ""; } catch { return ""; } };
+  let slides=[], slideIndex=0, slideTimer=null, editingSlide=null, editingNewsletter=null, adminReady=false;
+  const msg=(id,text)=>{const el=$(id);if(el){el.textContent=text;el.classList.add("show");}};
+  const slideMarkup = s => {
+    const image=s.image_url?safeHttps(s.image_url):"";
+    const style=image?' style="background-image:linear-gradient(90deg,rgba(4,16,43,.88),rgba(4,16,43,.35)),url(&quot;'+esc(image)+'&quot;)"':'';
+    return '<article class="hero-slide'+(slides.indexOf(s)===slideIndex?' active':'')+'"'+style+'><div class="hero-slide-copy"><div class="eyebrow">THE HEIRS OF CHRIST INTERNATIONAL • THOCI TV</div><h1>'+esc(s.title)+'</h1><p>'+esc(s.subtitle||"Raising Heirs • Taking Nations.")+'</p>'+(s.button_text&&s.button_url?'<a class="btn" href="'+esc(s.button_url)+'">'+esc(s.button_text)+' →</a>':'')+'</div></article>';
+  };
+  function paintSlide(){
+    const track=$("heroSlides"); if(!track||!slides.length)return;
+    track.innerHTML=slides.map(slideMarkup).join("");
+    const dots=$("heroDots"); if(dots)dots.innerHTML=slides.map((s,i)=>'<button type="button" class="hero-dot'+(i===slideIndex?' active':'')+'" aria-label="Show slide '+(i+1)+'" data-slide-index="'+i+'"></button>').join("");
+    const current=slides[slideIndex]; if(slideTimer)clearTimeout(slideTimer);
+    slideTimer=setTimeout(()=>{slideIndex=(slideIndex+1)%slides.length;paintSlide()},Math.max(3,Math.min(30,Number(current.duration_seconds)||7))*1000);
+  }
+  async function loadSlides(){
+    if(!db)return;
+    const {data,error}=await db.from("thoci_homepage_slides").select("*").eq("is_active",true).order("sort_order",{ascending:true});
+    if(error){console.warn("THOCI homepage slides unavailable",error);return}
+    slides=data||[];slideIndex=Math.min(slideIndex,Math.max(0,slides.length-1));
+    if(!slides.length){slides=[{title:"Faith. Truth. Transformation.",subtitle:"Welcome to THOCI TV — The Heirs Of Christ International Television.",button_text:"Watch THOCI Live",button_url:"#live",duration_seconds:7}]}
+    paintSlide();
+  }
+  const publicNewsletterCard=n=>'<article class="card">'+(n.cover_image_url&&safeHttps(n.cover_image_url)?'<img src="'+esc(safeHttps(n.cover_image_url))+'" alt="" loading="lazy" style="width:100%;aspect-ratio:16/9;object-fit:cover">':'<div class="thumb gold">✉</div>')+'<div class="card-body"><small>THOCI NEWSLETTER</small><h3>'+esc(n.title)+'</h3><p>'+esc(n.summary||"News and ministry updates from The Heirs Of Christ International.")+'</p><button class="text-btn" type="button" data-read-newsletter="'+esc(n.id)+'">Read newsletter →</button><div class="newsletter-body hide" id="newsletter-body-'+esc(n.id)+'" style="white-space:pre-wrap;margin-top:12px">'+esc(n.body||"")+'</div></div></article>';
+  async function loadNewsletters(){
+    if(!db)return;
+    const {data,error}=await db.from("thoci_newsletters").select("id,title,summary,body,cover_image_url,published_at").eq("status","published").not("published_at","is",null).order("published_at",{ascending:false}).limit(12);
+    const target=$("newsletterArchive");if(target)target.innerHTML=error?'<p class="empty">Newsletter updates are temporarily unavailable.</p>':(data||[]).length?data.map(publicNewsletterCard).join(""):'<p class="empty">New THOCI newsletters will appear here when published.</p>';
+  }
+  const uploadImage=async(file,folder)=>{
+    if(!file)return "";
+    if(!file.type.startsWith("image/")||file.size>12*1024*1024)throw new Error("Choose an image under 12 MB.");
+    const path=folder+"/"+crypto.randomUUID()+"-"+file.name.normalize("NFKD").replace(/[^a-zA-Z0-9._-]/g,"-").slice(-90);
+    const {data,error}=await db.storage.from("thoci-media").upload(path,file,{cacheControl:"3600",upsert:false,contentType:file.type});
+    if(error)throw error;
+    return db.storage.from("thoci-media").getPublicUrl(data.path).data.publicUrl;
+  };
+  async function checkAdmin(){
+    if(!db)return false;
+    const {data}=await db.auth.getSession();if(!data.session)return false;
+    const {data:allowed,error}=await db.rpc("is_thoci_admin");
+    return !error&&allowed===true;
+  }
+  function slideAdminRow(s){return '<div class="item"><span><b>'+esc(s.title)+'</b><br>Order '+s.sort_order+' • '+s.duration_seconds+' sec • '+(s.is_active?'Active':'Hidden')+'</span><span><button type="button" data-slide-edit="'+s.id+'">Edit</button> <button type="button" data-slide-delete="'+s.id+'">Delete</button></span></div>'}
+  function newsletterAdminRow(n){return '<div class="item"><span><b>'+esc(n.title)+'</b><br>'+esc(n.status)+' • '+esc(n.created_at||"")+'</span><span><button type="button" data-news-edit="'+n.id+'">Edit</button> <button type="button" data-news-toggle="'+n.id+'" data-status="'+n.status+'">'+(n.status==="published"?"Unpublish":"Publish")+'</button> <button type="button" data-news-delete="'+n.id+'">Delete</button></span></div>'}
+  async function renderAdmin(){
+    if(!await checkAdmin())return;
+    adminReady=true;
+    const [sr,nr,subr]=await Promise.all([
+      db.from("thoci_homepage_slides").select("*").order("sort_order"),
+      db.from("thoci_newsletters").select("*").order("created_at",{ascending:false}).limit(100),
+      db.from("thoci_newsletter_subscribers").select("*").order("subscribed_at",{ascending:false}).limit(500)
+    ]);
+    if($("slideAdminList"))$("slideAdminList").innerHTML=sr.error?'<p class="empty">Slides could not load: '+esc(sr.error.message)+'</p>':(sr.data||[]).map(slideAdminRow).join("")||'<p class="empty">No slides yet. Add the first one above.</p>';
+    if($("newsletterAdminList"))$("newsletterAdminList").innerHTML=nr.error?'<p class="empty">Newsletters could not load: '+esc(nr.error.message)+'</p>':(nr.data||[]).map(newsletterAdminRow).join("")||'<p class="empty">No newsletters yet.</p>';
+    if($("newsletterSubscriberList"))$("newsletterSubscriberList").innerHTML=subr.error?'<p class="empty">Subscribers could not load: '+esc(subr.error.message)+'</p>':(subr.data||[]).map(x=>'<div class="item"><span><b>'+esc(x.full_name)+'</b><br>'+esc(x.email)+' • '+esc(x.status)+'<br><small>'+esc(x.subscribed_at)+'</small></span></div>').join("")||'<p class="empty">No subscribers yet.</p>';
+    if($("subscriberCount"))$("subscriberCount").textContent=String((subr.data||[]).length);
+  }
+  const slideForm=$("slideForm");
+  if(slideForm)slideForm.addEventListener("submit",async e=>{
+    e.preventDefault();if(!await checkAdmin())return;
+    const f=slideForm.elements;const button=$("slideSaveButton");button.disabled=true;
+    try{
+      const image=await uploadImage(f.image.files[0],"homepage-slides")||f.image_url.value.trim()||null;
+      const record={title:f.title.value.trim(),subtitle:f.subtitle.value.trim()||null,image_url:image,button_text:f.button_text.value.trim()||null,button_url:f.button_url.value.trim()||null,sort_order:Number(f.sort_order.value)||0,duration_seconds:Number(f.duration_seconds.value)||7,is_active:f.is_active.checked,updated_at:new Date().toISOString()};
+      let result=editingSlide?await db.from("thoci_homepage_slides").update(record).eq("id",editingSlide):await db.from("thoci_homepage_slides").insert(record);
+      if(result.error)throw result.error;
+      slideForm.reset();f.duration_seconds.value="7";f.is_active.checked=true;editingSlide=null;button.textContent="Save slide";msg("slideNotice","Slide saved successfully.");await loadSlides();await renderAdmin();
+    }catch(err){msg("slideNotice","Could not save slide: "+err.message)}finally{button.disabled=false}
+  });
+  const newsForm=$("newsletterEditorForm");
+  if(newsForm)newsForm.addEventListener("submit",async e=>{
+    e.preventDefault();if(!await checkAdmin())return;
+    const f=newsForm.elements,button=$("newsletterSaveButton");button.disabled=true;
+    try{
+      const cover=await uploadImage(f.cover.files[0],"newsletter-covers")||f.cover_image_url.value.trim()||null;
+      const status=f.publish.checked?"published":"draft";
+      const record={title:f.title.value.trim(),summary:f.summary.value.trim()||null,body:f.body.value.trim()||null,cover_image_url:cover,attachment_url:f.attachment_url.value.trim()||null,status,published_at:status==="published"?new Date().toISOString():null,updated_at:new Date().toISOString()};
+      const result=editingNewsletter?await db.from("thoci_newsletters").update(record).eq("id",editingNewsletter):await db.from("thoci_newsletters").insert(record);
+      if(result.error)throw result.error;
+      newsForm.reset();editingNewsletter=null;button.textContent="Save newsletter";msg("newsletterEditorNotice",status==="published"?"Newsletter published on THOCI-TV.":"Newsletter saved as a draft.");await loadNewsletters();await renderAdmin();
+    }catch(err){msg("newsletterEditorNotice","Could not save newsletter: "+err.message)}finally{button.disabled=false}
+  });
+  const subscribeForm=$("newsletterSubscribeForm");
+  if(subscribeForm)subscribeForm.addEventListener("submit",async e=>{
+    e.preventDefault();const f=Object.fromEntries(new FormData(subscribeForm));
+    const button=subscribeForm.querySelector("button");button.disabled=true;
+    const {error}=await db.from("thoci_newsletter_subscribers").insert({full_name:f.full_name.trim(),email:f.email.trim().toLowerCase()});
+    if(error){msg("newsletterSubscribeNotice",error.code==="23505"?"This email address is already subscribed.":"We could not complete your subscription. Please check the details and try again.");}
+    else{subscribeForm.reset();msg("newsletterSubscribeNotice","Thank you for subscribing to THOCI News. Your email has been added.");}
+    button.disabled=false;
+  });
+  document.addEventListener("click",async e=>{
+    const dot=e.target.closest("[data-slide-index]");if(dot){slideIndex=Number(dot.dataset.slideIndex);paintSlide();return}
+    if(e.target.closest("[data-slide-prev]")){slideIndex=(slideIndex-1+slides.length)%slides.length;paintSlide();return}
+    if(e.target.closest("[data-slide-next]")){slideIndex=(slideIndex+1)%slides.length;paintSlide();return}
+    const read=e.target.closest("[data-read-newsletter]");if(read){const el=$("newsletter-body-"+read.dataset.readNewsletter);if(el)el.classList.toggle("hide");return}
+    if(!adminReady)return;
+    const se=e.target.closest("[data-slide-edit]");if(se){
+      const {data,error}=await db.from("thoci_homepage_slides").select("*").eq("id",se.dataset.slideEdit).single();if(error||!data)return alert(error?.message||"Slide not found.");
+      editingSlide=data.id;const f=slideForm.elements;f.title.value=data.title;f.subtitle.value=data.subtitle||"";f.image_url.value=data.image_url||"";f.button_text.value=data.button_text||"";f.button_url.value=data.button_url||"";f.sort_order.value=data.sort_order;f.duration_seconds.value=data.duration_seconds;f.is_active.checked=data.is_active;$("slideSaveButton").textContent="Update slide";slideForm.scrollIntoView({behavior:"smooth"});return;
+    }
+    const sd=e.target.closest("[data-slide-delete]");if(sd){if(!confirm("Delete this homepage slide?"))return;const {error}=await db.from("thoci_homepage_slides").delete().eq("id",sd.dataset.slideDelete);if(error)alert(error.message);else{await loadSlides();await renderAdmin()}return}
+    const ne=e.target.closest("[data-news-edit]");if(ne){
+      const {data,error}=await db.from("thoci_newsletters").select("*").eq("id",ne.dataset.newsEdit).single();if(error||!data)return alert(error?.message||"Newsletter not found.");
+      editingNewsletter=data.id;const f=newsForm.elements;f.title.value=data.title;f.summary.value=data.summary||"";f.body.value=data.body||"";f.cover_image_url.value=data.cover_image_url||"";f.attachment_url.value=data.attachment_url||"";f.publish.checked=data.status==="published";$("newsletterSaveButton").textContent="Update newsletter";newsForm.scrollIntoView({behavior:"smooth"});return;
+    }
+    const nt=e.target.closest("[data-news-toggle]");if(nt){const status=nt.dataset.status==="published"?"draft":"published";const {error}=await db.from("thoci_newsletters").update({status,published_at:status==="published"?new Date().toISOString():null,updated_at:new Date().toISOString()}).eq("id",nt.dataset.newsToggle);if(error)alert(error.message);else{await loadNewsletters();await renderAdmin()}return}
+    const nd=e.target.closest("[data-news-delete]");if(nd){if(!confirm("Delete this newsletter?"))return;const {error}=await db.from("thoci_newsletters").delete().eq("id",nd.dataset.newsDelete);if(error)alert(error.message);else await renderAdmin()}
+  });
+  const init=async()=>{await Promise.all([loadSlides(),loadNewsletters()]);await renderAdmin()};
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();
+  window.addEventListener("hashchange",()=>{if(location.hash==="#admin")renderAdmin()});
+  setInterval(()=>{if($("adminPanel")&&!$("adminPanel").classList.contains("hide"))renderAdmin()},15000);
+})();
