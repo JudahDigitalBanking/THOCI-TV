@@ -71,18 +71,24 @@ window.addEventListener("hashchange",go);$("#menu").onclick=()=>$("#links").clas
 function notice(id,msg){$(id).textContent=msg;$(id).classList.add("show")}
 function card(title,kind,url,desc){const safe=esc(url);const isMp4=kind==="video"&&/\\.mp4($|[?#])/i.test(url);const action=kind==="video"?(isMp4?`<video controls preload="metadata" playsinline src="${safe}" style="width:100%;max-height:240px"></video>`:`<a class="text-btn" href="${safe}" target="_blank" rel="noopener">Play / open video →</a>`):`<audio controls preload="none" src="${safe}" style="width:100%"></audio>`;return `<article class="card"><div class="thumb ${kind==="audio"?"gold":""}">${kind==="audio"?"♫":"▶"}</div><div class="card-body"><small>${kind==="audio"?"Audio":"Video message"}</small><h3>${esc(title)}</h3><p>${esc(desc||"THOCI TV ministry media")}</p>${action}</div></article>`}
 async function loadPublic(){
- const [v,a,e,s]=await Promise.all([
- db.from(tables.videos).select("*").eq("published",true).order("created_at",{ascending:false}),
- db.from(tables.audios).select("*").eq("published",true).order("created_at",{ascending:false}),
- db.from(tables.events).select("*").eq("published",true).order("event_date",{ascending:true}),
- db.from("thoci_settings").select("value").eq("key","live_stream").maybeSingle()
+ const withTimeout=(promise,label)=>Promise.race([
+  promise,
+  new Promise((_,reject)=>setTimeout(()=>reject(new Error(label+" timed out")),12000))
  ]);
- if(v.error||a.error||e.error)console.error("THOCI content load error",v.error||a.error||e.error);
- const videos=v.data||[],audios=a.data||[],events=e.data||[];window.thociVideos=videos;window.thociAudios=audios;
- $("#videoGrid").innerHTML=videos.length?videos.map(x=>card(x.title,"video",x.media_url,x.speaker)).join(""):'<p class="empty">New THOCI video messages will appear here when published.</p>';
- $("#audioGrid").innerHTML=audios.length?audios.map(x=>card(x.title,"audio",x.media_url,"Listen to this THOCI audio")).join(""):'<p class="empty">THOCI audio messages and Gospel music will appear here when published.</p>';
- $("#eventGrid").innerHTML=events.length?events.map(x=>{const d=x.event_date?new Date(x.event_date):null;const label=d&&!Number.isNaN(d.getTime())?d.toLocaleString("en-NG",{dateStyle:"medium",timeStyle:"short",timeZone:"Africa/Lagos"})+" WAT":"THOCI programme";return `<article class="card"><div class="card-body"><small>${esc(label)}</small><h3>${esc(x.title)}</h3><p>${esc(x.description)}</p></div></article>`}).join(""):'<p class="empty">New programmes and events will be announced here.</p>';
- if(s.data?.value) applyStream(s.data.value);
+ const run=async(label,query)=>{try{const result=await withTimeout(query,label);if(result.error)throw result.error;return {data:result.data||null,error:null}}catch(error){console.warn("THOCI "+label+" load issue:",error);return {data:null,error}}};
+ const [v,a,e,s]=await Promise.all([
+  run("Video library",db.from(tables.videos).select("*").eq("published",true).order("created_at",{ascending:false})),
+  run("Audio library",db.from(tables.audios).select("*").eq("published",true).order("created_at",{ascending:false})),
+  run("Events",db.from(tables.events).select("*").eq("published",true).order("event_date",{ascending:true})),
+  run("Live stream settings",db.from("thoci_settings").select("value").eq("key","live_stream").maybeSingle())
+ ]);
+ const videos=v.data||[],audios=a.data||[],events=e.data||[];
+ window.thociVideos=videos;window.thociAudios=audios;
+ const failed=(r,label)=>r.error?'<p class="empty">'+label+' could not load right now. Please refresh or try again shortly.</p>':'';
+ $("#videoGrid").innerHTML=v.error?failed(v,"Video library"):videos.length?videos.map(x=>card(x.title,"video",x.media_url,x.speaker)).join(""):'<p class="empty">New THOCI video messages will appear here when published.</p>';
+ $("#audioGrid").innerHTML=a.error?failed(a,"Audio library"):audios.length?audios.map(x=>card(x.title,"audio",x.media_url,"Listen to this THOCI audio")).join(""):'<p class="empty">THOCI audio messages and Gospel music will appear here when published.</p>';
+ $("#eventGrid").innerHTML=e.error?failed(e,"Events"):events.length?events.map(x=>{const d=x.event_date?new Date(x.event_date):null;const label=d&&!Number.isNaN(d.getTime())?d.toLocaleString("en-NG",{dateStyle:"medium",timeStyle:"short",timeZone:"Africa/Lagos"})+" WAT":"THOCI programme";return `<article class="card"><div class="card-body"><small>${esc(label)}</small><h3>${esc(x.title)}</h3><p>${esc(x.description)}</p></div></article>`}).join(""):'<p class="empty">New programmes and events will be announced here.</p>';
+ if(!s.error&&s.data?.value)applyStream(s.data.value);
 }
 function applyStream(s){const video=$("#liveVideo"),frame=$("#liveFrame"),ph=$("#player-placeholder"),status=$("#streamStatus");if(!s?.url){if(status)status.textContent="Broadcast status: waiting for an authorised stream source.";return}if(status)status.textContent="Broadcast source configured. Playback depends on the provider stream being live.";if(s.kind==="embed"){frame.src=s.url;frame.classList.remove("hide");ph.classList.add("hide")}else if(s.kind==="hls"&&(video.canPlayType("application/vnd.apple.mpegurl")||(window.Hls&&Hls.isSupported()))){video.classList.remove("hide");ph.classList.add("hide");if(video.canPlayType("application/vnd.apple.mpegurl"))video.src=s.url;else{const hls=new Hls();hls.loadSource(s.url);hls.attachMedia(video);hls.on(Hls.Events.ERROR,(_,data)=>{if(data.fatal)ph.innerHTML="<p style=\\\"color:#fff\\\">The live stream could not be loaded. Please check the stream URL.</p>"})}}else{ph.innerHTML='<div class="play">▶</div><h2>Stream source saved</h2><p style="color:#c7d5ec">This browser needs an HLS-compatible stream player or provider embed.</p>'}}
 async function saveSubmission(type,form,noticeId){const fields=Object.fromEntries(new FormData(form));const {error}=await db.from("thoci_submissions").insert({submission_type:type,name:fields.name,contact:fields.contact||null,email:fields.email||null,country:fields.country||null,category:fields.type||fields.connection||null,message:fields.message||null});if(error){console.error(error);notice(noticeId,"We couldn't send this yet. Please try again or contact the ministry directly.");return}form.reset();notice(noticeId,"Thank you. Your submission has been securely received by THOCI.");}
