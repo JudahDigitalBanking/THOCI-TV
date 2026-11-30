@@ -1,5 +1,5 @@
-const CACHE_NAME = "thoci-tv-shell-v5";
-const APP_SHELL = ["./", "./index.html", "./logo.svg?v=20261130-2", "./manifest.webmanifest", "./international-platform.js", "./media-library.js"];
+const CACHE_NAME = "thoci-tv-shell-v6";
+const APP_SHELL = ["./", "./index.html", "./logo.svg?v=20261130-2", "./manifest.webmanifest", "./international-platform.js", "./media-library.js", "./newsletter-slides.js"];
 self.addEventListener("install", event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
