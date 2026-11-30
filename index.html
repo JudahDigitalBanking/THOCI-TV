@@ -150,5 +150,6 @@ document.addEventListener("click",async e=>{const ma=e.target.closest("[data-mem
 (async()=>{const {data}=await db.auth.getSession();if(data.session){const {data:ok}=await db.rpc("is_thoci_admin");if(ok){currentUser=data.session.user;isAdmin=true;$("#adminLogin").classList.add("hide");$("#adminPanel").classList.remove("hide");$("#adminStatus").textContent="Signed in as "+esc(currentUser.email);await renderAdmin();window.thociRenderBookOrders?.();window.thociRenderPartnerApplications?.()}else await db.auth.signOut()}await loadPublic()})();
 go();
 </script>
-<script src="./international-platform.js"></script>\n<script src="./media-library.js"></script>
+<script src="./international-platform.js"></script>
+<script src="./media-library.js"></script>
 </body></html>
