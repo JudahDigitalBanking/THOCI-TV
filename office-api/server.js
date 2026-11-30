@@ -26,7 +26,7 @@ app.post("/api/counselling/initialize", async (req, res) => {
       headers: { Authorization: "Bearer " + PAYSTACK_KEY, "Content-Type": "application/json" },
       body: JSON.stringify({
         email,
-        amount: String(amountKobo),
+        amount: String(naira * 100),
         currency: "NGN",
         callback_url: "https://thoci-tv.onrender.com/#office",
         metadata: {
@@ -102,7 +102,7 @@ app.post("/api/bookstore/initialize", async (req, res) => {
       headers: { Authorization: "Bearer " + PAYSTACK_KEY, "Content-Type": "application/json" },
       body: JSON.stringify({
         email: String(email),
-        amount: String(naira * 100),
+        amount: String(amountKobo),
         currency: "NGN",
         callback_url: callback,
         metadata: {
