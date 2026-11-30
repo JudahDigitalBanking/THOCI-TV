@@ -30,7 +30,8 @@
   }
   document.addEventListener("DOMContentLoaded",load);
   window.addEventListener("thoci:media-loaded",load);
-  window.thociInternationalReload=load;\n
+  window.thociInternationalReload=load;
+
   const partnerForm = $("partnerForm");
   if (partnerForm) partnerForm.addEventListener("submit", async e => {
     e.preventDefault();
