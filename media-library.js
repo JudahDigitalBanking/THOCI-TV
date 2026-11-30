@@ -9,7 +9,7 @@
   const category = x => {
     const t = ((x.title || "") + " " + (x.speaker || "")).toLowerCase();
     if (/testimon|thanksgiving|healing report/.test(t)) return "Testimonies";
-    if (/worship|praise|hymn|gospel music|song/.test(t)) return "Worship";
+    if (/worship|praise|hymn|gospel music|song|prayer chant/.test(t)) return "Worship";
     if (/teach|word encounter|bible study|revelation|lesson/.test(t)) return "Teachings";
     return "Sermons";
   };
