@@ -67,5 +67,95 @@ app.post("/api/counselling/verify", async (req, res) => {
   } catch (err) { console.error("payment verify error", err); res.status(500).json({ error: "Could not verify payment at this time. Please contact the Office." }); }
 });
 
+
+app.post("/api/bookstore/initialize", async (req, res) => {
+  let orderId = null;
+  try {
+    const { name, email, contact, item_title, amount } = req.body || {};
+    const naira = Number(amount);
+    if (!name || !email || !item_title || !Number.isSafeInteger(naira) || naira < 1 || naira > 100000000) {
+      return res.status(400).json({ error: "Please provide your name, email, item and a valid NGN amount." });
+    }
+    if (!PAYSTACK_KEY || !db) return res.status(503).json({ error: "The bookstore payment service is not configured." });
+    const { data: order, error: orderError } = await db.from("thoci_book_orders").insert({
+      customer_name: String(name).slice(0,120),
+      customer_email: String(email).slice(0,254),
+      customer_contact: String(contact || "").slice(0,80) || null,
+      item_title: String(item_title).slice(0,200),
+      amount_ngn: naira,
+      payment_status: "pending"
+    }).select("id").single();
+    if (orderError || !order?.id) throw orderError || new Error("Could not create order record.");
+    orderId = order.id;
+    const callback = "https://thoci-tv.onrender.com/?book_order=" + encodeURIComponent(orderId) + "#bookstore";
+    const response = await fetch("https://api.paystack.co/transaction/initialize", {
+      method: "POST",
+      headers: { Authorization: "Bearer " + PAYSTACK_KEY, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        email: String(email),
+        amount: String(naira * 100),
+        currency: "NGN",
+        callback_url: callback,
+        metadata: {
+          order_id: orderId,
+          purpose: "THOCI Christian Bookstore purchase",
+          item_title: String(item_title).slice(0,200),
+          customer_name: String(name).slice(0,120)
+        }
+      })
+    });
+    const result = await response.json();
+    if (!response.ok || !result?.status || !result?.data?.authorization_url || !result?.data?.reference) {
+      await db.from("thoci_book_orders").update({ payment_status: "failed" }).eq("id", orderId);
+      return res.status(502).json({ error: "Paystack could not start this purchase. Please try again." });
+    }
+    const { error: refError } = await db.from("thoci_book_orders")
+      .update({ payment_reference: result.data.reference }).eq("id", orderId);
+    if (refError) throw refError;
+    return res.json({ ok: true, order_id: orderId, authorization_url: result.data.authorization_url });
+  } catch (err) {
+    if (orderId && db) await db.from("thoci_book_orders").update({ payment_status: "failed" }).eq("id", orderId);
+    console.error("bookstore initialization error", err);
+    return res.status(500).json({ error: "Could not start this purchase. Please try again." });
+  }
+});
+
+app.post("/api/bookstore/verify", async (req, res) => {
+  try {
+    const { reference, order_id } = req.body || {};
+    if (!reference || String(reference).length < 5 || !order_id) {
+      return res.status(400).json({ error: "A Paystack reference and order ID are required." });
+    }
+    if (!PAYSTACK_KEY || !db) return res.status(503).json({ error: "The bookstore verification service is not configured." });
+    const { data: order, error: orderError } = await db.from("thoci_book_orders")
+      .select("id,amount_ngn,payment_status,payment_reference,item_title").eq("id", order_id).single();
+    if (orderError || !order) return res.status(404).json({ error: "The bookstore order could not be found." });
+    if (order.payment_status === "paid" && order.payment_reference === reference) {
+      return res.json({ ok: true, message: "Your payment is already verified. Thank you for your purchase." });
+    }
+    if (order.payment_reference && order.payment_reference !== reference) {
+      return res.status(400).json({ error: "This payment reference does not match the order." });
+    }
+    const verify = await fetch("https://api.paystack.co/transaction/verify/" + encodeURIComponent(reference), {
+      headers: { Authorization: "Bearer " + PAYSTACK_KEY }
+    });
+    const result = await verify.json();
+    const tx = result?.data;
+    const meta = typeof tx?.metadata === "string" ? (() => { try { return JSON.parse(tx.metadata); } catch { return {}; } })() : (tx?.metadata || {});
+    if (!verify.ok || !result?.status || tx?.status !== "success" || tx?.currency !== "NGN" ||
+        Number(tx?.amount) !== Math.round(Number(order.amount_ngn) * 100) ||
+        String(tx?.reference || "") !== String(reference) || String(meta?.order_id || "") !== String(order_id)) {
+      return res.status(402).json({ error: "A successful payment matching this exact bookstore order could not be verified." });
+    }
+    const { error: updateError } = await db.from("thoci_book_orders")
+      .update({ payment_status: "paid", payment_reference: String(reference) }).eq("id", order_id);
+    if (updateError) throw updateError;
+    return res.json({ ok: true, message: "Payment verified. Thank you for purchasing from the THOCI Christian Bookstore." });
+  } catch (err) {
+    console.error("bookstore verification error", err);
+    return res.status(500).json({ error: "Could not verify this purchase at this time." });
+  }
+});
+
 const port = process.env.PORT || 10000;
 app.listen(port, "0.0.0.0", () => console.log("THOCI Office API listening on " + port));
