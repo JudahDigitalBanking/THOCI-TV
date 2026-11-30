@@ -9,33 +9,9 @@ app.use(cors({ origin: process.env.ALLOWED_ORIGIN || "https://thoci-tv.onrender.
 const supabaseUrl = process.env.SUPABASE_URL;
 const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 const db = supabaseUrl && serviceKey ? createClient(supabaseUrl, serviceKey) : null;
-const AI_KEY = process.env.OPENAI_API_KEY;
 const PAYSTACK_KEY = process.env.PAYSTACK_SECRET_KEY;
 
-app.get("/health", (_, res) => res.json({ ok: true, service: "thoci-office-api", configured: { supabase: !!db, ai: !!AI_KEY, paystack: !!PAYSTACK_KEY } }));
-
-app.post("/api/dream", async (req, res) => {
-  try {
-    const { name, contact, dream } = req.body || {};
-    if (!name || !contact || !dream || String(dream).length > 10000) return res.status(400).json({ error: "Please provide name, contact, and dream (maximum 10,000 characters)." });
-    if (!db) return res.status(503).json({ error: "Dream submission service is not configured yet." });
-    let interpretation = null;
-    if (AI_KEY) {
-      const ai = await fetch("https://api.openai.com/v1/responses", { method: "POST", headers: { "Authorization": "Bearer " + AI_KEY, "Content-Type": "application/json" }, body: JSON.stringify({ model: process.env.AI_MODEL || "gpt-4.1-mini", input: [{ role: "system", content: "You are the disclosed digital ministry assistant for Apostle Judah One Office. Offer humble Bible-grounded dream reflection, relevant scripture references and 2-4 prayer points. Avoid certainty, predictions, claiming to be Apostle Judah One, or declaring guaranteed prophecy. Encourage discernment and pastoral support for serious matters." }, { role: "user", content: "Dream description: " + dream }] }) });
-      const aiBody = await ai.json().catch(() => ({}));
-      if (!ai.ok) {
-        console.error("OpenAI API request failed", { status: ai.status, error: aiBody?.error?.message || aiBody?.message || "No error message returned" });
-      } else {
-        interpretation = aiBody.output?.map(x => x.content?.map(c => c.text || "").join("")).join("\n").trim() || null;
-        if (!interpretation) console.error("OpenAI API returned no readable interpretation", { responseStatus: ai.status, responseId: aiBody.id || null });
-      }
-    }
-    const savedMessage = "Dream: " + dream + (interpretation ? "\n\nAI Bible-grounded reflection (digital assistant):\n" + interpretation : "");
-    const { error } = await db.from("thoci_submissions").insert({ submission_type: "Prayer / counselling", name, contact, category: "Free dream interpretation", message: savedMessage });
-    if (error) throw error;
-    res.json({ ok: true, interpretation, message: interpretation ? "Dream received and interpreted." : "Dream received. AI interpretation is not yet configured; the Office has received your submission." });
-  } catch (err) { console.error("dream error", err); res.status(500).json({ error: "Dream request could not be completed. Please try again." }); }
-});
+app.get("/health", (_, res) => res.json({ ok: true, service: "thoci-office-api", configured: { supabase: !!db, paystack: !!PAYSTACK_KEY } }));
 
 app.post("/api/counselling/verify", async (req, res) => {
   try {
