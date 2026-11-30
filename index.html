@@ -226,8 +226,37 @@ document.addEventListener("click",e=>{const install=e.target.closest("#installAp
 window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();thociInstallPrompt=e;document.querySelectorAll("#installApp,#installAppHome").forEach(b=>{if(b)b.textContent="Install THOCI TV"})});
 window.addEventListener("appinstalled",()=>{thociInstallPrompt=null;thociNotice("THOCI TV has been installed successfully.")});
 if("serviceWorker" in navigator){window.addEventListener("load",async()=>{try{const reg=await navigator.serviceWorker.register("./service-worker.js",{updateViaCache:"none"});reg.update().catch(()=>{});setInterval(()=>{if(document.visibilityState==="visible")reg.update().catch(()=>{})},60*60*1000);let refreshing=false;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(refreshing)return;refreshing=true;location.reload()})}catch(err){console.warn("THOCI TV offline/update support unavailable:",err)}})}
+
+(function(){
+  function navigate(){
+    let id="home"; try{id=decodeURIComponent(location.hash.slice(1)||"home")}catch(_){}
+    const root=document.getElementById("public"), admin=document.getElementById("admin"), main=document.querySelector("main");
+    if(admin&&root&&root.contains(admin)&&main)main.appendChild(admin);
+    if(id==="admin"){
+      root?.classList.add("hide"); admin?.classList.add("active"); admin?.scrollIntoView({block:"start"});
+    }else{
+      root?.classList.remove("hide"); admin?.classList.remove("active");
+      const target=document.getElementById(id), page=target?.matches(".page")?target:target?.closest(".page");
+      document.querySelectorAll("#public .page").forEach(p=>p.classList.toggle("active",p.id===(page?.id||"home")));
+      if(target&&page&&target!==page)requestAnimationFrame(()=>target.scrollIntoView({behavior:"smooth",block:"start"}));
+      else window.scrollTo(0,0);
+    }
+    document.getElementById("links")?.classList.remove("open");
+  }
+  window.thociNavigate=navigate;
+  window.addEventListener("hashchange",navigate);
+  document.addEventListener("click",e=>{
+    if(e.target.closest("#menu")){e.preventDefault();document.getElementById("links")?.classList.toggle("open");return;}
+    const a=e.target.closest('a[href^="#"]'); if(!a)return;
+    const href=a.getAttribute("href"); if(!href||href==="#")return;
+    if(!document.getElementById(href.slice(1)))return;
+    if(location.hash===href){e.preventDefault();navigate();}
+    else document.getElementById("links")?.classList.remove("open");
+  },true);
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",navigate);else navigate();
+})();
 </script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" onerror="this.onerror=null;this.src='https://unpkg.com/@supabase/supabase-js@2';"></script>
 <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
 <script>
 const SUPABASE_URL="https://jqvwvayrjmwphgpdnrbm.supabase.co";
@@ -259,13 +288,7 @@ function go(){
  $("#links")?.classList.remove("open");
 }
 window.addEventListener("hashchange",go);
-document.addEventListener("click",e=>{
- const link=e.target.closest('a[href^="#"]');if(!link)return;
- const hash=link.getAttribute("href");if(!hash||hash==="#")return;
- const id=hash.slice(1);if(!document.getElementById(id))return;
- if(location.hash===hash){e.preventDefault();go();}
-});
-$("#menu")?.addEventListener("click",()=>$("#links")?.classList.toggle("open"));
+// Menu handled by the dependency-independent navigation bootstrap.
 const year=$("#year");if(year)year.textContent=new Date().getFullYear();
 function notice(id,msg){$(id).textContent=msg;$(id).classList.add("show")}
 function card(title,kind,url,desc){const safe=esc(url);const isMp4=kind==="video"&&/\\.mp4($|[?#])/i.test(url);const action=kind==="video"?(isMp4?`<video controls preload="metadata" playsinline src="${safe}" style="width:100%;max-height:240px"></video>`:`<a class="text-btn" href="${safe}" target="_blank" rel="noopener">Play / open video →</a>`):`<audio controls preload="none" src="${safe}" style="width:100%"></audio>`;return `<article class="card"><div class="thumb ${kind==="audio"?"gold":""}">${kind==="audio"?"♫":"▶"}</div><div class="card-body"><small>${kind==="audio"?"Audio":"Video message"}</small><h3>${esc(title)}</h3><p>${esc(desc||"THOCI TV ministry media")}</p>${action}</div></article>`}
