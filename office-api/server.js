@@ -4,7 +4,18 @@ import { createClient } from "@supabase/supabase-js";
 
 const app = express();
 app.use(express.json({ limit: "100kb" }));
-app.use(cors({ origin: process.env.ALLOWED_ORIGIN || "https://thoci-tv.onrender.com" }));
+const PUBLIC_SITE_URL = process.env.PUBLIC_SITE_URL || "https://thoci.aclclouds.online";
+const allowedOrigins = new Set([
+  "https://thoci-tv.onrender.com",
+  PUBLIC_SITE_URL,
+  ...(process.env.ALLOWED_ORIGIN || "").split(",").map(value => value.trim()).filter(Boolean)
+]);
+app.use(cors({
+  origin(origin, callback) {
+    if (!origin || allowedOrigins.has(origin)) return callback(null, true);
+    return callback(new Error("Origin is not allowed by THOCI Office API CORS policy."));
+  }
+}));
 
 const supabaseUrl = process.env.SUPABASE_URL;
 const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -28,7 +39,7 @@ app.post("/api/counselling/initialize", async (req, res) => {
         email,
         amount: String(naira * 100),
         currency: "NGN",
-        callback_url: "https://thoci-tv.onrender.com/#office",
+        callback_url: PUBLIC_SITE_URL + "/#office",
         metadata: {
           purpose: "Voluntary contribution for private one-on-one pastoral counselling",
           name: String(name).slice(0, 120),
@@ -97,7 +108,7 @@ app.post("/api/bookstore/initialize", async (req, res) => {
     }).select("id").single();
     if (orderError || !order?.id) throw orderError || new Error("Could not create order record.");
     orderId = order.id;
-    const callback = "https://thoci-tv.onrender.com/?book_order=" + encodeURIComponent(orderId) + "#bookstore";
+    const callback = PUBLIC_SITE_URL + "/?book_order=" + encodeURIComponent(orderId) + "#bookstore";
     const response = await fetch("https://api.paystack.co/transaction/initialize", {
       method: "POST",
       headers: { Authorization: "Bearer " + PAYSTACK_KEY, "Content-Type": "application/json" },
@@ -194,7 +205,6 @@ app.post("/api/bookstore/verify", async (req, res) => {
 const RESEND_API_KEY = process.env.RESEND_API_KEY;
 const RESEND_FROM_EMAIL = process.env.RESEND_FROM_EMAIL;
 const SUPABASE_PUBLISHABLE_KEY = process.env.SUPABASE_PUBLISHABLE_KEY;
-const PUBLIC_SITE_URL = process.env.PUBLIC_SITE_URL || "https://thoci-tv.onrender.com";
 const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
 
 async function requireThociAdmin(req) {
