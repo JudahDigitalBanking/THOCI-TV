@@ -276,6 +276,43 @@ app.post("/api/newsletter/test", async (req, res) => {
   }
 });
 
+app.post("/api/newsletter/test-send", async (req, res) => {
+  try {
+    if (!(await requireThociAdmin(req))) return res.status(403).json({ error: "Only an authorised THOCI administrator can send a newsletter test." });
+    if (!RESEND_API_KEY || !RESEND_FROM_EMAIL) return res.status(503).json({ error: "Email delivery is not configured." });
+    if (!db) return res.status(503).json({ error: "Newsletter database is unavailable." });
+    const newsletterId = String(req.body?.newsletter_id || "").trim();
+    if (!/^[0-9a-f-]{36}$/i.test(newsletterId)) return res.status(400).json({ error: "A valid newsletter ID is required." });
+    const { data: newsletter, error } = await db.from("thoci_newsletters")
+      .select("id,title,summary,body,cover_image_url,attachment_url,status").eq("id", newsletterId).single();
+    if (error || !newsletter) return res.status(404).json({ error: "Newsletter not found." });
+    const plainBody = String(newsletter.body || "").slice(0, 50000);
+    const cover = /^https:\/\//i.test(newsletter.cover_image_url || "") ? '<img src="' + escapeHtml(newsletter.cover_image_url) + '" alt="" style="width:100%;max-width:560px;height:auto;border-radius:12px;margin:12px 0">' : "";
+    const attachment = /^https:\/\//i.test(newsletter.attachment_url || "") ? '<p><a href="' + escapeHtml(newsletter.attachment_url) + '">View or download the newsletter attachment</a></p>' : "";
+    const html = '<div style="font-family:Arial,sans-serif;line-height:1.65;color:#17233b;max-width:620px;margin:auto;padding:24px"><div style="background:#071b49;color:#fff;padding:22px;border-radius:12px"><div style="font-size:12px;letter-spacing:2px;color:#f0cd7b">THE HEIRS OF CHRIST INTERNATIONAL</div><h1 style="margin:8px 0;color:#fff">THOCI TV Newsletter</h1><div style="color:#e7edf8">Raising Heirs • Taking Nations</div></div><p>Hello THOCI Office,</p><h2 style="color:#071b49">' + escapeHtml(newsletter.title) + '</h2><p style="color:#68748a">' + escapeHtml(newsletter.summary || "") + '</p>' + cover + '<div>' + escapeHtml(plainBody).replace(/\r?\n/g, "<br>") + '</div>' + attachment + '<hr style="border:0;border-top:1px solid #e6e9ef;margin:28px 0"><p style="font-size:12px;color:#68748a">This is a private newsletter preview sent only to the THOCI contact inbox. No subscribers were emailed.</p><p style="font-size:12px;color:#68748a">The Heirs Of Christ International • THOCI TV</p></div>';
+    const response = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { Authorization: "Bearer " + RESEND_API_KEY, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        from: RESEND_FROM_EMAIL,
+        to: ["theheirsofchristinternational@gmail.com"],
+        subject: "[TEST PREVIEW] THOCI TV Newsletter: " + String(newsletter.title || "Untitled").slice(0, 180),
+        html,
+        text: "THOCI TV NEWSLETTER TEST PREVIEW\n\n" + newsletter.title + "\n\n" + (newsletter.summary || "") + "\n\n" + plainBody + "\n\nThis preview was sent only to the THOCI contact inbox. No subscribers were emailed."
+      })
+    });
+    const result = await response.json();
+    if (!response.ok || !result?.id) {
+      console.error("Resend newsletter test failed", result?.message || response.status);
+      return res.status(502).json({ error: result?.message || "Resend could not send the newsletter test." });
+    }
+    return res.json({ ok: true, recipient: "theheirsofchristinternational@gmail.com", id: result.id, message: "Newsletter preview accepted by Resend for the THOCI contact inbox. No subscribers were emailed." });
+  } catch (err) {
+    console.error("newsletter test-send error", err);
+    return res.status(500).json({ error: "Could not send the newsletter preview. Please check the Office API logs." });
+  }
+});
+
 app.post("/api/newsletter/send", async (req, res) => {
   try {
     if (!(await requireThociAdmin(req))) return res.status(403).json({ error: "Only an authorised THOCI administrator can send newsletters." });
