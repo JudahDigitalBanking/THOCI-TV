@@ -47,6 +47,23 @@
     const hierarchy=type==="leadership"?leadershipHierarchy[leadershipIndex(x)]?.label:"";
     return '<article class="card">'+image+'<div class="card-body"><small>'+(hierarchy?esc(hierarchy):esc(labels[type]||type))+'</small><h3>'+esc(x.title)+'</h3>'+(meta?'<p>'+esc(meta)+'</p>':'')+(x.summary?'<p>'+esc(x.summary)+'</p>':'')+(x.body?'<p style="white-space:pre-wrap">'+esc(x.body)+'</p>':'')+media+(Number(x.price_ngn)>0?'<p><b>₦'+Number(x.price_ngn).toLocaleString("en-NG")+'</b></p>':'')+pay+'</div></article>';
   }
+  let hymnEntries=[];
+  function renderHymns(){
+    const target=$("hymnContent"),count=$("hymnCount"),query=($("hymnSearch")?.value||"").trim().toLowerCase();
+    if(!target)return;
+    const matches=hymnEntries.filter(h=>{
+      const number=(h.title||"").match(/\d+/)?.[0]||"";
+      return !query || (h.title||"").toLowerCase().includes(query) || number.includes(query.replace(/^0+(?=\d)/,"")) || (h.summary||"").toLowerCase().includes(query) || (h.body||"").toLowerCase().includes(query);
+    });
+    if(count)count.textContent=matches.length+" of "+hymnEntries.length+" hymns"+(query?" found":" available");
+    target.innerHTML=matches.length?matches.map(h=>{
+      const lyrics=esc(h.body||"").replace(/\n/g,"<br>");
+      const lang=esc(h.language||"Language not specified");
+      return '<article class="card" style="overflow:hidden"><div class="card-body" style="padding:22px"><div style="display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap"><small style="letter-spacing:.08em;text-transform:uppercase;color:var(--muted)">THE HEIRS GOSPEL HYMNS</small><span class="tag">'+lang+'</span></div><h3 style="font:26px Georgia;color:var(--navy);margin:12px 0">'+esc(h.title)+'</h3>'+(h.summary?'<p class="muted">'+esc(h.summary)+'</p>':'')+'<div style="font-size:17px;line-height:1.9;white-space:normal;margin-top:16px">'+lyrics+'</div>'+(h.media_url&&/^https:\/\//i.test(h.media_url)?'<audio controls preload="none" style="width:100%;margin-top:18px" src="'+esc(h.media_url)+'"></audio>':'')+'</div></article>';
+    }).join(""):'<div class="pane" style="padding:24px"><b>No matching hymn found.</b><p class="muted">Try another hymn number or title.</p></div>';
+  }
+  $("hymnSearch")?.addEventListener("input",renderHymns);
+
   async function load() {
     if (!window.db) return;
     const filter=$("contentLanguage")?.value || "";
@@ -54,13 +71,20 @@
       const target=$(id); if(!target) continue;
       const {data,error}=await window.db.from("thoci_content").select("*")
         .eq("content_type",type).eq("published",true).eq("approved",true)
-        .order("created_at",{ascending:false}).limit(100);
-      const chosen=(data||[]).filter(x=>!filter || (x.language||"English").toLowerCase()===filter.toLowerCase());
+        .order("created_at",{ascending:false}).limit(type==="hymn"?500:100);
+      const chosen=(data||[]).filter(x=>!filter || type==="hymn" || (x.language||"English").toLowerCase()===filter.toLowerCase());
       if(type==="leadership")chosen.sort((a,b)=>leadershipIndex(a)-leadershipIndex(b));
-      target.innerHTML=error
-        ? '<p class="empty">This section is temporarily unavailable. Please check again soon.</p>'
-        : chosen.length?chosen.map(x=>card(x,type)).join("")
-        : '<p class="empty">THOCI will publish approved '+esc(labels[type].toLowerCase())+' updates here.</p>';
+      if(type==="hymn") {
+        chosen.sort((a,b)=>Number((a.title||"").match(/\d+/)?.[0]||999999)-Number((b.title||"").match(/\d+/)?.[0]||999999));
+        hymnEntries=chosen;
+        renderHymns();
+      } else {
+        target.innerHTML=error
+          ? '<p class="empty">This section is temporarily unavailable. Please check again soon.</p>'
+          : chosen.length?chosen.map(x=>card(x,type)).join("")
+          : '<p class="empty">THOCI will publish approved '+esc(labels[type].toLowerCase())+' updates here.</p>';
+      }
+      if(error && type==="hymn") target.innerHTML='<p class="empty">The hymnbook is temporarily unavailable. Please check again soon.</p>';
     }
   }
   async function loadTestimonyArchive() {
