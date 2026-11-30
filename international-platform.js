@@ -179,7 +179,7 @@
   });
   async function verifyBookCallback(){
     const params=new URLSearchParams(location.search),order=params.get("book_order"),reference=params.get("reference");if(!order||!reference)return;
-    const notice=$("bookPurchaseNotice");if(notice){notice.textContent="Verifying your Paystack payment…";notice.classList.add("show");}
+    const notice=$("bookstorePurchaseResult")||$("bookPurchaseNotice");if(notice){notice.textContent="Verifying your Paystack payment…";notice.classList.add("show");}
     try{const response=await fetch("https://thoci-office-api.onrender.com/api/bookstore/verify",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({order_id:order,reference})});
       const result=await response.json();if(!response.ok)throw new Error(result.error||"Payment verification failed.");if(notice){notice.textContent=result.message;notice.classList.add("show");if(result.download_url){const link=document.createElement("a");link.href=result.download_url;link.target="_blank";link.rel="noopener noreferrer";link.textContent=" Download your purchased resource";link.style.display="inline-block";link.style.marginTop="8px";link.style.fontWeight="800";notice.appendChild(document.createElement("br"));notice.appendChild(link);}}
     }catch(err){if(notice){notice.textContent=err.message||"Payment verification is pending. Contact the ministry with your receipt.";notice.classList.add("show");}}
