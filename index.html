@@ -83,7 +83,7 @@ async function loadPublic(){
   run("Live stream settings",db.from("thoci_settings").select("value").eq("key","live_stream").maybeSingle())
  ]);
  const videos=v.data||[],audios=a.data||[],events=e.data||[];
- window.thociVideos=videos;window.thociAudios=audios;
+ window.thociVideos=videos;window.thociAudios=audios;window.dispatchEvent(new Event("thoci:media-loaded"));
  const failed=(r,label)=>r.error?'<p class="empty">'+label+' could not load right now. Please refresh or try again shortly.</p>':'';
  $("#videoGrid").innerHTML=v.error?failed(v,"Video library"):videos.length?videos.map(x=>card(x.title,"video",x.media_url,x.speaker)).join(""):'<p class="empty">New THOCI video messages will appear here when published.</p>';
  $("#audioGrid").innerHTML=a.error?failed(a,"Audio library"):audios.length?audios.map(x=>card(x.title,"audio",x.media_url,"Listen to this THOCI audio")).join(""):'<p class="empty">THOCI audio messages and Gospel music will appear here when published.</p>';
