@@ -41,13 +41,6 @@
       else { await navigator.clipboard.writeText(url); b.textContent = "Link copied"; }
     } catch (err) { if (err.name !== "AbortError") alert("Unable to share this link on this device."); }
   });
-  const observer = new MutationObserver(render);
-  const watch = () => {
-    if (window.thociVideos || window.thociAudios) render();
-    const vg = $("videoGrid"), ag = $("audioGrid");
-    if (vg) observer.observe(vg, {childList:true});
-    if (ag) observer.observe(ag, {childList:true});
-  };
-  document.addEventListener("DOMContentLoaded", watch);
-  watch();
+  window.addEventListener("thoci:media-loaded", render);
+  render();
 })();
