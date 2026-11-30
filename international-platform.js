@@ -72,21 +72,41 @@
       '<div class="item"><span><b>'+esc(x.title)+'</b><br>'+esc(labels[x.content_type]||x.content_type)+' • '+esc(x.language||"English")+' • '+(x.published?"Published":"Draft")+' • '+(x.approved?"Approved":"Awaiting approval")+'</span><span><button type="button" data-content-edit="'+esc(x.id)+'">Edit</button> <button type="button" data-content-toggle="'+esc(x.id)+'" data-published="'+x.published+'">'+(x.published?"Unpublish":"Publish")+'</button> <button type="button" data-content-delete="'+esc(x.id)+'">Delete</button></span></div>'
     ).join("")||'<p class="empty">No international content has been added yet.</p>';
   }
+  async function uploadContentAsset(file,folder,maxBytes){
+    if(!file)return null;
+    if(file.size>maxBytes)throw new Error("The selected "+folder+" file is too large.");
+    const clean=file.name.normalize("NFKD").replace(/[^a-zA-Z0-9._-]/g,"-").slice(-100);
+    const path=folder+"/"+crypto.randomUUID()+"-"+clean;
+    const {data,error}=await window.db.storage.from("thoci-media").upload(path,file,{cacheControl:"3600",upsert:false,contentType:file.type});
+    if(error)throw error;
+    const {data:publicData}=window.db.storage.from("thoci-media").getPublicUrl(data.path);
+    return {url:publicData.publicUrl,path:data.path};
+  }
   if(contentForm) contentForm.addEventListener("submit",async e=>{
-    e.preventDefault();const f=Object.fromEntries(new FormData(contentForm));
-    const record={content_type:f.content_type,title:f.title.trim(),summary:f.summary||null,body:f.body||null,
-      image_url:f.image_url||null,media_url:f.media_url||null,subtitles_url:f.subtitles_url||null,
-      subtitle_language:f.subtitle_language||"en",country:f.country||null,location:f.location||null,
-      event_date:f.event_date?new Date(f.event_date).toISOString():null,language:f.language||"English",
-      price_ngn:f.price_ngn?Number(f.price_ngn):null,external_payment_url:f.external_payment_url||null,
-      approved:contentForm.elements.approved.checked,published:contentForm.elements.published.checked};
-    const notice=$("internationalContentNotice");
-    const {error}=await window.db.from("thoci_content").insert(record);
-    if(error){notice.textContent="Could not save content: "+error.message;notice.classList.add("show");return;}
-    contentForm.reset();contentForm.elements.language.value="English";contentForm.elements.subtitle_language.value="en";
-    contentForm.elements.approved.checked=true;contentForm.elements.published.checked=true;
-    notice.textContent="Content saved successfully.";notice.classList.add("show");
-    await load();await loadTestimonyArchive();await renderContentAdmin();
+    e.preventDefault();const f=Object.fromEntries(new FormData(contentForm)),notice=$("internationalContentNotice");
+    const button=contentForm.querySelector('button[type="submit"]'),uploaded=[];
+    button.disabled=true;button.textContent="Saving content…";notice.textContent="Preparing your content and uploads…";notice.classList.add("show");
+    try{
+      const image=await uploadContentAsset(contentForm.elements.image_file.files[0],"images",15*1024*1024);
+      if(image)uploaded.push(image);
+      const resource=await uploadContentAsset(contentForm.elements.resource_file.files[0],"resources",500*1024*1024);
+      if(resource)uploaded.push(resource);
+      const record={content_type:f.content_type,title:f.title.trim(),summary:f.summary||null,body:f.body||null,
+        image_url:image?.url||f.image_url||null,media_url:resource?.url||f.media_url||null,subtitles_url:f.subtitles_url||null,
+        subtitle_language:f.subtitle_language||"en",country:f.country||null,location:f.location||null,
+        event_date:f.event_date?new Date(f.event_date).toISOString():null,language:f.language||"English",
+        price_ngn:f.price_ngn?Number(f.price_ngn):null,external_payment_url:f.external_payment_url||null,
+        approved:contentForm.elements.approved.checked,published:contentForm.elements.published.checked};
+      const {error}=await window.db.from("thoci_content").insert(record);
+      if(error)throw error;
+      contentForm.reset();contentForm.elements.language.value="English";contentForm.elements.subtitle_language.value="en";
+      contentForm.elements.approved.checked=true;contentForm.elements.published.checked=true;
+      notice.textContent="Content saved successfully. Your uploads are stored in the THOCI media library.";notice.classList.add("show");
+      await load();await loadTestimonyArchive();await renderContentAdmin();
+    }catch(err){
+      if(uploaded.length)await window.db.storage.from("thoci-media").remove(uploaded.map(x=>x.path));
+      notice.textContent="Could not save content: "+(err.message||"Please try again.");notice.classList.add("show");
+    }finally{button.disabled=false;button.textContent="Save ministry content";}
   });
 
   async function renderPartners(){
