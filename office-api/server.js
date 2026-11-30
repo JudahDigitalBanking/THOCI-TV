@@ -243,6 +243,39 @@ app.post("/api/newsletter/unsubscribe", async (req, res) => {
   }
 });
 
+
+app.post("/api/newsletter/test", async (req, res) => {
+  try {
+    if (!(await requireThociAdmin(req))) {
+      return res.status(403).json({ error: "Only an authorised THOCI administrator can send a test email." });
+    }
+    if (!RESEND_API_KEY || !RESEND_FROM_EMAIL) {
+      return res.status(503).json({ error: "Email delivery is not configured. Check the Resend settings in Render." });
+    }
+    // This endpoint intentionally has a fixed recipient and cannot be used to email subscribers or arbitrary addresses.
+    const response = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { Authorization: "Bearer " + RESEND_API_KEY, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        from: RESEND_FROM_EMAIL,
+        to: ["theheirsofchristinternational@gmail.com"],
+        subject: "THOCI TV — Email delivery test",
+        html: '<div style="font-family:Arial,sans-serif;line-height:1.6;color:#17233b;max-width:600px;margin:auto;padding:24px"><div style="background:#071b49;color:#fff;padding:20px;border-radius:12px"><h1 style="margin:0;color:#fff">THOCI TV</h1><p style="margin:6px 0 0;color:#e7edf8">Raising Heirs • Taking Nations</p></div><h2 style="color:#071b49">Email delivery is working</h2><p>This is a test message from the THOCI TV administration system.</p><p>Your verified Resend sending domain and THOCI Office email service have successfully sent this message.</p><p style="color:#68748a;font-size:13px">The Heirs Of Christ International • THOCI TV</p></div>',
+        text: "THOCI TV — Email delivery test\n\nEmail delivery is working. This test message confirms that the THOCI TV administration system can send email through Resend.\n\nThe Heirs Of Christ International • THOCI TV"
+      })
+    });
+    const result = await response.json();
+    if (!response.ok || !result?.id) {
+      console.error("Resend test email failed", result?.message || response.status);
+      return res.status(502).json({ error: result?.message || "Resend could not send the test email." });
+    }
+    return res.json({ ok: true, message: "Test email sent to the THOCI contact inbox.", recipient: "theheirsofchristinternational@gmail.com", id: result.id });
+  } catch (err) {
+    console.error("newsletter test email error", err);
+    return res.status(500).json({ error: "Could not send the test email. Please check the Office API logs." });
+  }
+});
+
 app.post("/api/newsletter/send", async (req, res) => {
   try {
     if (!(await requireThociAdmin(req))) return res.status(403).json({ error: "Only an authorised THOCI administrator can send newsletters." });
