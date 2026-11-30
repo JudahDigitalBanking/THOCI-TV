@@ -61,7 +61,7 @@ app.post("/api/counselling/verify", async (req, res) => {
     const paidNaira = Number(tx.amount) / 100;
     const paidAt = tx.paid_at || tx.transaction_date || "";
     const savedMsg = "PRIVATE COUNSELLING REQUEST — PAYMENT VERIFIED\nVoluntary amount paid: NGN " + paidNaira.toLocaleString("en-NG") + "\nReference: " + reference + "\nPaid at: " + paidAt + "\nReason: " + (message || "Not provided");
-    const { error } = await db.from("thoci_submissions").insert({ submission_type: "Apostle Judah One Office — Paid Counselling (PAYMENT VERIFIED)", name, contact, email: email || null, category: "Voluntary private counselling contribution — NGN " + paidNaira, message: savedMsg });
+    const { error } = await db.from("thoci_submissions").insert({ submission_type: "Prayer / counselling", name, contact, email: email || null, category: "Apostle Judah One Office — Paid Counselling (PAYMENT VERIFIED) — Voluntary contribution NGN " + paidNaira, message: savedMsg });
     if (error) throw error;
     res.json({ ok: true, message: "Payment verified. The Office will contact you to arrange your private session." });
   } catch (err) { console.error("payment verify error", err); res.status(500).json({ error: "Could not verify payment at this time. Please contact the Office." }); }
