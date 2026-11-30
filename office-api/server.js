@@ -22,7 +22,13 @@ app.post("/api/dream", async (req, res) => {
     let interpretation = null;
     if (AI_KEY) {
       const ai = await fetch("https://api.openai.com/v1/responses", { method: "POST", headers: { "Authorization": "Bearer " + AI_KEY, "Content-Type": "application/json" }, body: JSON.stringify({ model: process.env.AI_MODEL || "gpt-4.1-mini", input: [{ role: "system", content: "You are the disclosed digital ministry assistant for Apostle Judah One Office. Offer humble Bible-grounded dream reflection, relevant scripture references and 2-4 prayer points. Avoid certainty, predictions, claiming to be Apostle Judah One, or declaring guaranteed prophecy. Encourage discernment and pastoral support for serious matters." }, { role: "user", content: "Dream description: " + dream }] }) });
-      if (ai.ok) { const data = await ai.json(); interpretation = data.output?.map(x => x.content?.map(c => c.text || "").join("")).join("\n").trim() || null; }
+      const aiBody = await ai.json().catch(() => ({}));
+      if (!ai.ok) {
+        console.error("OpenAI API request failed", { status: ai.status, error: aiBody?.error?.message || aiBody?.message || "No error message returned" });
+      } else {
+        interpretation = aiBody.output?.map(x => x.content?.map(c => c.text || "").join("")).join("\n").trim() || null;
+        if (!interpretation) console.error("OpenAI API returned no readable interpretation", { responseStatus: ai.status, responseId: aiBody.id || null });
+      }
     }
     const savedMessage = "Dream: " + dream + (interpretation ? "\n\nAI Bible-grounded reflection (digital assistant):\n" + interpretation : "");
     const { error } = await db.from("thoci_submissions").insert({ submission_type: "Prayer / counselling", name, contact, category: "Free dream interpretation", message: savedMessage });
