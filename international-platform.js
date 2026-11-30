@@ -137,7 +137,9 @@
       const title=prompt("Content title:",x.title||"");if(title===null)return;if(!title.trim())return alert("Title is required.");
       const summary=prompt("Short summary:",x.summary||"");if(summary===null)return;
       const body=prompt("Full content / article / profile:",x.body||"");if(body===null)return;
-      const {error:updateError}=await window.db.from("thoci_content").update({title:title.trim(),summary:summary||null,body:body||null,updated_at:new Date().toISOString()}).eq("id",x.id);
+      const imageUrl=prompt("Image URL (leave blank to remove):",x.image_url||"");if(imageUrl===null)return;
+      const mediaUrl=x.content_type==="bookstore"?null:prompt("Media URL (leave blank to remove):",x.media_url||"");if(x.content_type!=="bookstore"&&mediaUrl===null)return;
+      const {error:updateError}=await window.db.from("thoci_content").update({title:title.trim(),summary:summary||null,body:body||null,image_url:imageUrl||null,media_url:mediaUrl||null,updated_at:new Date().toISOString()}).eq("id",x.id);
       if(updateError){alert("Could not save content: "+updateError.message);return;}await load();await renderContentAdmin();return;
     }
     const del=e.target.closest("[data-content-delete]");
