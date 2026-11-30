@@ -6,19 +6,21 @@
   const safeHttps = value => { try { const u=new URL(String(value||"")); return u.protocol==="https:" ? u.href : ""; } catch { return ""; } };
   let slides=[], slideIndex=0, slideTimer=null, editingSlide=null, editingNewsletter=null, editingNewsletterWasPublished=false, adminReady=false;
   const msg=(id,text)=>{const el=$(id);if(el){el.textContent=text;el.classList.add("show");}};
-  async function sendNewsletterEmails(newsletterId){
+  async function newsletterRequest(path,newsletterId){
     const {data}=await db.auth.getSession();
     const token=data?.session?.access_token;
     if(!token)throw new Error("Your administrator session has expired. Sign in again.");
-    const response=await fetch("https://thoci-office-api.onrender.com/api/newsletter/send",{
+    const response=await fetch("https://thoci-office-api.onrender.com/api/newsletter/"+path,{
       method:"POST",
       headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},
       body:JSON.stringify({newsletter_id:newsletterId})
     });
     const result=await response.json().catch(()=>({}));
-    if(!response.ok)throw new Error(result.error||"Newsletter email delivery could not be started.");
+    if(!response.ok)throw new Error(result.error||"Newsletter email action could not be completed.");
     return result;
   }
+  const sendNewsletterTest=id=>newsletterRequest("test-send",id);
+  const sendNewsletterEmails=id=>newsletterRequest("send",id);
   const slideMarkup = s => {
     const image=s.image_url?safeHttps(s.image_url):"";
     const style=image?' style="background-image:linear-gradient(90deg,rgba(4,16,43,.88),rgba(4,16,43,.35)),url(&quot;'+esc(image)+'&quot;)"':'';
@@ -60,7 +62,7 @@
     return !error&&allowed===true;
   }
   function slideAdminRow(s){return '<div class="item"><span><b>'+esc(s.title)+'</b><br>Order '+s.sort_order+' • '+s.duration_seconds+' sec • '+(s.is_active?'Active':'Hidden')+'</span><span><button type="button" data-slide-edit="'+s.id+'">Edit</button> <button type="button" data-slide-delete="'+s.id+'">Delete</button></span></div>'}
-  function newsletterAdminRow(n){return '<div class="item"><span><b>'+esc(n.title)+'</b><br>'+esc(n.status)+' • '+esc(n.created_at||"")+'</span><span><button type="button" data-news-edit="'+n.id+'">Edit</button> <button type="button" data-news-toggle="'+n.id+'" data-status="'+n.status+'">'+(n.status==="published"?"Unpublish":"Publish")+'</button> <button type="button" data-news-delete="'+n.id+'">Delete</button></span></div>'}
+  function newsletterAdminRow(n){return '<div class="item"><span><b>'+esc(n.title)+'</b><br>'+esc(n.status)+' • '+esc(n.created_at||"")+'</span><span><button type="button" data-news-edit="'+n.id+'">Edit</button> <button type="button" data-news-test="'+n.id+'">Send test preview</button> '+(n.status==="published"?'<button type="button" data-news-send="'+n.id+'">Send to subscribers</button> ':'')+'<button type="button" data-news-toggle="'+n.id+'" data-status="'+n.status+'">'+(n.status==="published"?"Unpublish":"Publish")+'</button> <button type="button" data-news-delete="'+n.id+'">Delete</button></span></div>'}
   async function renderAdmin(){
     if(!await checkAdmin())return;
     adminReady=true;
@@ -94,7 +96,6 @@
       const cover=await uploadImage(f.cover.files[0],"newsletter-covers")||f.cover_image_url.value.trim()||null;
       const status=f.publish.checked?"published":"draft";
       const record={title:f.title.value.trim(),summary:f.summary.value.trim()||null,body:f.body.value.trim()||null,cover_image_url:cover,attachment_url:f.attachment_url.value.trim()||null,status,published_at:status==="published"?new Date().toISOString():null,updated_at:new Date().toISOString()};
-      const shouldSend=status==="published"&&(!editingNewsletter||!editingNewsletterWasPublished);
       const result=editingNewsletter
         ?await db.from("thoci_newsletters").update(record).eq("id",editingNewsletter).select("id").single()
         :await db.from("thoci_newsletters").insert(record).select("id").single();
@@ -102,10 +103,7 @@
       const savedId=result.data?.id||editingNewsletter;
       newsForm.reset();editingNewsletter=null;editingNewsletterWasPublished=false;button.textContent="Save newsletter";
       msg("newsletterEditorNotice",status==="published"?"Newsletter published on THOCI-TV.":"Newsletter saved as a draft.");
-      if(shouldSend&&savedId){
-        try{const delivery=await sendNewsletterEmails(savedId);msg("newsletterEditorNotice","Newsletter published. Email delivery complete: "+delivery.sent+" sent, "+delivery.failed+" failed, "+delivery.skipped+" already sent.");}
-        catch(deliveryError){msg("newsletterEditorNotice","Newsletter is published on THOCI-TV, but email delivery is not active: "+deliveryError.message);}
-      }
+      if(status===\"published\")msg(\"newsletterEditorNotice\",\"Newsletter published on THOCI-TV. No subscriber emails were sent. Use Send test preview first, then Send to subscribers when ready.\");
       await loadNewsletters();await renderAdmin();
     }catch(err){msg("newsletterEditorNotice","Could not save newsletter: "+err.message)}finally{button.disabled=false}
   });
@@ -133,7 +131,9 @@
       const {data,error}=await db.from("thoci_newsletters").select("*").eq("id",ne.dataset.newsEdit).single();if(error||!data)return alert(error?.message||"Newsletter not found.");
       editingNewsletter=data.id;editingNewsletterWasPublished=data.status==="published";const f=newsForm.elements;f.title.value=data.title;f.summary.value=data.summary||"";f.body.value=data.body||"";f.cover_image_url.value=data.cover_image_url||"";f.attachment_url.value=data.attachment_url||"";f.publish.checked=data.status==="published";$("newsletterSaveButton").textContent="Update newsletter";newsForm.scrollIntoView({behavior:"smooth"});return;
     }
-    const nt=e.target.closest("[data-news-toggle]");if(nt){const status=nt.dataset.status==="published"?"draft":"published";const {error}=await db.from("thoci_newsletters").update({status,published_at:status==="published"?new Date().toISOString():null,updated_at:new Date().toISOString()}).eq("id",nt.dataset.newsToggle);if(error)alert(error.message);else{if(status==="published"){try{const delivery=await sendNewsletterEmails(nt.dataset.newsToggle);msg("newsletterEditorNotice","Newsletter published. Email delivery: "+delivery.sent+" sent, "+delivery.failed+" failed, "+delivery.skipped+" already sent.");}catch(deliveryError){msg("newsletterEditorNotice","Newsletter published on THOCI-TV, but email delivery is not active: "+deliveryError.message);}}await loadNewsletters();await renderAdmin()}return}
+    const testNews=e.target.closest("[data-news-test]");if(testNews){if(!confirm("Send a preview of this newsletter only to theheirsofchristinternational@gmail.com? No subscribers will be emailed."))return;testNews.disabled=true;try{const result=await sendNewsletterTest(testNews.dataset.newsTest);msg("newsletterEditorNotice","Test preview accepted by Resend for "+result.recipient+". Check the inbox and spam folder. No subscribers were emailed.");}catch(err){msg("newsletterEditorNotice","Test preview failed: "+err.message)}finally{testNews.disabled=false}return}
+    const sendNews=e.target.closest("[data-news-send]");if(sendNews){if(!confirm("Send this published newsletter to ALL active THOCI TV subscribers? This action will email the subscriber list."))return;sendNews.disabled=true;try{const result=await sendNewsletterEmails(sendNews.dataset.newsSend);msg("newsletterEditorNotice","Newsletter email run complete: "+result.sent+" sent, "+result.failed+" failed, "+result.skipped+" skipped.");}catch(err){msg("newsletterEditorNotice","Newsletter email delivery failed: "+err.message)}finally{sendNews.disabled=false;await renderAdmin()}return}
+    const nt=e.target.closest("[data-news-toggle]");if(nt){const status=nt.dataset.status==="published"?"draft":"published";const {error}=await db.from("thoci_newsletters").update({status,published_at:status==="published"?new Date().toISOString():null,updated_at:new Date().toISOString()}).eq("id",nt.dataset.newsToggle);if(error)alert(error.message);else{msg("newsletterEditorNotice",status==="published"?"Newsletter published on THOCI-TV. No subscriber emails were sent.":"Newsletter moved back to draft.");await loadNewsletters();await renderAdmin()}return}
     const nd=e.target.closest("[data-news-delete]");if(nd){if(!confirm("Delete this newsletter?"))return;const {error}=await db.from("thoci_newsletters").delete().eq("id",nd.dataset.newsDelete);if(error)alert(error.message);else await renderAdmin()}
   });
   const init=async()=>{await Promise.all([loadSlides(),loadNewsletters()]);await renderAdmin()};
