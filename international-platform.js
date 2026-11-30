@@ -12,6 +12,22 @@
     crusade:"crusadeContent", humanitarian:"humanitarianContent", blog:"blogContent",
     bookstore:"bookstoreContent", broadcast:"broadcastContent", testimony:"testimonyContent", hymn:"hymnContent"
   };
+  // Public and Founder leadership directories share this official THOCI hierarchy.
+  const leadershipHierarchy = [
+    {match:"apostle professor judah one", label:"Presiding Apostolic Leadership"},
+    {match:"prophetess aduragbemi judah", label:"Deputy General Overseer • Heir Mother"},
+    {match:"reverend mother olufunke owobamirin", label:"International Executive Council • First Vice President"},
+    {match:"pastor samuel olaniyi", label:"International Executive Council • Second Vice President"},
+    {match:"elder olugboyega owobamirin", label:"International Patronage • Grand Patron"},
+    {match:"pastor abidemi david", label:"International Departmental Leadership • Youth President"},
+    {match:"pastor foluke odewole", label:"International Departmental Leadership • Children’s Ministry"},
+    {match:"prophetess diane mack", label:"International Territorial Leadership • National Overseer, USA"}
+  ];
+  function leadershipIndex(x) {
+    const name=String(x.title||"").toLowerCase();
+    const index=leadershipHierarchy.findIndex(item=>name.includes(item.match));
+    return index<0?999:index;
+  }
   function card(x,type) {
     const image = x.image_url && /^https:\/\//i.test(x.image_url)
       ? '<img src="'+esc(x.image_url)+'" alt="" loading="lazy" style="width:100%;aspect-ratio:' + (type==="leadership"?"4/5":"16/9") + ';object-fit:cover">'
@@ -28,7 +44,8 @@
       : (type==="bookstore" && x.external_payment_url && /^https:\/\//i.test(x.external_payment_url)
         ? '<a class="btn" target="_blank" rel="noopener noreferrer" href="'+esc(x.external_payment_url)+'">Purchase / Pay securely</a>' : "");
     const meta=[x.country,x.location,x.event_date?new Date(x.event_date).toLocaleDateString():"",x.language].filter(Boolean).join(" • ");
-    return '<article class="card">'+image+'<div class="card-body"><small>'+esc(labels[type]||type)+'</small><h3>'+esc(x.title)+'</h3>'+(meta?'<p>'+esc(meta)+'</p>':'')+(x.summary?'<p>'+esc(x.summary)+'</p>':'')+(x.body?'<p style="white-space:pre-wrap">'+esc(x.body)+'</p>':'')+media+(Number(x.price_ngn)>0?'<p><b>₦'+Number(x.price_ngn).toLocaleString("en-NG")+'</b></p>':'')+pay+'</div></article>';
+    const hierarchy=type==="leadership"?leadershipHierarchy[leadershipIndex(x)]?.label:"";
+    return '<article class="card">'+image+'<div class="card-body"><small>'+(hierarchy?esc(hierarchy):esc(labels[type]||type))+'</small><h3>'+esc(x.title)+'</h3>'+(meta?'<p>'+esc(meta)+'</p>':'')+(x.summary?'<p>'+esc(x.summary)+'</p>':'')+(x.body?'<p style="white-space:pre-wrap">'+esc(x.body)+'</p>':'')+media+(Number(x.price_ngn)>0?'<p><b>₦'+Number(x.price_ngn).toLocaleString("en-NG")+'</b></p>':'')+pay+'</div></article>';
   }
   async function load() {
     if (!window.db) return;
@@ -39,6 +56,7 @@
         .eq("content_type",type).eq("published",true).eq("approved",true)
         .order("created_at",{ascending:false}).limit(100);
       const chosen=(data||[]).filter(x=>!filter || (x.language||"English").toLowerCase()===filter.toLowerCase());
+      if(type==="leadership")chosen.sort((a,b)=>leadershipIndex(a)-leadershipIndex(b));
       target.innerHTML=error
         ? '<p class="empty">This section is temporarily unavailable. Please check again soon.</p>'
         : chosen.length?chosen.map(x=>card(x,type)).join("")
@@ -64,7 +82,8 @@
     const target=$("leadershipAdminList");
     if(!target||!$("adminPanel")||$("adminPanel").classList.contains("hide"))return;
     const {data,error}=await window.db.from("thoci_content").select("id,title,summary,body,image_url,published,approved").eq("content_type","leadership").order("created_at",{ascending:true}).limit(200);
-    target.innerHTML=error?'<p class="empty">Leadership profiles could not be loaded.</p>':(data||[]).map(x=>
+    const ordered=(data||[]).sort((a,b)=>leadershipIndex(a)-leadershipIndex(b));
+    target.innerHTML=error?'<p class="empty">Leadership profiles could not be loaded.</p>':ordered.map(x=>
       '<div class="item" style="align-items:center"><span style="display:flex;gap:12px;align-items:center">'+
       (x.image_url?'<img src="'+esc(x.image_url)+'" alt="" style="width:54px;height:64px;object-fit:cover;border-radius:8px">':'<span style="width:54px;height:64px;border-radius:8px;background:#eef2f8;display:grid;place-items:center">✦</span>')+
       '<span><b>'+esc(x.title)+'</b><br>'+esc(x.summary||"")+'<br><small>'+(x.published?"Published":"Draft")+'</small></span></span>'+
