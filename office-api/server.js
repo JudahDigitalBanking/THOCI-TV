@@ -141,7 +141,15 @@ app.post("/api/bookstore/verify", async (req, res) => {
       .select("id,item_id,amount_ngn,payment_status,payment_reference,item_title").eq("id", order_id).single();
     if (orderError || !order) return res.status(404).json({ error: "The bookstore order could not be found." });
     if (order.payment_status === "paid" && order.payment_reference === reference) {
-      return res.json({ ok: true, message: "Your payment is already verified. Thank you for your purchase." });
+      let downloadUrl = null;
+      if (order.item_id) {
+        const { data: item } = await db.from("thoci_content").select("resource_path,content_type,published,approved").eq("id", order.item_id).maybeSingle();
+        if (item?.content_type === "bookstore" && item.published && item.approved && item.resource_path) {
+          const { data: signed } = await db.storage.from("thoci-store").createSignedUrl(item.resource_path, 3600);
+          downloadUrl = signed?.signedUrl || null;
+        }
+      }
+      return res.json({ ok: true, message: "Your payment is already verified. Thank you for your purchase.", download_url: downloadUrl });
     }
     if (order.payment_reference && order.payment_reference !== reference) {
       return res.status(400).json({ error: "This payment reference does not match the order." });
