@@ -26,7 +26,7 @@ app.post("/api/counselling/initialize", async (req, res) => {
       headers: { Authorization: "Bearer " + PAYSTACK_KEY, "Content-Type": "application/json" },
       body: JSON.stringify({
         email,
-        amount: String(naira * 100),
+        amount: String(amountKobo),
         currency: "NGN",
         callback_url: "https://thoci-tv.onrender.com/#office",
         metadata: {
@@ -71,17 +71,26 @@ app.post("/api/counselling/verify", async (req, res) => {
 app.post("/api/bookstore/initialize", async (req, res) => {
   let orderId = null;
   try {
-    const { name, email, contact, item_title, amount } = req.body || {};
-    const naira = Number(amount);
-    if (!name || !email || !item_title || !Number.isSafeInteger(naira) || naira < 1 || naira > 100000000) {
-      return res.status(400).json({ error: "Please provide your name, email, item and a valid NGN amount." });
+    const { name, email, contact, item_id } = req.body || {};
+    if (!name || !email || !item_id) {
+      return res.status(400).json({ error: "Please provide your name, email and a valid bookstore item." });
     }
     if (!PAYSTACK_KEY || !db) return res.status(503).json({ error: "The bookstore payment service is not configured." });
+    // Price and title are loaded from the published catalogue; never trust a browser-supplied price.
+    const { data: item, error: itemError } = await db.from("thoci_content")
+      .select("id,title,price_ngn,content_type,published,approved")
+      .eq("id", item_id).single();
+    const naira = Number(item?.price_ngn);
+    const amountKobo = Math.round(naira * 100);
+    if (itemError || !item || item.content_type !== "bookstore" || !item.published || !item.approved ||
+        !Number.isSafeInteger(amountKobo) || amountKobo < 100 || amountKobo > 10000000000) {
+      return res.status(400).json({ error: "This bookstore item is unavailable or has an invalid price." });
+    }
     const { data: order, error: orderError } = await db.from("thoci_book_orders").insert({
       customer_name: String(name).slice(0,120),
       customer_email: String(email).slice(0,254),
       customer_contact: String(contact || "").slice(0,80) || null,
-      item_title: String(item_title).slice(0,200),
+      item_title: item.title,
       amount_ngn: naira,
       payment_status: "pending"
     }).select("id").single();
@@ -99,7 +108,7 @@ app.post("/api/bookstore/initialize", async (req, res) => {
         metadata: {
           order_id: orderId,
           purpose: "THOCI Christian Bookstore purchase",
-          item_title: String(item_title).slice(0,200),
+          item_title: item.title,
           customer_name: String(name).slice(0,120)
         }
       })
