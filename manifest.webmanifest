@@ -1,0 +1,23 @@
+{
+  "name": "THOCI TV — The Heirs Of Christ International",
+  "short_name": "THOCI TV",
+  "description": "Raising Heirs • Taking Nations. Watch, listen and connect with The Heirs Of Christ International.",
+  "start_url": "./#home",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#071b49",
+  "theme_color": "#071b49",
+  "categories": [
+    "lifestyle",
+    "education"
+  ],
+  "icons": [
+    {
+      "src": "./logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
