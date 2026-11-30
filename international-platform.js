@@ -10,7 +10,7 @@
   const mount = {
     ministry_history:"historyContent", leadership:"leadershipContent", prophetic_teaching:"propheticContent",
     crusade:"crusadeContent", humanitarian:"humanitarianContent", blog:"blogContent",
-    bookstore:"bookstoreContent", broadcast:"broadcastContent"
+    bookstore:"bookstoreContent", broadcast:"broadcastContent", testimony:"testimonyContent"
   };
   function card(x,type) {
     const image = x.image_url && /^https:\/\//i.test(x.image_url)
