@@ -82,7 +82,7 @@
     const {data,error}=await window.db.storage.from(bucket).upload(path,file,{cacheControl:"3600",upsert:false,contentType:file.type});
     if(error)throw error;
     const {data:publicData}=window.db.storage.from(bucket).getPublicUrl(data.path);
-    return {url:publicData.publicUrl,path:data.path};
+    return {url:publicData.publicUrl,path:data.path,bucket};
   }
   if(contentForm) contentForm.addEventListener("submit",async e=>{
     e.preventDefault();const f=Object.fromEntries(new FormData(contentForm)),notice=$("internationalContentNotice");
@@ -106,7 +106,7 @@
       notice.textContent="Content saved successfully. Your uploads are stored in the THOCI media library.";notice.classList.add("show");
       await load();await loadTestimonyArchive();await renderContentAdmin();
     }catch(err){
-      if(uploaded.length)await window.db.storage.from("thoci-media").remove(uploaded.map(x=>x.path));
+      for(const bucket of [...new Set(uploaded.map(x=>x.bucket))])await window.db.storage.from(bucket).remove(uploaded.filter(x=>x.bucket===bucket).map(x=>x.path));
       notice.textContent="Could not save content: "+(err.message||"Please try again.");notice.classList.add("show");
     }finally{button.disabled=false;button.textContent="Save ministry content";}
   });
