@@ -64,7 +64,7 @@
     const all=[...groups.values()].sort((a,b)=>a.number-b.number);
     const matches=all.filter(g=>{
       const text=[g.title,...g.versions.flatMap(v=>[v.language,v.summary,v.body])].join(" ").toLowerCase();
-      return !query || text.includes(query) || (g.number!==999999 && String(g.number).includes(query.replace(/^0+(?=\\d)/,"")));
+      return !query || text.includes(query) || (g.number!==999999 && String(g.number).includes(query.replace(/^0+(?=\d)/,"")));
     });
     if(count)count.textContent=matches.length+" of "+all.length+" hymns"+(query?" found":" available");
     target.innerHTML=matches.length?matches.map(g=>{
@@ -74,7 +74,7 @@
       });
       const panels=versions.map(v=>{
         const lang=esc(v.language||"Language not specified");
-        const lyrics=esc(v.body||"").replace(/\\n/g,"<br>");
+        const lyrics=esc(v.body||"").replace(/\r?\n/g,"<br>");
         return '<section style="border-top:1px solid #e5eaf1;padding-top:16px;margin-top:16px"><h4 style="font:600 18px Georgia;color:var(--navy);margin:0 0 10px">'+lang+'</h4><div style="font-size:17px;line-height:1.9;white-space:normal">'+lyrics+'</div>'+(v.media_url&&/^https:\\/\\//i.test(v.media_url)?'<audio controls preload="none" style="width:100%;margin-top:14px" src="'+esc(v.media_url)+'"></audio>':'')+'</section>';
       }).join("");
       return '<article class="card" style="overflow:hidden"><div class="card-body" style="padding:22px"><small style="letter-spacing:.08em;text-transform:uppercase;color:var(--muted)">THE HEIRS GOSPEL HYMNS</small><h3 style="font:26px Georgia;color:var(--navy);margin:12px 0">'+esc(g.title)+'</h3>'+panels+'</div></article>';
