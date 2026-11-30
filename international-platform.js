@@ -138,7 +138,7 @@
   if(purchaseForm)purchaseForm.addEventListener("submit",async e=>{
     e.preventDefault();const f=Object.fromEntries(new FormData(purchaseForm)),button=purchaseForm.querySelector('button[type="submit"]'),notice=$("bookPurchaseNotice");
     button.disabled=true;button.textContent="Connecting to Paystack…";
-    try{const response=await fetch("https://thoci-office-api.onrender.com/api/bookstore/initialize",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:f.name,email:f.email,contact:f.contact,item_title:f.item_title,amount:Number(f.amount)})});
+    try{const response=await fetch("https://thoci-office-api.onrender.com/api/bookstore/initialize",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:f.name,email:f.email,contact:f.contact,item_id:f.item_id})});
       const result=await response.json();if(!response.ok||!result.authorization_url)throw new Error(result.error||"Could not start secure payment.");location.href=result.authorization_url;
     }catch(err){notice.textContent=err.message||"Purchase could not be started.";notice.classList.add("show");button.disabled=false;button.textContent="Continue to Paystack";}
   });
