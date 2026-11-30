@@ -14,16 +14,16 @@
   ],
   "icons": [
     {
-      "src": "https://jqvwvayrjmwphgpdnrbm.supabase.co/storage/v1/object/public/thoci-media/homepage-slides/e51c9464-35dc-44fc-b167-c2dddf423eb9-85958.png",
-      "sizes": "192x192",
-      "type": "image/png",
+      "src": "./logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
       "purpose": "any"
     },
     {
-      "src": "https://jqvwvayrjmwphgpdnrbm.supabase.co/storage/v1/object/public/thoci-media/homepage-slides/e51c9464-35dc-44fc-b167-c2dddf423eb9-85958.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any maskable"
+      "src": "./logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
     }
   ]
 }
