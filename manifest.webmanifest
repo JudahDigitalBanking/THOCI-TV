@@ -14,7 +14,7 @@
   ],
   "icons": [
     {
-      "src": "./logo.svg",
+      "src": "./logo.svg?v=20261130-2",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any maskable"
