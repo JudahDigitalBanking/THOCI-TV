@@ -48,18 +48,36 @@
     return '<article class="card">'+image+'<div class="card-body"><small>'+(hierarchy?esc(hierarchy):esc(labels[type]||type))+'</small><h3>'+esc(x.title)+'</h3>'+(meta?'<p>'+esc(meta)+'</p>':'')+(x.summary?'<p>'+esc(x.summary)+'</p>':'')+(x.body?'<p style="white-space:pre-wrap">'+esc(x.body)+'</p>':'')+media+(Number(x.price_ngn)>0?'<p><b>₦'+Number(x.price_ngn).toLocaleString("en-NG")+'</b></p>':'')+pay+'</div></article>';
   }
   let hymnEntries=[];
+  function hymnNumber(h){
+    const match=String(h.title||"").match(/\\d+/);
+    return match?Number(match[0]):999999;
+  }
   function renderHymns(){
     const target=$("hymnContent"),count=$("hymnCount"),query=($("hymnSearch")?.value||"").trim().toLowerCase();
     if(!target)return;
-    const matches=hymnEntries.filter(h=>{
-      const number=(h.title||"").match(/\d+/)?.[0]||"";
-      return !query || (h.title||"").toLowerCase().includes(query) || number.includes(query.replace(/^0+(?=\d)/,"")) || (h.summary||"").toLowerCase().includes(query) || (h.body||"").toLowerCase().includes(query);
+    const groups=new Map();
+    hymnEntries.forEach(h=>{
+      const n=hymnNumber(h),key=n===999999?String(h.title||h.id):String(n);
+      if(!groups.has(key))groups.set(key,{number:n,title:h.title||("HYMN "+key),versions:[]});
+      groups.get(key).versions.push(h);
     });
-    if(count)count.textContent=matches.length+" of "+hymnEntries.length+" hymns"+(query?" found":" available");
-    target.innerHTML=matches.length?matches.map(h=>{
-      const lyrics=esc(h.body||"").replace(/\n/g,"<br>");
-      const lang=esc(h.language||"Language not specified");
-      return '<article class="card" style="overflow:hidden"><div class="card-body" style="padding:22px"><div style="display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap"><small style="letter-spacing:.08em;text-transform:uppercase;color:var(--muted)">THE HEIRS GOSPEL HYMNS</small><span class="tag">'+lang+'</span></div><h3 style="font:26px Georgia;color:var(--navy);margin:12px 0">'+esc(h.title)+'</h3>'+(h.summary?'<p class="muted">'+esc(h.summary)+'</p>':'')+'<div style="font-size:17px;line-height:1.9;white-space:normal;margin-top:16px">'+lyrics+'</div>'+(h.media_url&&/^https:\/\//i.test(h.media_url)?'<audio controls preload="none" style="width:100%;margin-top:18px" src="'+esc(h.media_url)+'"></audio>':'')+'</div></article>';
+    const all=[...groups.values()].sort((a,b)=>a.number-b.number);
+    const matches=all.filter(g=>{
+      const text=[g.title,...g.versions.flatMap(v=>[v.language,v.summary,v.body])].join(" ").toLowerCase();
+      return !query || text.includes(query) || (g.number!==999999 && String(g.number).includes(query.replace(/^0+(?=\\d)/,"")));
+    });
+    if(count)count.textContent=matches.length+" of "+all.length+" hymns"+(query?" found":" available");
+    target.innerHTML=matches.length?matches.map(g=>{
+      const versions=g.versions.slice().sort((a,b)=>{
+        const rank=v=>/yoruba/i.test(v.language||"")?0:/english/i.test(v.language||"")?1:2;
+        return rank(a)-rank(b);
+      });
+      const panels=versions.map(v=>{
+        const lang=esc(v.language||"Language not specified");
+        const lyrics=esc(v.body||"").replace(/\\n/g,"<br>");
+        return '<section style="border-top:1px solid #e5eaf1;padding-top:16px;margin-top:16px"><h4 style="font:600 18px Georgia;color:var(--navy);margin:0 0 10px">'+lang+'</h4><div style="font-size:17px;line-height:1.9;white-space:normal">'+lyrics+'</div>'+(v.media_url&&/^https:\\/\\//i.test(v.media_url)?'<audio controls preload="none" style="width:100%;margin-top:14px" src="'+esc(v.media_url)+'"></audio>':'')+'</section>';
+      }).join("");
+      return '<article class="card" style="overflow:hidden"><div class="card-body" style="padding:22px"><small style="letter-spacing:.08em;text-transform:uppercase;color:var(--muted)">THE HEIRS GOSPEL HYMNS</small><h3 style="font:26px Georgia;color:var(--navy);margin:12px 0">'+esc(g.title)+'</h3>'+panels+'</div></article>';
     }).join(""):'<div class="pane" style="padding:24px"><b>No matching hymn found.</b><p class="muted">Try another hymn number or title.</p></div>';
   }
   $("hymnSearch")?.addEventListener("input",renderHymns);
