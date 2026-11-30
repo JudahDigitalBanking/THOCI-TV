@@ -25,7 +25,7 @@ app.post("/api/dream", async (req, res) => {
       if (ai.ok) { const data = await ai.json(); interpretation = data.output?.map(x => x.content?.map(c => c.text || "").join("")).join("\n").trim() || null; }
     }
     const savedMessage = "Dream: " + dream + (interpretation ? "\n\nAI Bible-grounded reflection (digital assistant):\n" + interpretation : "");
-    const { error } = await db.from("thoci_submissions").insert({ submission_type: "Apostle Judah One Office — Free Dream Interpretation", name, contact, category: "Free dream interpretation", message: savedMessage });
+    const { error } = await db.from("thoci_submissions").insert({ submission_type: "Prayer / counselling", name, contact, category: "Free dream interpretation", message: savedMessage });
     if (error) throw error;
     res.json({ ok: true, interpretation, message: interpretation ? "Dream received and interpreted." : "Dream received. AI interpretation is not yet configured; the Office has received your submission." });
   } catch (err) { console.error("dream error", err); res.status(500).json({ error: "Dream request could not be completed. Please try again." }); }
