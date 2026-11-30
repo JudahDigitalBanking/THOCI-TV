@@ -143,7 +143,18 @@
       if(updateError){alert("Could not save content: "+updateError.message);return;}await load();await renderContentAdmin();return;
     }
     const del=e.target.closest("[data-content-delete]");
-    if(del){if(!confirm("Delete this content record?"))return;const {error}=await window.db.from("thoci_content").delete().eq("id",del.dataset.contentDelete);if(error){alert("Could not delete content: "+error.message);return;}await load();await renderContentAdmin();return;}
+    if(del){
+      if(!confirm("Delete this content record and its uploaded media file?"))return;
+      const {data:row}=await window.db.from("thoci_content").select("resource_path,image_url,media_url").eq("id",del.dataset.contentDelete).maybeSingle();
+      if(row?.resource_path){const {error:fileError}=await window.db.storage.from("thoci-store").remove([row.resource_path]);if(fileError){alert("Could not remove the private bookstore file: "+fileError.message);return;}}
+      for(const url of [row?.image_url,row?.media_url]){
+        const match=String(url||"").match(/\/storage\/v1\/object\/public\/thoci-media\/(.+)$/);
+        if(match){const path=decodeURIComponent(match[1].split("?")[0]);const {error:fileError}=await window.db.storage.from("thoci-media").remove([path]);if(fileError){alert("Could not remove an uploaded media file: "+fileError.message);return;}}
+      }
+      const {error}=await window.db.from("thoci_content").delete().eq("id",del.dataset.contentDelete);
+      if(error){alert("Could not delete content: "+error.message);return;}
+      await load();await loadTestimonyArchive();await renderContentAdmin();return;
+    }
     const partner=e.target.closest("[data-partner-status]");
     if(partner){const {error}=await window.db.from("thoci_partners").update({status:partner.dataset.partnerStatus}).eq("id",partner.dataset.id);if(error){alert("Could not update partner application: "+error.message);return;}await renderPartners();return;}
   });
