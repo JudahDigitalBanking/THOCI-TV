@@ -49,7 +49,7 @@
   }
   let hymnEntries=[];
   function hymnNumber(h){
-    const match=String(h.title||"").match(/\\d+/);
+    const match=String(h.title||"").match(/\d+/);
     return match?Number(match[0]):999999;
   }
   function renderHymns(){
