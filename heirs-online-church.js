@@ -6,7 +6,7 @@
     console.warn("Heirs Online Church: Supabase client was not found.");
   };
   const esc = s => String(s ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-  const $ = (root,sel) => root.querySelector(sel);
+  const $ = (sel,root=document) => root.querySelector(sel);
   let currentUser=null, currentProfile=null, activeGroup=null, channel=null, groups=[], activeConversation=null, dmChannel=null, mediaRecorder=null, recordedChunks=[], replyToMessageId=null;
   function mount(){
     if(document.getElementById("heirsOnlineChurch")) return document.getElementById("heirsOnlineChurch");
