@@ -376,12 +376,35 @@
       api.addEventListener("participantRoleChanged",event=>{if(event?.role==="moderator")openRoomToEveryone();});
       api.addEventListener("videoConferenceLeft",()=>{close();});
       api.addEventListener("readyToClose",()=>{close();});
-      api.addEventListener("errorOccurred",event=>{$("#heirsCallStatus",modal).textContent="Meeting issue: "+(event?.error?.message||"Use Open meeting in browser.");});
+      api.addEventListener("errorOccurred",event=>{
+        console.warn("THOCI in-app meeting error:",event);
+        showEmbeddedMeetingFallback("The meeting service reported a connection issue. Reconnecting inside THOCI TV…");
+      });
     }).catch(error=>{
-      const mount=$("#heirsJitsiMount",modal);
-      if(mount)mount.innerHTML='<div class="heirs-call-loading">The in-app meeting could not load.<br><a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">Tap here to join the meeting in your browser ↗</a><p>'+esc(error.message||"")+'</p></div>';
-      $("#heirsCallStatus",modal).textContent="Browser fallback available.";
+      console.warn("THOCI meeting embed API failed; loading embedded room:",error);
+      showEmbeddedMeetingFallback("Loading the meeting directly inside THOCI TV…");
     });
+    function showEmbeddedMeetingFallback(message){
+      if(leaving||!modal.isConnected)return;
+      try{api?.dispose();}catch(_){}
+      api=null;
+      const mount=$("#heirsJitsiMount",modal);
+      if(!mount)return;
+      mount.innerHTML="";
+      const note=document.createElement("div");
+      note.className="heirs-call-loading";
+      note.textContent=message;
+      const frame=document.createElement("iframe");
+      frame.title="Heirs Online Church meeting";
+      frame.src=url+"#config.prejoinPageEnabled=false&config.startWithAudioMuted=false&config.startWithVideoMuted="+(kind!=="video")+"&interfaceConfig.MOBILE_APP_PROMO=false";
+      frame.allow="camera; microphone; autoplay; display-capture; fullscreen; clipboard-write; speaker-selection";
+      frame.allowFullscreen=true;
+      frame.referrerPolicy="strict-origin-when-cross-origin";
+      frame.style.cssText="display:block;width:100%;height:100%;min-height:60vh;border:0;background:#080b12";
+      frame.addEventListener("load",()=>{note.textContent="Meeting loaded inside THOCI TV. Allow camera and microphone if prompted.";});
+      mount.append(note,frame);
+      $("#heirsCallStatus",modal).textContent="Joining in the app…";
+    }
   }
   async function loadMembers(){
     if(!currentUser)return;const root=document.getElementById("heirsOnlineChurch"),box=$("#heirsMemberList",root),q=$("#heirsMemberSearch",root).value.trim();
