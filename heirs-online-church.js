@@ -268,34 +268,95 @@
 
   async function startHeirsCall(kind,target){
     const root=document.getElementById("heirsOnlineChurch");
-    if(target==="group"&&!activeGroup){$("#heirsChatFeedback",root).textContent="Choose a group first.";return;}
-    if(target==="direct"&&!activeConversation){$("#heirsDMFeedback",root).textContent="Choose a private conversation first.";return;}
-    const room="THOCI-Heirs-"+crypto.randomUUID().replaceAll("-","").slice(0,22);
+    const feedback=target==="group"?$("#heirsChatFeedback",root):$("#heirsDMFeedback",root);
+    if(!currentUser){feedback.textContent="Please sign in before starting a call.";return;}
+    if(target==="group"&&!activeGroup){feedback.textContent="Choose a group first.";return;}
+    if(target==="direct"&&!activeConversation){feedback.textContent="Choose a private conversation first.";return;}
+    const room="THOCI-Heirs-"+(crypto.randomUUID?crypto.randomUUID().replaceAll("-","").slice(0,22):Date.now().toString(36)+Math.random().toString(36).slice(2,12));
     const payload={call_type:kind==="video"?"video":"audio",created_by:currentUser.id,status:"active"};
     if(target==="group")payload.group_id=activeGroup.id;else payload.conversation_id=activeConversation;
+    feedback.textContent="Starting "+(kind==="video"?"video":"audio")+" call…";
     const {data,error}=await window.db.from("heirs_call_sessions").insert(payload).select("id").single();
-    if(error){(target==="group"?$("#heirsChatFeedback",root):$("#heirsDMFeedback",root)).textContent="Call could not start: "+error.message;return;}
+    if(error){feedback.textContent="Call could not start: "+error.message;return;}
     const joined=await window.db.from("heirs_call_participants").upsert({call_id:data.id,user_id:currentUser.id,participant_status:"joined",joined_at:new Date().toISOString()});
-    if(joined.error){(target==="group"?$("#heirsChatFeedback",root):$("#heirsDMFeedback",root)).textContent="Call created but participant setup failed: "+joined.error.message;return;}
+    if(joined.error){feedback.textContent="Call participant setup failed: "+joined.error.message;return;}
     const url="https://meet.jit.si/"+room;
     const body=(kind==="video"?"Video":"Audio")+" call started by "+(currentProfile?.display_name||"a Heirs member")+". Join the meeting: "+url;
     if(target==="group"){
       const r=await window.db.from("heirs_messages").insert({group_id:activeGroup.id,sender_id:currentUser.id,message_type:"text",body});
-      if(r.error){$("#heirsChatFeedback",root).textContent="Meeting created; sharing failed: "+r.error.message;return;}await loadMessages();
+      if(r.error){feedback.textContent="Call created, but the invitation could not be shared: "+r.error.message;return;}await loadMessages();
     }else{
       const r=await window.db.from("heirs_direct_messages").insert({conversation_id:activeConversation,sender_id:currentUser.id,body});
-      if(r.error){$("#heirsDMFeedback",root).textContent="Meeting created; sharing failed: "+r.error.message;return;}await loadDirectMessages();
+      if(r.error){feedback.textContent="Call created, but the invitation could not be shared: "+r.error.message;return;}await loadDirectMessages();
     }
-    openCallModal(url,data.id,kind);
+    feedback.textContent="Call room ready. Allow camera and microphone access when prompted.";
+    openCallModal(url,data.id,kind,room);
   }
-  function openCallModal(url,callId,kind){
+  async function loadJitsiExternalApi(){
+    if(window.JitsiMeetExternalAPI)return window.JitsiMeetExternalAPI;
+    if(window.heirsJitsiApiPromise)return window.heirsJitsiApiPromise;
+    window.heirsJitsiApiPromise=new Promise((resolve,reject)=>{
+      const script=document.createElement("script");
+      script.src="https://meet.jit.si/external_api.js";
+      script.async=true;
+      script.onload=()=>window.JitsiMeetExternalAPI?resolve(window.JitsiMeetExternalAPI):reject(new Error("Jitsi meeting service did not initialise."));
+      script.onerror=()=>reject(new Error("Could not load the meeting service. Check your internet connection and try again."));
+      document.head.appendChild(script);
+    });
+    try{return await window.heirsJitsiApiPromise;}catch(e){window.heirsJitsiApiPromise=null;throw e;}
+  }
+  function openCallModal(url,callId,kind,room){
     document.getElementById("heirsCallModal")?.remove();
     const modal=document.createElement("div");modal.id="heirsCallModal";modal.className="heirs-call-modal";
-    modal.innerHTML='<section role="dialog" aria-modal="true" aria-label="'+(kind==="video"?"Video":"Audio")+' call"><header><b>HEIRS ONLINE CHURCH • '+(kind==="video"?"VIDEO CALL":"AUDIO CALL")+'</b><button type="button" id="heirsCloseCall" aria-label="Leave call">Leave call ✕</button></header><iframe title="Heirs meeting" src="'+esc(url)+'#config.prejoinPageEnabled=false" allow="camera; microphone; fullscreen; display-capture; autoplay; clipboard-write" referrerpolicy="no-referrer" allowfullscreen></iframe><p>Meeting is hosted by Jitsi. Allow camera and microphone access when your browser asks.</p></section>';
+    modal.innerHTML='<section role="dialog" aria-modal="true" aria-label="'+(kind==="video"?"Video":"Audio")+' call"><header><b>HEIRS ONLINE CHURCH • '+(kind==="video"?"VIDEO CALL":"AUDIO CALL")+'</b><button type="button" id="heirsCloseCall" aria-label="Leave call">Leave call ✕</button></header><div id="heirsJitsiMount" class="heirs-jitsi-mount"><div class="heirs-call-loading">Connecting securely to the meeting…</div></div><footer class="heirs-call-footer"><span id="heirsCallStatus" aria-live="polite">Connecting…</span><a id="heirsOpenExternal" href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">Open meeting in browser ↗</a></footer></section>';
     document.body.appendChild(modal);
-    let leaving=false;
-    const close=async()=>{if(leaving)return;leaving=true;modal.remove();const stamp=new Date().toISOString();await window.db.from("heirs_call_participants").update({participant_status:"left",left_at:stamp}).eq("call_id",callId).eq("user_id",currentUser.id);const {data}=await window.db.from("heirs_call_participants").select("user_id").eq("call_id",callId).eq("participant_status","joined");if(!data?.length)await window.db.from("heirs_call_sessions").update({status:"ended",ended_at:stamp}).eq("id",callId);};
-    $("#heirsCloseCall",modal).addEventListener("click",close);modal.addEventListener("click",e=>{if(e.target===modal)close();});
+    let leaving=false,api=null;
+    const close=async()=>{
+      if(leaving)return;leaving=true;
+      try{api?.dispose();}catch(_){}
+      modal.remove();
+      const stamp=new Date().toISOString();
+      await window.db.from("heirs_call_participants").update({participant_status:"left",left_at:stamp}).eq("call_id",callId).eq("user_id",currentUser.id);
+      const {data}=await window.db.from("heirs_call_participants").select("user_id").eq("call_id",callId).eq("participant_status","joined");
+      if(!data?.length)await window.db.from("heirs_call_sessions").update({status:"ended",ended_at:stamp}).eq("id",callId);
+    };
+    $("#heirsCloseCall",modal).addEventListener("click",close);
+    modal.addEventListener("click",e=>{if(e.target===modal)close();});
+    loadJitsiExternalApi().then(JitsiMeetExternalAPI=>{
+      if(leaving)return;
+      const mount=$("#heirsJitsiMount",modal);
+      api=new JitsiMeetExternalAPI("meet.jit.si",{
+        roomName:room,
+        parentNode:mount,
+        width:"100%",
+        height:"100%",
+        userInfo:{displayName:currentProfile?.display_name||"Heirs member",email:currentUser?.email||""},
+        configOverwrite:{
+          prejoinPageEnabled:false,
+          startWithAudioMuted:false,
+          startWithVideoMuted:kind!=="video",
+          enableWelcomePage:false,
+          disableDeepLinking:true,
+          disableThirdPartyRequests:false,
+          toolbarButtons:["microphone","camera","hangup","chat","tileview","participants-pane","raisehand","settings","fullscreen"]
+        },
+        interfaceConfigOverwrite:{
+          APP_NAME:"Heirs Online Church",
+          MOBILE_APP_PROMO:false,
+          SHOW_JITSI_WATERMARK:false,
+          SHOW_BRAND_WATERMARK:false,
+          TOOLBAR_ALWAYS_VISIBLE:true
+        }
+      });
+      api.addEventListener("videoConferenceJoined",()=>{$("#heirsCallStatus",modal).textContent="Connected. Invite others using the call link shared in the chat.";});
+      api.addEventListener("videoConferenceLeft",()=>{close();});
+      api.addEventListener("readyToClose",()=>{close();});
+      api.addEventListener("errorOccurred",event=>{$("#heirsCallStatus",modal).textContent="Meeting issue: "+(event?.error?.message||"Use Open meeting in browser.");});
+    }).catch(error=>{
+      const mount=$("#heirsJitsiMount",modal);
+      if(mount)mount.innerHTML='<div class="heirs-call-loading">The in-app meeting could not load.<br><a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">Tap here to join the meeting in your browser ↗</a><p>'+esc(error.message||"")+'</p></div>';
+      $("#heirsCallStatus",modal).textContent="Browser fallback available.";
+    });
   }
   async function loadMembers(){
     if(!currentUser)return;const root=document.getElementById("heirsOnlineChurch"),box=$("#heirsMemberList",root),q=$("#heirsMemberSearch",root).value.trim();
