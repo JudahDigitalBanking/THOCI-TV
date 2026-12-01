@@ -77,7 +77,7 @@
       const live=nav.querySelector('a[href="#live"]'); nav.insertBefore(link,live?.nextSibling||nav.firstChild);
     }
     const home=document.getElementById("home");
-    if(home&&!document.getElementById("thociHomePlayer")){const panel=document.createElement("section");panel.className="section";panel.id="thociHomeAutoplay";panel.innerHTML=`<div class="tag">THOCI TV • 24/7 continuous playlist</div><h2 style="font:36px Georgia;color:var(--navy)">Now Playing on THOCI TV</h2><p class="muted">Sermons, spiritual teachings, Gospel music, worship and ministry programmes play in a continuous loop.</p><div class="livebox" style="display:block;background:#071735;padding:14px"><div id="thociHomePlayer" aria-label="THOCI TV video player" style="width:100%;aspect-ratio:16/9;min-height:220px;background:#020916;border-radius:12px;overflow:hidden;display:grid;place-items:center;color:white"><div style="text-align:center;padding:25px"><div style="font-size:48px">▶</div><b>THOCI TV</b><p style="color:#c8d4e8">Loading the featured programme…</p></div></div></div>`;const anchor=home.querySelector(".hero-carousel");(anchor||home.firstChild)?.after(panel);}
+    if(home&&!document.getElementById("thociHomePlayer")){const panel=document.createElement("section");panel.className="section";panel.id="thociHomeAutoplay";panel.innerHTML=`<div class="tag">THOCI TV • 24/7 Tv Channel</div><h2 style="font:36px Georgia;color:var(--navy)">Now Playing on THOCI TV</h2><p class="muted">Sermons, spiritual teachings, Gospel music, worship and ministry programmes play in a continuous loop.</p><div class="livebox" style="display:block;background:#071735;padding:14px"><div id="thociHomePlayer" aria-label="THOCI TV video player" style="width:100%;aspect-ratio:16/9;min-height:220px;background:#020916;border-radius:12px;overflow:hidden;display:grid;place-items:center;color:white"><div style="text-align:center;padding:25px"><div style="font-size:48px">▶</div><b>THOCI TV</b><p style="color:#c8d4e8">Loading the featured programme…</p></div></div></div>`;const anchor=home.querySelector(".hero-carousel");(anchor||home.firstChild)?.after(panel);}
     const section=document.createElement("section"); section.className="page"; section.id="channel";
     section.innerHTML=`<div class="section">
       <div class="tag">Free continuous playback</div><h2 style="font:42px Georgia;color:var(--navy)">THOCI TV LIVE 24/7</h2>
@@ -136,12 +136,26 @@
     }
     function renderQueue(){const visible=playlist.map((x,i)=>({x,i})).filter(({x})=>x._kind!=="promo");const html=visible.length?visible.map(({x,i})=>'<button type="button" class="card" data-channel-index="'+i+'" style="text-align:left;border:1px solid var(--line);padding:0;overflow:hidden;background:white"><div class="thumb">'+(i+1)+'</div><div class="card-body"><small>'+esc(x._kind==="audio"?"GOSPEL MUSIC / AUDIO":x._kind==="promo"?"THOCI MINISTRY ADVERT":"VIDEO PROGRAMME")+'</small><h3>'+esc(x.title||"THOCI TV programme")+'</h3><p>'+esc(x.speaker||"THOCI TV")+'</p><span class="text-btn">Play programme →</span></div></button>').join(""):'<p class="empty">No published programmes yet.</p>';["thociChannelQueue"].forEach(id=>{const q=document.getElementById(id);if(q)q.innerHTML=html;});}
     const curated=[
-      {title:"Mount Zion Ministries — Official Movies Playlist",speaker:"Mount Zion Films / Damilola Mike-Bamiloye",media_url:"https://www.youtube.com/playlist?list=UUGyPHwlkRV_Ai7aLRXpXJow",created_at:"2026-12-01T00:00:00Z",_kind:"video"},
-      {title:"Apostle Paul Owobamirin — The Four Seasons That You Must Not Joke With as a Leading Light",speaker:"Heir General • Apostle Paul Owobamirin",media_url:"https://www.youtube.com/watch?v=mK4IxfvbiIc",created_at:"2026-12-01T00:00:01Z",_kind:"video"},
-      {title:"Apostle Paul Owobamirin — Crusade at Oke Ogbo, Oniyanrin 2",speaker:"Heir General • Apostle Paul Owobamirin",media_url:"https://www.youtube.com/watch?v=BLe0ou1FUsA",created_at:"2026-12-01T00:00:02Z",_kind:"video"},
-      {title:"Manifestation of the Sons of God — Apostle Paul Owobamirin",speaker:"Apostle Paul Owobamirin • CREM Osogbo • 16 June 2024",media_url:"https://www.facebook.com/OwobamirinPaul/videos/manifestation-of-the-sons-of-god-apostle-paul-owobamirin-crem-osogbo-youth-fathe/1021751592641902/",created_at:"2026-12-01T00:00:03Z",_kind:"video"}
+      {title:"Apostle Paul Owobamirin — The Four Seasons That You Must Not Joke With as a Leading Light",speaker:"Heir General • Apostle Paul Owobamirin",media_url:"https://www.youtube.com/watch?v=mK4IxfvbiIc",playlist_category:"Teachings",created_at:"2026-12-01T00:00:01Z",_kind:"video"},
+      {title:"Apostle Paul Owobamirin — Crusade at Oke Ogbo, Oniyanrin 2",speaker:"Heir General • Apostle Paul Owobamirin",media_url:"https://www.youtube.com/watch?v=BLe0ou1FUsA",playlist_category:"Sermons",created_at:"2026-12-01T00:00:02Z",_kind:"video"},
+      {title:"Manifestation of the Sons of God — Apostle Paul Owobamirin",speaker:"Apostle Paul Owobamirin • CREM Osogbo • 16 June 2024",media_url:"https://www.facebook.com/OwobamirinPaul/videos/manifestation-of-the-sons-of-god-apostle-paul-owobamirin-crem-osogbo-youth-fathe/1021751592641902/",playlist_category:"Teachings",created_at:"2026-12-01T00:00:03Z",_kind:"video"}
     ];
-    function refresh(){const videos=(window.thociVideos||[]).map(x=>({...x,_kind:"video"})).filter(x=>urlOf(x));const base=videos.concat(curated).sort((a,b)=>new Date(a.created_at||0)-new Date(b.created_at||0));playlist=base.flatMap(item=>[item,{title:"THOCI — Raising Heirs • Taking Nations (Ministry Advert)",speaker:"The Heirs Of Christ International • THOCI TV",media_url:"",_kind:"promo",_after:item.title}]);if(index>=playlist.length)index=0;renderQueue();if(playlist.length){started=true;show();}else status("Waiting for published video programmes. Gospel audio remains in the Listen section only.");}
+    function refresh(){
+      const videos=(window.thociVideos||[]).map(x=>({...x,_kind:"video"})).filter(x=>urlOf(x)).concat(curated);
+      const isMovie=x=>/movie|film|cinema|mount\s*zion/i.test([x.title,x.speaker,x.playlist_category].join(" "));
+      const movies=videos.filter(isMovie);
+      const founderSermons=curated.slice();
+      const sermons=founderSermons.concat(videos.filter(x=>!isMovie(x)&&!founderSermons.some(f=>f.media_url===x.media_url)&&/sermon|teaching|word encounter|preach|message|revelation/i.test([x.title,x.speaker,x.playlist_category].join(" "))));
+      const gospel=(window.thociAudios||[]).filter(x=>urlOf(x)&&/worship|gospel|praise|hymn|song|music/i.test([x.title,x.playlist_category,x.speaker].join(" "))).map(x=>({...x,_kind:"audio"}));
+      const remaining=videos.filter(x=>!isMovie(x)&&!sermons.some(y=>y.media_url===x.media_url));
+      const ordered=[];
+      const count=Math.max(movies.length,gospel.length,sermons.length,remaining.length);
+      for(let i=0;i<count;i++){if(movies[i])ordered.push(movies[i]);if(gospel[i])ordered.push(gospel[i]);if(sermons[i])ordered.push(sermons[i]);if(remaining[i])ordered.push(remaining[i]);}
+      playlist=ordered.flatMap(item=>[item,{title:"THOCI — Raising Heirs • Taking Nations (Ministry Advert)",speaker:"The Heirs Of Christ International • THOCI TV",media_url:"",_kind:"promo",_after:item.title}]);
+      if(index>=playlist.length)index=0;
+      renderQueue();
+      if(playlist.length){started=true;show();}else status("Waiting for published videos and Gospel music.");
+    }
     window.addEventListener("hashchange",()=>{setTimeout(()=>{if(["","#home","#channel"].includes(location.hash)){if(playlist.length)show();else refresh();}},100);});
     document.getElementById("thociChannelNext").addEventListener("click",next);
     document.getElementById("thociHomeNext")?.addEventListener("click",next);
