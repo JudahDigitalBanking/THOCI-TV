@@ -83,3 +83,41 @@
 
 /* Reliable Jitsi external API meeting surface */
 .heirs-jitsi-mount{position:relative;flex:1;min-height:0;width:100%;background:#101827;overflow:hidden}.heirs-jitsi-mount iframe{width:100%!important;height:100%!important;border:0!important}.heirs-call-loading{min-height:220px;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;color:#fff}.heirs-call-loading a,.heirs-call-footer a{color:#f2cf75;font-weight:800}.heirs-call-loading p{color:#dbe5f6}.heirs-call-footer{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:9px 14px;background:#071b49;color:#dbe5f6;font-size:12px;flex-wrap:wrap}.heirs-call-footer a{text-decoration:none}
+
+/* Handset-first HEIRS ONLINE CHURCH and embedded calling layout */
+.heirs-app,.heirs-shell,.heirs-panel,.heirs-profile{max-width:100%;min-width:0}
+.heirs-call-modal{padding:0;place-items:stretch}
+.heirs-call-modal section{width:100%;max-width:none;height:100dvh;max-height:100dvh;border-radius:0;border:0}
+.heirs-jitsi-mount{width:100%;height:100%;min-height:0;flex:1 1 auto}
+.heirs-jitsi-mount iframe{display:block;width:100%!important;height:100%!important;min-height:0!important}
+@supports(padding:env(safe-area-inset-top)){
+ .heirs-call-modal header{padding-top:calc(10px + env(safe-area-inset-top))}
+ .heirs-call-modal header,.heirs-call-footer{padding-left:calc(12px + env(safe-area-inset-left));padding-right:calc(12px + env(safe-area-inset-right))}
+ .heirs-call-footer{padding-bottom:calc(9px + env(safe-area-inset-bottom))}
+}
+@media(max-width:760px){
+ .heirs-app{width:100%;overflow-x:hidden}
+ .heirs-shell{padding:16px 10px 32px}
+ .heirs-hero{padding:28px 15px;gap:10px}
+ .heirs-hero h1{font-size:clamp(27px,8vw,38px)}
+ .heirs-intro{gap:8px}
+ .heirs-tabs{overflow-x:auto;flex-wrap:nowrap;white-space:nowrap;padding-bottom:5px}
+ .heirs-tabs button{flex:0 0 auto}
+ .heirs-fellowship,.heirs-dm-layout{grid-template-columns:minmax(0,1fr);min-width:0}
+ .heirs-groups{max-height:220px;overflow:auto}
+ .heirs-chat,.heirs-dm-chat{min-width:0;width:100%}
+ .heirs-messages{height:48dvh;min-height:260px;max-height:480px;padding:10px}
+ .heirs-compose{gap:6px;padding:8px}
+ .heirs-compose input{font-size:16px}
+ .heirs-global-church-card{padding:15px}
+ .heirs-panel{padding:14px}
+ .heirs-member-grid{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:480px){
+ .heirs-info-grid,.heirs-profile-form,.heirs-appointment-form{grid-template-columns:minmax(0,1fr)}
+ .heirs-call-modal header{padding:8px 10px}
+ .heirs-call-modal header b{font-size:9px;letter-spacing:.04em}
+ .heirs-call-modal header button{padding:8px 10px;font-size:12px}
+ .heirs-call-footer{font-size:11px}
+ .heirs-messages{height:45dvh}
+}
