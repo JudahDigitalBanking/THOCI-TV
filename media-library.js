@@ -17,12 +17,15 @@
     const url = safeUrl(x.media_url), safe = esc(url), title = esc(x.title), cat = category(x);
     const native = kind === "video" && /\.(mp4|webm|mov)(?:$|[?#])/i.test(url);
     const yt = url.match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);
-    const player = !url ? '<p class="muted">This media link is unavailable.</p>' : yt
-      ? '<a href="' + safe + '" target="_blank" rel="noopener noreferrer" aria-label="Play ' + title + ' on YouTube" style="display:block;position:relative;aspect-ratio:16/9;background:#071735;border-radius:10px;overflow:hidden"><img src="https://i.ytimg.com/vi/' + yt[1] + '/hqdefault.jpg" alt="Preview for ' + title + '" loading="lazy" style="width:100%;height:100%;object-fit:cover"><span style="position:absolute;inset:0;display:grid;place-items:center;color:white;font-size:46px;text-shadow:0 2px 8px #000;background:#0002">▶</span></a><p class="muted" style="margin-top:8px">Opens the original YouTube recording for playback.</p>'
-      : kind === "video"
-        ? (native ? '<video controls preload="metadata" playsinline src="' + safe + '" style="width:100%;max-height:240px;background:#071735"></video>' : '<a href="' + safe + '" target="_blank" rel="noopener noreferrer">Open video →</a>')
-        : '<audio controls preload="none" src="' + safe + '" style="width:100%"></audio>';
-    const actions = url ? '<div class="media-actions">' + (yt ? '<a href="' + safe + '" target="_blank" rel="noopener noreferrer">Play on YouTube</a>' : '<a href="' + safe + '" download>Download</a>') + '<button type="button" data-thoci-share="' + safe + '" data-title="' + title + '">Share</button></div>' : '';
+    const am = (() => { try { const u = new URL(url); const p = u.pathname.split("/").filter(Boolean); return u.hostname.endsWith("audiomack.com") && p.length >= 3 && p[p.length-2] === "song" ? p[p.length-2] + "/" + p[p.length-3] + "/" + p[p.length-1] : ""; } catch { return ""; } })();
+    const player = !url ? '<p class="muted">This media link is unavailable.</p>' : am
+      ? '<iframe title="' + title + '" src="https://audiomack.com/embed/' + am + '" scrolling="no" frameborder="0" allow="autoplay" style="width:100%;height:170px;border:0;border-radius:10px;background:#071735" loading="lazy"></iframe>'
+      : yt
+        ? '<a href="' + safe + '" target="_blank" rel="noopener noreferrer" aria-label="Play ' + title + ' on YouTube" style="display:block;position:relative;aspect-ratio:16/9;background:#071735;border-radius:10px;overflow:hidden"><img src="https://i.ytimg.com/vi/' + yt[1] + '/hqdefault.jpg" alt="Preview for ' + title + '" loading="lazy" style="width:100%;height:100%;object-fit:cover"><span style="position:absolute;inset:0;display:grid;place-items:center;color:white;font-size:46px;text-shadow:0 2px 8px #000;background:#0002">▶</span></a><p class="muted" style="margin-top:8px">Opens the original YouTube recording for playback.</p>'
+        : kind === "video"
+          ? (native ? '<video controls preload="metadata" playsinline src="' + safe + '" style="width:100%;max-height:240px;background:#071735"></video>' : '<a href="' + safe + '" target="_blank" rel="noopener noreferrer">Open video →</a>')
+          : '<audio controls preload="none" src="' + safe + '" style="width:100%"></audio>';
+    const actions = url ? '<div class="media-actions">' + (am ? '<a href="' + safe + '" target="_blank" rel="noopener noreferrer">Open on Audiomack</a>' : yt ? '<a href="' + safe + '" target="_blank" rel="noopener noreferrer">Play on YouTube</a>' : '<a href="' + safe + '" download>Download</a>') + '<button type="button" data-thoci-share="' + safe + '" data-title="' + title + '">Share</button></div>' : '';
     return '<article class="card"><div class="thumb">' + (kind === "audio" ? "♫" : "▶") + '</div><div class="card-body"><span class="category-badge">' + cat + '</span><h3>' + title + '</h3><p>' + esc(x.speaker || "THOCI TV") + '</p>' + player + actions + '</div></article>';
   };
   function render() {
