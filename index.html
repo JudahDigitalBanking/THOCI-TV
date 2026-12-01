@@ -671,7 +671,7 @@ document.addEventListener('DOMContentLoaded',()=>{
      for(const track of localTracks)await studioRoom.localParticipant.publishTrack(track);
      const title=$("thociLiveTitle")?.value?.trim()||"THOCI TV Live Broadcast";
      try{
-       activeRecording=await recordingRequest("start",{title});
+       try{activeFacebookRelay=await facebookRelayRequest("start");studioStatus("🔴 LIVE on THOCI TV and Facebook • "+title);}catch(facebookError){activeFacebookRelay=null;console.warn("Facebook simulcast is not active:",facebookError.message);}activeRecording=await recordingRequest("start",{title});
        studioStatus("🔴 YOU ARE LIVE AND RECORDING: "+title+". The finished MP4 will be saved and published to THOCI TV playlists automatically.");
      }catch(recordError){
        activeRecording=null;
@@ -774,7 +774,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  async function stopStudio(){
    let archiveMessage="Broadcast ended. Camera and microphone have been switched off.";
    if(activeRecording){
-     const saved=activeRecording;
+     if(activeFacebookRelay){try{await facebookRelayRequest("stop",{egressId:activeFacebookRelay.egressId});archiveMessage+=" Facebook relay stop requested.";}catch(facebookError){archiveMessage+=" Facebook relay stop needs attention: "+facebookError.message;}activeFacebookRelay=null;}const saved=activeRecording;
      studioStatus("Ending broadcast and finalising the cloud recording. Please keep this page open…");
      try{
        const result=await recordingRequest("stop",{egressId:saved.egressId,filepath:saved.filepath,title:saved.title});
