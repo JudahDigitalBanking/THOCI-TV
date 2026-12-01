@@ -60,3 +60,23 @@
 .heirs-global-kicker{font-size:.72rem;font-weight:800;letter-spacing:.13em;opacity:.75}
 .heirs-groups-subtitle{margin:18px 0 10px;font-size:1rem}
 @media(max-width:650px){.heirs-global-church-card{align-items:stretch;flex-direction:column}.heirs-global-church-card .heirs-primary{width:100%}}
+
+
+/* Global Online Church leader identity and appointment console */
+.heirs-global-leader{display:flex;align-items:center;gap:16px;min-width:0}
+.heirs-global-leader-photo{width:108px;height:108px;flex:0 0 108px;display:grid;place-items:center;overflow:hidden;border-radius:50%;border:3px solid rgba(202,164,76,.8);background:rgba(0,0,0,.12);font-size:2rem}
+.heirs-global-leader-photo img{width:100%;height:100%;object-fit:cover}
+.heirs-global-leader small{display:block;margin:4px 0 8px;opacity:.8}
+.heirs-appointment-manager{margin:18px 0;padding:20px;border:1px solid rgba(202,164,76,.45);border-radius:16px;background:rgba(202,164,76,.06)}
+.heirs-appointment-manager h3{margin:0 0 8px}
+.heirs-appointment-manager>p{margin:0 0 16px}
+.heirs-appointment-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.heirs-appointment-form label{display:flex;flex-direction:column;gap:6px;font-size:.9rem}
+.heirs-appointment-form input:not([type=checkbox]),.heirs-appointment-form select{width:100%;min-width:0;padding:11px;border:1px solid var(--heirs-border,rgba(120,130,150,.35));border-radius:10px;background:var(--heirs-surface,#fff);color:inherit}
+.heirs-appointment-form .heirs-appointment-permission{grid-column:1/-1;display:flex;flex-direction:row;align-items:center}
+.heirs-appointment-form button,.heirs-appointment-form .heirs-feedback{grid-column:1/-1}
+.heirs-appointment-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:13px 0;border-bottom:1px solid rgba(120,130,150,.2)}
+.heirs-appointment-row small,.heirs-appointment-badge{display:block;margin-top:4px;opacity:.8}
+.heirs-appointment-badge{font-size:.78rem}
+.heirs-revoke-appointment{border:1px solid rgba(180,50,50,.4);border-radius:9px;padding:8px 12px;background:transparent;color:inherit}
+@media(max-width:650px){.heirs-global-leader{align-items:flex-start}.heirs-global-leader-photo{width:76px;height:76px;flex-basis:76px}.heirs-appointment-form{grid-template-columns:1fr}.heirs-appointment-row{align-items:flex-start}}
