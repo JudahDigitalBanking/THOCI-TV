@@ -196,8 +196,11 @@
     if(!activeConversation)return;const root=document.getElementById("heirsOnlineChurch"),box=$("#heirsDMMessages",root);
     const {data,error}=await window.db.from("heirs_direct_messages").select("id,sender_id,body,attachment_path,attachment_name,attachment_type,created_at").eq("conversation_id",activeConversation).is("deleted_at",null).order("created_at").limit(150);
     if(error){box.textContent=error.message;return;}
-    box.innerHTML=(data||[]).map(m=>'<article class="heirs-message '+(m.sender_id===currentUser.id?'mine':'')+'"><p>'+esc(m.body||"")+'</p>'+(m.attachment_path?'<a class="heirs-attachment" data-storage-path="'+esc(m.attachment_path)+'">📎 '+esc(m.attachment_name||"Attachment")+'</a>':'')+'<time>'+new Date(m.created_at).toLocaleString()+'</time></article>').join("")||'<p class="heirs-empty">Start a private conversation.</p>';
+    const {data:participants}=await window.db.from("heirs_conversation_members").select("user_id,last_read_at").eq("conversation_id",activeConversation);
+    const other=(participants||[]).find(p=>p.user_id!==currentUser.id),seenAt=other?.last_read_at?new Date(other.last_read_at).getTime():0;
+    box.innerHTML=(data||[]).map(m=>'<article class="heirs-message '+(m.sender_id===currentUser.id?'mine':'')+'"><p>'+esc(m.body||"")+'</p>'+(m.attachment_path?'<a class="heirs-attachment" data-storage-path="'+esc(m.attachment_path)+'">📎 '+esc(m.attachment_name||"Attachment")+'</a>':'')+'<time>'+new Date(m.created_at).toLocaleString()+'</time>'+(m.sender_id===currentUser.id&&seenAt>=new Date(m.created_at).getTime()?'<small class="heirs-read-receipt">Seen</small>':'')+'</article>').join("")||'<p class="heirs-empty">Start a private conversation.</p>';
     box.querySelectorAll("[data-storage-path]").forEach(a=>a.addEventListener("click",async e=>{e.preventDefault();const {data,error}=await window.db.storage.from("heirs-media").createSignedUrl(a.dataset.storagePath,300);if(error)$("#heirsDMFeedback",root).textContent=error.message;else window.open(data.signedUrl,"_blank","noopener");}));
+    await window.db.from("heirs_conversation_members").update({last_read_at:new Date().toISOString()}).eq("conversation_id",activeConversation).eq("user_id",currentUser.id);
     box.scrollTop=box.scrollHeight;
   }
   async function uploadHeirsFile(file){
