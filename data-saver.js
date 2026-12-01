@@ -16,7 +16,7 @@
   updateHint();
  };
  const updateHint=()=>{const h=document.getElementById("thociQualityHint");if(h)h.textContent=quality==="auto"?"Adaptive bitrate": "Target bitrate cap";};
- const apply=hls=>{if(!hls||!hls.levels)return; if(quality==="auto"){hls.autoLevelEnabled=true;hls.autoLevelCapping=-1;}else{const cap=presets[quality];let best=-1;hls.levels.forEach((l,i)=>{const br=l.bitrate||l.averageBitrate||0;if(br<=cap&&(best<0||(hls.levels[best].bitrate||0)<br))best=i;});if(best<0)best=0;hls.autoLevelCapping=best;hls.currentLevel=best;hls.nextLevel=best;}updateHint();};
+ const apply=hls=>{if(!hls||!hls.levels)return; if(quality==="auto"){hls.currentLevel=-1;hls.autoLevelCapping=-1;}else{const cap=presets[quality];let best=-1;hls.levels.forEach((l,i)=>{const br=l.bitrate||l.averageBitrate||0;if(br<=cap&&(best<0||(hls.levels[best].bitrate||0)<br))best=i;});if(best<0)best=0;hls.autoLevelCapping=best;hls.currentLevel=best;hls.nextLevel=best;}updateHint();};
  window.__THOCIApplyQuality=apply;
  window.__THOCIDataSaver={getQuality:()=>quality,apply,defaults:{mobileData:"240p",wifi:"auto"}};
  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",addUI);else addUI();
