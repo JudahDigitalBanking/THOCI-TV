@@ -19,7 +19,7 @@
     const native = kind === "video" && /\.(mp4|webm|mov)(?:$|[?#])/i.test(url);
     const yt = url.match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);
     const am = (() => { try { const u = new URL(url); const p = u.pathname.split("/").filter(Boolean); return u.hostname.endsWith("audiomack.com") && p.length >= 3 && p[p.length-2] === "song" ? p[p.length-2] + "/" + p[p.length-3] + "/" + p[p.length-1] : ""; } catch { return ""; } })();
-    const tt = url.match(/tiktok\\.com\\/(?:@[^/]+\\/video\\/|player\\/v1\\/)([0-9]+)/i);
+    const tt = url.match(/tiktok\.com\/(?:@[^/]+\/video\/|player\/v1\/)([0-9]+)/i);
     const player = !url ? '<p class="muted">This media link is unavailable.</p>' : tt
       ? '<iframe title="' + title + '" src="https://www.tiktok.com/player/v1/' + tt[1] + '?controls=1&music_info=1&description=1" style="width:100%;height:560px;max-height:78vh;border:0;border-radius:10px;background:#071735" allow="accelerometer; autoplay; clipboard-write; encrypted-media; fullscreen; gyroscope; picture-in-picture; web-share" allowfullscreen loading="lazy"></iframe>'
       : am
@@ -90,7 +90,7 @@
     const player=()=>document.getElementById("thociChannelPlayer");
     const status=m=>{const el=document.getElementById("thociChannelStatus");if(el)el.textContent=m;};
     const urlOf=x=>x?._kind==="promo"?"":safeUrl(x?.media_url);
-    const kindOf=(url,item)=>{if(item?._kind==="promo")return{type:"promo"};const u=new URL(url),list=u.searchParams.get("list");if(list&&!u.searchParams.get("v"))return{type:"youtube-playlist",list};const tt=url.match(/tiktok\\.com\\/(?:@[^/]+\\/video\\/|player\\/v1\\/)([0-9]+)/i);if(tt)return{type:"tiktok",id:tt[1]};const y=url.match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);if(y)return{type:"youtube",id:y[1],list};if(/facebook\.com/i.test(u.hostname)&&/\/videos?\//i.test(u.pathname))return{type:"facebook"};if(/\.(mp4|webm|mov)(?:$|[?#])/i.test(url))return{type:"file"};return{type:"external"};};
+    const kindOf=(url,item)=>{if(item?._kind==="promo")return{type:"promo"};const u=new URL(url),list=u.searchParams.get("list");if(list&&!u.searchParams.get("v"))return{type:"youtube-playlist",list};const tt=url.match(/tiktok\.com\/(?:@[^/]+\/video\/|player\/v1\/)([0-9]+)/i);if(tt)return{type:"tiktok",id:tt[1]};const y=url.match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);if(y)return{type:"youtube",id:y[1],list};if(/facebook\.com/i.test(u.hostname)&&/\/videos?\//i.test(u.pathname))return{type:"facebook"};if(/\.(mp4|webm|mov)(?:$|[?#])/i.test(url))return{type:"file"};return{type:"external"};};
     function loadYT(cb){if(window.YT?.Player){cb();return;}window.thociYTCallbacks=window.thociYTCallbacks||[];window.thociYTCallbacks.push(cb);if(!document.getElementById("thoci-youtube-api")){const s=document.createElement("script");s.id="thoci-youtube-api";s.src="https://www.youtube.com/iframe_api";document.head.appendChild(s);const old=window.onYouTubeIframeAPIReady;window.onYouTubeIframeAPIReady=()=>{if(old)old();(window.thociYTCallbacks||[]).splice(0).forEach(fn=>fn());};}}
     function next(){if(!playlist.length)return;index=(index+1)%playlist.length;show();}
     function show(){
