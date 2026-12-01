@@ -315,7 +315,7 @@
   function openCallModal(url,callId,kind,room){
     document.getElementById("heirsCallModal")?.remove();
     const modal=document.createElement("div");modal.id="heirsCallModal";modal.className="heirs-call-modal";
-    modal.innerHTML='<section role="dialog" aria-modal="true" aria-label="'+(kind==="video"?"Video":"Audio")+' call"><header><b>HEIRS ONLINE CHURCH • '+(kind==="video"?"VIDEO CALL":"AUDIO CALL")+'</b><button type="button" id="heirsCloseCall" aria-label="Leave call">Leave call ✕</button></header><div id="heirsJitsiMount" class="heirs-jitsi-mount"><div class="heirs-call-loading">Connecting securely to the meeting…</div></div><footer class="heirs-call-footer"><span id="heirsCallStatus" aria-live="polite">Connecting…</span><a id="heirsOpenExternal" href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">Open meeting in browser ↗</a></footer></section>';
+    modal.innerHTML='<section role="dialog" aria-modal="true" aria-label="'+(kind==="video"?"Video":"Audio")+' call"><header><b>HEIRS ONLINE CHURCH • '+(kind==="video"?"VIDEO CALL":"AUDIO CALL")+'</b><button type="button" id="heirsCloseCall" aria-label="Leave call">Leave call ✕</button></header><div id="heirsJitsiMount" class="heirs-jitsi-mount"><div class="heirs-call-loading">Connecting securely to the meeting…</div></div><footer class="heirs-call-footer"><span id="heirsCallStatus" aria-live="polite">Connecting…</span></footer></section>';
     document.body.appendChild(modal);
     let leaving=false,api=null;
     const close=async()=>{
@@ -343,6 +343,9 @@
           prejoinConfig:{enabled:false},
           startWithAudioMuted:false,
           startWithVideoMuted:kind!=="video",
+          resolution:360,
+          constraints:{video:{height:{ideal:360,max:480},width:{ideal:640,max:854}}},
+          p2p:{enabled:true},
           startAudioOnly:kind==="audio",
           enableNoAudioDetection:false,
           enableNoisyMicDetection:false,
@@ -362,6 +365,12 @@
           TOOLBAR_ALWAYS_VISIBLE:true
         }
       });
+      const meetingFrame=api.getIFrame?.();
+      if(meetingFrame){
+        meetingFrame.setAttribute("allow","camera; microphone; autoplay; display-capture; fullscreen; clipboard-write; speaker-selection");
+        meetingFrame.setAttribute("allowfullscreen","true");
+        meetingFrame.setAttribute("referrerpolicy","strict-origin-when-cross-origin");
+      }
       const openRoomToEveryone=()=>{try{api.executeCommand("toggleLobby",false);}catch(_){}};
       api.addEventListener("videoConferenceJoined",()=>{$("#heirsCallStatus",modal).textContent="Connected. Members can join directly—no host approval required.";openRoomToEveryone();});
       api.addEventListener("participantRoleChanged",event=>{if(event?.role==="moderator")openRoomToEveryone();});
