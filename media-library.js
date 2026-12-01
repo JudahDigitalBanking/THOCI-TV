@@ -61,12 +61,6 @@
     const pub = document.getElementById("public");
     if (!pub || document.getElementById("channel")) return;
     const nav = document.getElementById("links");
-    if(nav&&!nav.querySelector('a[href="#mountzion"]')){const a=document.createElement("a");a.href="#mountzion";a.textContent="Mount Zion Movies";nav.insertBefore(a,nav.firstChild);}
-    if(!document.getElementById("mountzion")){
-      const m=document.createElement("section");m.className="page";m.id="mountzion";
-      m.innerHTML='<div class="section"><div class="tag">Nigerian Christian cinema</div><h2 style="font:42px Georgia;color:var(--navy)">Mount Zion Ministries Movies</h2><p class="muted">Watch films and Christian drama from Mount Zion through its official YouTube channels. Videos remain hosted by their publishers, supporting the original ministry and respecting their media rights.</p><div class="panel" style="padding:12px;background:#071735"><iframe title="Mount Zion Christian Movies — official uploads" src="https://www.youtube-nocookie.com/embed/videoseries?list=UUGyPHwlkRV_Ai7aLRXpXJow" style="width:100%;aspect-ratio:16/9;border:0" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen loading="lazy"></iframe></div><div class="grid" style="margin-top:18px"><article class="card"><div class="card-body"><h3>Mount Zion Films</h3><p>Official film production channel.</p><a class="text-btn" href="https://www.youtube.com/@MOUNTZIONFILMS" target="_blank" rel="noopener noreferrer">Visit official channel →</a></div></article><article class="card"><div class="card-body"><h3>Damilola Mike-Bamiloye</h3><p>Christian movies, drama and faith-based stories.</p><a class="text-btn" href="https://www.youtube.com/@damilolamike-bamiloye" target="_blank" rel="noopener noreferrer">Visit official channel →</a></div></article></div><p class="muted">Some titles may not be available for embedding in every country or device. Use the official channel links if a video cannot play here.</p></div>';
-      pub.appendChild(m);
-    }
     if (nav && !nav.querySelector('a[href="#channel"]')) {
       const link=document.createElement("a"); link.href="#channel"; link.textContent="24/7 Channel";
       const live=nav.querySelector('a[href="#live"]'); nav.insertBefore(link,live?.nextSibling||nav.firstChild);
@@ -74,10 +68,10 @@
     const section=document.createElement("section"); section.className="page"; section.id="channel";
     section.innerHTML=`<div class="section">
       <div class="tag">Free continuous playback</div><h2 style="font:42px Georgia;color:var(--navy)">THOCI TV LIVE 24/7</h2>
-      <p class="muted">A rotating video-only playlist of published THOCI messages and authorised Christian media. Videos start automatically and the playlist repeats from the beginning after the final video.</p>
+      <p class="muted">A continuous video-only channel: published THOCI videos, Mount Zion Ministries movies and the public Apostle Paul Owobamirin sermon. The playlist returns to the first programme after the last one. Audio-library tracks are kept out of this channel.</p>
       <div class="livebox" style="display:block;background:#071735;padding:14px">
        <div id="thociChannelPlayer" style="width:100%;aspect-ratio:16/9;min-height:220px;background:#020916;border-radius:12px;overflow:hidden;display:grid;place-items:center;color:white">
-        <div style="text-align:center;padding:25px"><div style="font-size:48px">▶</div><b>THOCI TV 24/7</b><p style="color:#c8d4e8">Loading the free Christian television playlist…</p></div></div>
+        <div style="text-align:center;padding:25px"><div style="font-size:48px">▶</div><b>THOCI TV 24/7</b><p style="color:#c8d4e8">Loading video-only programmes…</p></div></div>
        <div style="display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;padding:14px 4px;color:white">
         <div><span class="pill"><span class="dot"></span> CONTINUOUS PLAY</span><div id="thociChannelNow" style="margin-top:9px;font-weight:800">Ready to start</div><small id="thociChannelStatus" style="color:#c8d4e8">Free • No subscription required</small></div>
         <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost" id="thociChannelPrev" type="button">Previous</button><button class="btn" id="thociChannelNext" type="button">Next programme</button></div></div></div>
@@ -90,27 +84,28 @@
     const player=()=>document.getElementById("thociChannelPlayer");
     const status=m=>{const el=document.getElementById("thociChannelStatus");if(el)el.textContent=m;};
     const urlOf=x=>safeUrl(x?.media_url);
-    const kindOf=(url,item)=>{const y=url.match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);if(y)return{type:"youtube",id:y[1],list:new URL(url).searchParams.get("list")};if(/audiomack\.com/i.test(url))return{type:"audiomack"};if(/\.(mp3|m4a|aac|ogg|wav)(?:$|[?#])/i.test(url))return{type:"audio"};if(/\.(mp4|webm|mov)(?:$|[?#])/i.test(url))return{type:"file"};return{type:"external"};};
+    const kindOf=(url,item)=>{const u=new URL(url),list=u.searchParams.get("list");if(list&&!u.searchParams.get("v"))return{type:"youtube-playlist",list};const y=url.match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);if(y)return{type:"youtube",id:y[1],list};if(/facebook\.com/i.test(u.hostname)&&/\/videos?\//i.test(u.pathname))return{type:"facebook"};if(/\.(mp4|webm|mov)(?:$|[?#])/i.test(url))return{type:"file"};return{type:"external"};};
     function loadYT(cb){if(window.YT?.Player){cb();return;}window.thociYTCallbacks=window.thociYTCallbacks||[];window.thociYTCallbacks.push(cb);if(!document.getElementById("thoci-youtube-api")){const s=document.createElement("script");s.id="thoci-youtube-api";s.src="https://www.youtube.com/iframe_api";document.head.appendChild(s);const old=window.onYouTubeIframeAPIReady;window.onYouTubeIframeAPIReady=()=>{if(old)old();(window.thociYTCallbacks||[]).splice(0).forEach(fn=>fn());};}}
     function next(){if(!playlist.length)return;index=(index+1)%playlist.length;show();}
     function show(){
       if(!playlist.length){player().innerHTML='<p style="color:white;padding:30px">No programmes available yet. Add authorised video or audio links in the THOCI TV administrator dashboard.</p>';status("Waiting for programmes");return;}
       const item=playlist[index],url=urlOf(item),kind=kindOf(url,item);
       document.getElementById("thociChannelNow").textContent="Now playing: "+(item.title||"THOCI TV programme");
-      if(kind.type==="file"||kind.type==="audio"){
-        const tag=kind.type==="audio"?"audio":"video";
-        player().innerHTML='<'+tag+' id="thociContinuousMedia" controls autoplay playsinline preload="auto" style="width:100%;height:100%;max-height:70vh;background:#000" src="'+esc(url)+'"></'+tag+'>';
+      if(kind.type==="file"){
+        player().innerHTML='<video id="thociContinuousMedia" controls autoplay playsinline preload="auto" style="width:100%;height:100%;max-height:70vh;background:#000" src="'+esc(url)+'"></video>';
         const v=document.getElementById("thociContinuousMedia");v.addEventListener("ended",next);v.addEventListener("error",()=>{status("Programme unavailable; advancing…");setTimeout(next,1200);});
-        v.muted=true;v.play().then(()=>status("Playing muted • use the player sound control to unmute; next programme starts automatically")).catch(()=>status("Your browser blocked autoplay. Tap the player once to start."));
-      }else if(kind.type==="audiomack"){
-        const u=new URL(url),p=u.pathname.split("/").filter(Boolean),slug=p[p.length-1],artist=p[p.length-3];
-        const embed="https://audiomack.com/embed/song/"+encodeURIComponent(artist)+"/"+encodeURIComponent(slug);
-        player().innerHTML='<iframe title="'+esc(item.title)+'" src="'+embed+'" style="width:100%;height:220px;border:0;background:#071735" allow="autoplay" loading="eager"></iframe><p style="color:white;text-align:center"><button class="btn" id="thociExternalNext">Next programme</button></p>';
-        document.getElementById("thociExternalNext")?.addEventListener("click",next);status("Audiomack player • use Next after listening");
+        v.muted=false;v.play().then(()=>status("Playing with sound • next video starts automatically")).catch(()=>{v.muted=true;v.play().then(()=>status("Autoplay started muted; tap the sound control to enable audio")).catch(()=>status("Your browser blocked autoplay. Tap the player once to start."));});
+      }else if(kind.type==="facebook"){
+        const fb="https://www.facebook.com/plugins/video.php?href="+encodeURIComponent(url)+"&show_text=0&autoplay=1";
+        player().innerHTML='<iframe title="'+esc(item.title)+'" src="'+fb+'" style="width:100%;aspect-ratio:16/9;border:0;background:#000" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe><p style="color:white;text-align:center"><button class="btn" id="thociExternalNext">Next programme</button></p>';
+        document.getElementById("thociExternalNext")?.addEventListener("click",next);status("Apostle Paul Owobamirin Facebook video • playback depends on Facebook embed availability; use Next if it finishes.");
+      }else if(kind.type==="youtube-playlist"){
+        player().innerHTML='<div id="thociYouTubePlayer" style="width:100%;height:100%;min-height:220px"></div>';
+        loadYT(()=>{ytPlayer=new YT.Player("thociYouTubePlayer",{playerVars:{autoplay:1,controls:1,rel:0,playsinline:1,listType:"playlist",list:kind.list},events:{onReady:e=>{e.target.unMute();e.target.setVolume(85);e.target.playVideo();status("Mount Zion movie playlist playing • sound enabled where browser permits");},onStateChange:e=>{if(e.data===YT.PlayerState.ENDED){const data=e.target.getPlaylist?.()||[];const pos=e.target.getPlaylistIndex?.()??0;if(pos>=data.length-1)next();}},onError:()=>{status("Movie unavailable; advancing…");setTimeout(next,1500);}}});});
       }else if(kind.type==="youtube"){
         player().innerHTML='<div id="thociYouTubePlayer" style="width:100%;height:100%;min-height:220px"></div>';
         loadYT(()=>{const vars={autoplay:1,controls:1,rel:0,playsinline:1};if(kind.list){vars.listType="playlist";vars.list=kind.list;vars.loop=1;vars.playlist=kind.list;}
-          vars.mute=1;ytPlayer=new YT.Player("thociYouTubePlayer",{videoId:kind.id,playerVars:vars,events:{onReady:e=>{e.target.mute();e.target.playVideo();status("Playing muted • use YouTube sound control to unmute");},onStateChange:e=>{if(e.data===YT.PlayerState.ENDED&&!kind.list)next();},onError:()=>{status("Video unavailable; advancing…");setTimeout(next,1500);}}});});
+          ytPlayer=new YT.Player("thociYouTubePlayer",{videoId:kind.id,playerVars:vars,events:{onReady:e=>{e.target.unMute();e.target.setVolume(85);e.target.playVideo();status("Playing with sound where browser autoplay policy permits");},onStateChange:e=>{if(e.data===YT.PlayerState.ENDED&&!kind.list)next();},onError:()=>{status("Video unavailable; advancing…");setTimeout(next,1500);}}});});
       }else{
         player().innerHTML='<div style="color:white;text-align:center;padding:30px"><p>Externally hosted programme</p><a class="btn" href="'+esc(url)+'" target="_blank" rel="noopener">Open programme</a><p><button class="btn ghost" id="thociExternalNext">Next programme</button></p></div>';
         document.getElementById("thociExternalNext")?.addEventListener("click",next);status("External link • use Next to continue");
@@ -118,7 +113,11 @@
       document.querySelectorAll("[data-channel-index]").forEach(el=>el.style.outline=Number(el.dataset.channelIndex)===index?"3px solid var(--gold)":"");
     }
     function renderQueue(){const q=document.getElementById("thociChannelQueue");q.innerHTML=playlist.length?playlist.map((x,i)=>'<button type="button" class="card" data-channel-index="'+i+'" style="text-align:left;border:1px solid var(--line);padding:0;overflow:hidden;background:white"><div class="thumb">'+(i+1)+'</div><div class="card-body"><small>'+esc(x._kind==="audio"?"GOSPEL MUSIC / AUDIO":"VIDEO PROGRAMME")+'</small><h3>'+esc(x.title||"THOCI TV programme")+'</h3><p>'+esc(x.speaker||"THOCI TV")+'</p><span class="text-btn">Play programme →</span></div></button>').join(""):'<p class="empty">No published videos yet. Audio programmes are available separately in the Audio playlist.</p>';}
-    function refresh(){playlist=(window.thociVideos||[]).map(x=>({...x,_kind:"video"})).filter(x=>urlOf(x)).sort((a,b)=>new Date(a.created_at||0)-new Date(b.created_at||0));if(index>=playlist.length)index=0;renderQueue();if(!started&&location.hash==="#channel"&&playlist.length){started=true;show();}else if(!started)status(playlist.length+" published video(s) ready • audio is available separately in the Audio playlist");else if(playlist.length)show();}
+    const curated=[
+      {title:"Mount Zion Ministries — Official Movies Playlist",speaker:"Mount Zion Films / Damilola Mike-Bamiloye",media_url:"https://www.youtube.com/playlist?list=UUGyPHwlkRV_Ai7aLRXpXJow",created_at:"2026-12-01T00:00:00Z",_kind:"video"},
+      {title:"Manifestation of the Sons of God — Apostle Paul Owobamirin",speaker:"Apostle Paul Owobamirin • CREM Osogbo • 16 June 2024",media_url:"https://www.facebook.com/OwobamirinPaul/videos/manifestation-of-the-sons-of-god-apostle-paul-owobamirin-crem-osogbo-youth-fathe/1021751592641902/",created_at:"2026-12-01T00:00:01Z",_kind:"video"}
+    ];
+    function refresh(){const published=(window.thociVideos||[]).map(x=>({...x,_kind:"video"})).filter(x=>urlOf(x)&&! /\.(mp3|m4a|aac|ogg|wav)(?:$|[?#])/i.test(urlOf(x)));playlist=published.concat(curated).sort((a,b)=>new Date(a.created_at||0)-new Date(b.created_at||0));if(index>=playlist.length)index=0;renderQueue();if(!started&&location.hash==="#channel"&&playlist.length){started=true;show();}else if(!started)status(playlist.length+" video programme(s) ready • audio remains in the Audio playlist");else if(playlist.length)show();}
     window.addEventListener("hashchange",()=>{if(location.hash==="#channel"&&!started){refresh();if(playlist.length){started=true;index=0;show();}}});
     document.getElementById("thociChannelNext").addEventListener("click",next);
     document.getElementById("thociChannelPrev").addEventListener("click",()=>{if(playlist.length){index=(index-1+playlist.length)%playlist.length;show();}});
