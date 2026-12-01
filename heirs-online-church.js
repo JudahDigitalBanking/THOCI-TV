@@ -204,6 +204,7 @@
     $("#heirsCreateGroupFeedback",root).textContent=error?error.message:"Group created.";
     if(!error){await window.db.from("heirs_group_members").insert({group_id:data.id,user_id:currentUser.id,member_role:"admin"});f.reset();await loadGroups();await openGroup(data);}
   }
+
   async function startHeirsCall(kind,target){
     const root=document.getElementById("heirsOnlineChurch");
     if(target==="group"&&!activeGroup){$("#heirsChatFeedback",root).textContent="Choose a group first.";return;}
@@ -213,19 +214,27 @@
     if(target==="group")payload.group_id=activeGroup.id;else payload.conversation_id=activeConversation;
     const {data,error}=await window.db.from("heirs_call_sessions").insert(payload).select("id").single();
     if(error){(target==="group"?$("#heirsChatFeedback",root):$("#heirsDMFeedback",root)).textContent="Call could not start: "+error.message;return;}
-    await window.db.from("heirs_call_participants").upsert({call_id:data.id,user_id:currentUser.id,participant_status:"joined",joined_at:new Date().toISOString()});
+    const joined=await window.db.from("heirs_call_participants").upsert({call_id:data.id,user_id:currentUser.id,participant_status:"joined",joined_at:new Date().toISOString()});
+    if(joined.error){(target==="group"?$("#heirsChatFeedback",root):$("#heirsDMFeedback",root)).textContent="Call created but participant setup failed: "+joined.error.message;return;}
     const url="https://meet.jit.si/"+room;
     const body=(kind==="video"?"Video":"Audio")+" call started by "+(currentProfile?.display_name||"a Heirs member")+". Join the meeting: "+url;
     if(target==="group"){
       const r=await window.db.from("heirs_messages").insert({group_id:activeGroup.id,sender_id:currentUser.id,message_type:"text",body});
-      if(r.error){$("#heirsChatFeedback",root).textContent="Meeting created; sharing failed: "+r.error.message;return;}
-      await loadMessages();
+      if(r.error){$("#heirsChatFeedback",root).textContent="Meeting created; sharing failed: "+r.error.message;return;}await loadMessages();
     }else{
       const r=await window.db.from("heirs_direct_messages").insert({conversation_id:activeConversation,sender_id:currentUser.id,body});
-      if(r.error){$("#heirsDMFeedback",root).textContent="Meeting created; sharing failed: "+r.error.message;return;}
-      await loadDirectMessages();
+      if(r.error){$("#heirsDMFeedback",root).textContent="Meeting created; sharing failed: "+r.error.message;return;}await loadDirectMessages();
     }
-    window.open(url,"_blank","noopener");
+    openCallModal(url,data.id,kind);
+  }
+  function openCallModal(url,callId,kind){
+    document.getElementById("heirsCallModal")?.remove();
+    const modal=document.createElement("div");modal.id="heirsCallModal";modal.className="heirs-call-modal";
+    modal.innerHTML='<section role="dialog" aria-modal="true" aria-label="'+(kind==="video"?"Video":"Audio")+' call"><header><b>HEIRS ONLINE CHURCH • '+(kind==="video"?"VIDEO CALL":"AUDIO CALL")+'</b><button type="button" id="heirsCloseCall" aria-label="Leave call">Leave call ✕</button></header><iframe title="Heirs meeting" src="'+esc(url)+'#config.prejoinPageEnabled=false" allow="camera; microphone; fullscreen; display-capture; autoplay; clipboard-write" referrerpolicy="no-referrer" allowfullscreen></iframe><p>Meeting is hosted by Jitsi. Allow camera and microphone access when your browser asks.</p></section>';
+    document.body.appendChild(modal);
+    let leaving=false;
+    const close=async()=>{if(leaving)return;leaving=true;modal.remove();const stamp=new Date().toISOString();await window.db.from("heirs_call_participants").update({participant_status:"left",left_at:stamp}).eq("call_id",callId).eq("user_id",currentUser.id);const {data}=await window.db.from("heirs_call_participants").select("user_id").eq("call_id",callId).eq("participant_status","joined");if(!data?.length)await window.db.from("heirs_call_sessions").update({status:"ended",ended_at:stamp}).eq("id",callId);};
+    $("#heirsCloseCall",modal).addEventListener("click",close);modal.addEventListener("click",e=>{if(e.target===modal)close();});
   }
   async function loadMembers(){
     if(!currentUser)return;const root=document.getElementById("heirsOnlineChurch"),box=$("#heirsMemberList",root),q=$("#heirsMemberSearch",root).value.trim();
