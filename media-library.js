@@ -2,6 +2,24 @@
 (() => {
   const $ = id => document.getElementById(id);
   const esc = v => String(v || "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  let hlsLibraryPromise=null;
+  function attachHls(video,url){
+    if(!video||!url)return;
+    if(video.canPlayType("application/vnd.apple.mpegurl")){video.src=url;return;}
+    if(!window.Hls){
+      if(!hlsLibraryPromise)hlsLibraryPromise=new Promise(resolve=>{
+        const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/hls.js@1.5.18/dist/hls.min.js";s.async=true;
+        s.onload=()=>resolve(!!window.Hls);s.onerror=()=>resolve(false);document.head.appendChild(s);
+      });
+      hlsLibraryPromise.then(ok=>{if(ok)attachHls(video,url);else video.insertAdjacentHTML("afterend",'<p class="muted">HLS playback is unavailable in this browser.</p>');});return;
+    }
+    if(window.Hls.isSupported()){
+      const hls=new window.Hls({enableWorker:true,lowLatencyMode:true,backBufferLength:30,maxBufferLength:30,startLevel:-1});
+      hls.loadSource(url);hls.attachMedia(video);
+      hls.on(window.Hls.Events.ERROR,(_,data)=>{if(data.fatal){if(data.type===window.Hls.ErrorTypes.NETWORK_ERROR)hls.startLoad();else if(data.type===window.Hls.ErrorTypes.MEDIA_ERROR)hls.recoverMediaError();else hls.destroy();}});
+      video._thociHls=hls;
+    }else video.insertAdjacentHTML("afterend",'<p class="muted">This browser does not support HLS streaming.</p>');
+  }
   const safeUrl = value => {
     try { const u = new URL(String(value || ""), location.href); return u.protocol === "https:" ? u.href : ""; }
     catch { return ""; }
@@ -135,6 +153,10 @@
       }else if(kind.type==="audio"){
         if(/audiomack\.com/i.test(url)){const path=url.replace(/^https?:\/\/[^/]+\//,"").replace(/\?.*$/,"");player().innerHTML='<iframe title="'+esc(item.title)+'" src="https://audiomack.com/embed/'+path+'" style="width:100%;height:220px;border:0;background:#000" allow="autoplay" loading="lazy"></iframe><p style="color:white;text-align:center"><button class="btn" id="thociAudioNext">Next track</button></p>';document.getElementById("thociAudioNext")?.addEventListener("click",next);status("Gospel audio player • use Next track if the provider does not auto-advance");}
         else {player().innerHTML='<audio id="thociContinuousAudio" controls autoplay playsinline preload="auto" style="width:100%;margin:12% 0" src="'+esc(url)+'"></audio>';const a=document.getElementById("thociContinuousAudio");a.addEventListener("ended",next);a.addEventListener("error",()=>{status("Audio unavailable; advancing…");setTimeout(next,1200);});a.play().then(()=>status("Gospel audio playing • next track starts automatically")).catch(()=>status("Tap Play to start Gospel audio; the playlist will continue automatically."));}
+      }else if(kind.type==="hls"){
+        player().innerHTML='<video id="thociContinuousMedia" controls autoplay playsinline preload="auto" style="width:100%;height:100%;max-height:70vh;background:#000"></video>';
+        const v=document.getElementById("thociContinuousMedia");attachHls(v,url);v.addEventListener("error",()=>status("Stream unavailable. Check the HLS source and internet connection."));
+        v.play().then(()=>status("Adaptive HLS stream playing")).catch(()=>status("Tap Play once to start. Video quality adapts to your connection."));
       }else if(kind.type==="file"){
         player().innerHTML='<video id="thociContinuousMedia" controls autoplay playsinline preload="auto" style="width:100%;height:100%;max-height:70vh;background:#000" src="'+esc(url)+'"></video>';
         const v=document.getElementById("thociContinuousMedia");v.addEventListener("ended",next);v.addEventListener("error",()=>{status("Programme unavailable; advancing…");setTimeout(next,1200);});
