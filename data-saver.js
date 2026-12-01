@@ -3,14 +3,8 @@
   "use strict";
   const presets = { auto: null, "144p": 140000, "240p": 280000, "360p": 520000, "480p": 900000, "720p": 1800000 };
   const storageKey = "thoci-tv-data-quality";
-  const connection = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
-  const mobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
-  const likelyMobileData = mobile && connection && (
-    connection.saveData === true ||
-    /2g|3g|slow-2g/i.test(connection.effectiveType || "") ||
-    connection.type === "cellular"
-  );
-  let quality = localStorage.getItem(storageKey) || (likelyMobileData ? "240p" : "auto");
+  // Ultra Saver (144p) is the default for every member unless they choose another quality.
+  let quality = localStorage.getItem(storageKey) || "144p";
   if (!Object.prototype.hasOwnProperty.call(presets, quality)) quality = "auto";
 
   const applyQuality = (hls) => {
