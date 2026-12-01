@@ -37,7 +37,7 @@ Deno.serve(async(req:Request)=>{
     if(!await isAdmin(req))return json({error:"An authorised THOCI TV administrator must be signed in."},403);
     const key=Deno.env.get("LIVEKIT_API_KEY"), secret=Deno.env.get("LIVEKIT_API_SECRET");
     if(!key||!secret)return json({error:"LiveKit credentials are not configured."},503);
-    const action=(await req.json())?.action, token=await adminToken(key,secret);
+    const payload=await req.json(), action=payload?.action, token=await adminToken(key,secret);
     if(action==="start") {
       const server=Deno.env.get("FACEBOOK_RTMPS_URL")||"";
       const streamKey=Deno.env.get("FACEBOOK_STREAM_KEY")||"";
@@ -49,7 +49,7 @@ Deno.serve(async(req:Request)=>{
       return json({ok:true,egressId:result.egress_id,status:result.status||"EGRESS_STARTING"});
     }
     if(action==="stop") {
-      const id=String((await req.clone().json().catch(()=>({})))?.egressId||"");
+      const id=String(payload?.egressId||"");
       if(!/^EG_/.test(id))return json({error:"Invalid Facebook stream reference."},400);
       await egress("StopEgress",token,{egress_id:id});
       return json({ok:true,message:"Facebook relay stop requested."});
