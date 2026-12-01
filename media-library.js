@@ -6,6 +6,11 @@
     try { const u = new URL(String(value || ""), location.href); return u.protocol === "https:" ? u.href : ""; }
     catch { return ""; }
   };
+  const founderVideos = [
+    {title:"The Four Seasons That You Must Not Joke With as a Leading Light",speaker:"Apostle Paul Owobamirin • Heir General",media_url:"https://www.youtube.com/watch?v=mK4IxfvbiIc",playlist_category:"Teachings",created_at:"2026-12-01T00:00:01Z"},
+    {title:"Crusade at Oke Ogbo, Oniyanrin 2",speaker:"Apostle Paul Owobamirin • Heir General",media_url:"https://www.youtube.com/watch?v=BLe0ou1FUsA",playlist_category:"Sermons",created_at:"2026-12-01T00:00:02Z"},
+    {title:"Manifestation of the Sons of God",speaker:"Apostle Paul Owobamirin • CREM Osogbo • 16 June 2024",media_url:"https://www.facebook.com/OwobamirinPaul/videos/manifestation-of-the-sons-of-god-apostle-paul-owobamirin-crem-osogbo-youth-fathe/1021751592641902/",playlist_category:"Teachings",created_at:"2026-12-01T00:00:03Z"}
+  ];
   const category = x => {
     if (x.playlist_category) return x.playlist_category;
     const t = ((x.title || "") + " " + (x.speaker || "")).toLowerCase();
@@ -25,15 +30,15 @@
       : am
       ? '<iframe title="' + title + '" src="https://audiomack.com/embed/' + am + '" scrolling="no" frameborder="0" allow="autoplay" style="width:100%;height:170px;border:0;border-radius:10px;background:#071735" loading="lazy"></iframe>'
       : yt
-        ? '<a href="' + safe + '" target="_blank" rel="noopener noreferrer" aria-label="Play ' + title + ' on YouTube" style="display:block;position:relative;aspect-ratio:16/9;background:#071735;border-radius:10px;overflow:hidden"><img src="https://i.ytimg.com/vi/' + yt[1] + '/hqdefault.jpg" alt="Preview for ' + title + '" loading="lazy" style="width:100%;height:100%;object-fit:cover"><span style="position:absolute;inset:0;display:grid;place-items:center;color:white;font-size:46px;text-shadow:0 2px 8px #000;background:#0002">▶</span></a><p class="muted" style="margin-top:8px">Opens the original YouTube recording for playback.</p>'
+        ? '<div class="thoci-branded-player" style="background:#071735;border-radius:12px;overflow:hidden;border:1px solid #d7b45b"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 12px;color:#f5d88f;font-size:11px;letter-spacing:.12em;font-weight:800"><span>THOCI TV</span><span>FEATURED MESSAGE</span></div><div style="aspect-ratio:16/9"><iframe title="' + title + '" src="https://www.youtube-nocookie.com/embed/' + yt[1] + '?rel=0&modestbranding=1&playsinline=1" style="width:100%;height:100%;border:0;display:block" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe></div></div>'
         : kind === "video"
           ? (native ? '<video controls preload="metadata" playsinline src="' + safe + '" style="width:100%;max-height:240px;background:#071735"></video>' : '<a href="' + safe + '" target="_blank" rel="noopener noreferrer">Open video →</a>')
           : '<audio controls preload="none" src="' + safe + '" style="width:100%"></audio>';
-    const actions = url ? '<div class="media-actions">' + (tt ? '<a href="' + safe + '" target="_blank" rel="noopener noreferrer">Open on TikTok</a>' : am ? '<a href="' + safe + '" target="_blank" rel="noopener noreferrer">Open on Audiomack</a>' : yt ? '<a href="' + safe + '" target="_blank" rel="noopener noreferrer">Play on YouTube</a>' : '<a href="' + safe + '" download>Download</a>') + '<button type="button" data-thoci-share="' + safe + '" data-title="' + title + '">Share</button></div>' : '';
+    const actions = url ? '<div class="media-actions">' + (tt ? '<a href="' + safe + '" target="_blank" rel="noopener noreferrer">Open on TikTok</a>' : am ? '<a href="' + safe + '" target="_blank" rel="noopener noreferrer">Open on Audiomack</a>' : yt ? '<span class="muted">THOCI TV player</span>' : '<a href="' + safe + '" download>Download</a>') + '<button type="button" data-thoci-share="' + safe + '" data-title="' + title + '">Share</button></div>' : '';
     return '<article class="card"><div class="thumb">' + (kind === "audio" ? "♫" : "▶") + '</div><div class="card-body"><span class="category-badge">' + cat + '</span><h3>' + title + '</h3><p>' + esc(x.speaker || "THOCI TV") + '</p>' + player + actions + '</div></article>';
   };
   function render() {
-    const videos = window.thociVideos || [], audios = (window.thociAudios || []).concat([{title:"My God, You Are Good — Mercy Chinwo (Official Video)",speaker:"Mercy Chinwo",media_url:"https://www.youtube.com/watch?v=VLwym3wmBd0"},{title:"You Are My God — Mercy Chinwo (Official Video)",speaker:"Mercy Chinwo",media_url:"https://www.youtube.com/watch?v=CZFqxjjOeIA"},{title:"Doing of the Lord — Moses Bliss & Nathaniel Bassey",speaker:"Moses Bliss & Nathaniel Bassey",media_url:"https://www.youtube.com/watch?v=cTbLb68tH10"},{title:"Way Maker — Sinach (Official Live Video)",speaker:"Sinach",media_url:"https://www.youtube.com/watch?v=QM8jQHE5AAk"}]), errors = window.thociMediaLoadErrors || {};
+    const videos = (window.thociVideos || []).concat(founderVideos), audios = (window.thociAudios || []).concat([{title:"My God, You Are Good — Mercy Chinwo (Official Video)",speaker:"Mercy Chinwo",media_url:"https://www.youtube.com/watch?v=VLwym3wmBd0"},{title:"You Are My God — Mercy Chinwo (Official Video)",speaker:"Mercy Chinwo",media_url:"https://www.youtube.com/watch?v=CZFqxjjOeIA"},{title:"Doing of the Lord — Moses Bliss & Nathaniel Bassey",speaker:"Moses Bliss & Nathaniel Bassey",media_url:"https://www.youtube.com/watch?v=cTbLb68tH10"},{title:"Way Maker — Sinach (Official Live Video)",speaker:"Sinach",media_url:"https://www.youtube.com/watch?v=QM8jQHE5AAk"}]), errors = window.thociMediaLoadErrors || {};
     const filter = (items, q, c) => items.filter(x => {
       const hay = ((x.title || "") + " " + (x.speaker || "") + " " + (x.playlist_category || "")).toLowerCase();
       return (!q || hay.includes(q)) && (!c || category(x) === c);
