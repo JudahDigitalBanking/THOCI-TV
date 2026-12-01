@@ -82,37 +82,36 @@
     const player=()=>document.getElementById("thociChannelPlayer");
     const status=m=>{const el=document.getElementById("thociChannelStatus");if(el)el.textContent=m;};
     const urlOf=x=>safeUrl(x?.media_url);
-    const kindOf=url=>{const y=url.match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);if(y)return{type:"youtube",id:y[1]};if(/\.(mp4|webm|mov)(?:$|[?#])/i.test(url))return{type:"file"};return{type:"external"};};
+    const kindOf=(url,item)=>{const y=url.match(/(?:youtube\\.com\\/(?:watch\\?(?:.*&)?v=|embed\\/)|youtu\\.be\\/)([A-Za-z0-9_-]{11})/);if(y)return{type:"youtube",id:y[1],list:new URL(url).searchParams.get("list")};if(/audiomack\\.com/i.test(url))return{type:"audiomack"};if(/\\.(mp3|m4a|aac|ogg|wav)(?:$|[?#])/i.test(url))return{type:"audio"};if(/\\.(mp4|webm|mov)(?:$|[?#])/i.test(url))return{type:"file"};return{type:"external"};};
     function loadYT(cb){if(window.YT?.Player){cb();return;}window.thociYTCallbacks=window.thociYTCallbacks||[];window.thociYTCallbacks.push(cb);if(!document.getElementById("thoci-youtube-api")){const s=document.createElement("script");s.id="thoci-youtube-api";s.src="https://www.youtube.com/iframe_api";document.head.appendChild(s);const old=window.onYouTubeIframeAPIReady;window.onYouTubeIframeAPIReady=()=>{if(old)old();(window.thociYTCallbacks||[]).splice(0).forEach(fn=>fn());};}}
     function next(){if(!playlist.length)return;index=(index+1)%playlist.length;show();}
     function show(){
-      if(!playlist.length){player().innerHTML='<p style="color:white;padding:30px">No published videos yet. An authorised administrator can add programmes in the dashboard.</p>';status("Waiting for published videos");return;}
-      const item=playlist[index],url=urlOf(item),kind=kindOf(url);
+      if(!playlist.length){player().innerHTML='<p style="color:white;padding:30px">No programmes available yet. Add authorised video or audio links in the THOCI TV administrator dashboard.</p>';status("Waiting for programmes");return;}
+      const item=playlist[index],url=urlOf(item),kind=kindOf(url,item);
       document.getElementById("thociChannelNow").textContent="Now playing: "+(item.title||"THOCI TV programme");
-      if(item._kind==="audio" && kind.type==="file"){
-        player().innerHTML='<audio id="thociContinuousAudio" controls autoplay preload="auto" style="width:100%;margin:24px 0" src="'+esc(url)+'"></audio>';
-        const a=document.getElementById("thociContinuousAudio");a.addEventListener("ended",next);a.addEventListener("error",()=>{status("Audio unavailable; advancing…");setTimeout(next,1200);});
-        a.play().then(()=>status("Playing Gospel audio • Next programme starts automatically")).catch(()=>status("Tap Play to begin; the playlist will advance automatically."));
-      }else if(item._kind==="audio" && url.includes("audiomack.com")){
-        const u=new URL(url),parts=u.pathname.split("/").filter(Boolean),embed="https://audiomack.com/embed/song/"+parts[0]+"/"+parts[2];
-        player().innerHTML='<iframe title="'+esc(item.title)+'" src="'+esc(embed)+'" style="width:100%;height:180px;border:0;background:#071735" allow="autoplay" loading="eager"></iframe><p style="color:white;text-align:center">Use Next programme after this song finishes.</p>';
-        status("Gospel audio player • use Next programme when finished");
-      }else if(kind.type==="file"){
-        player().innerHTML='<video id="thociContinuousVideo" controls autoplay playsinline preload="auto" style="width:100%;height:100%;max-height:70vh;background:#000" src="'+esc(url)+'"></video>';
-        const v=document.getElementById("thociContinuousVideo");v.addEventListener("ended",next);v.addEventListener("error",()=>{status("Programme unavailable; advancing…");setTimeout(next,1200);});
-        v.play().then(()=>status("Playing • Next programme starts automatically")).catch(()=>status("Tap Play to begin; the playlist will advance automatically."));
+      if(kind.type==="file"||kind.type==="audio"){
+        const tag=kind.type==="audio"?"audio":"video";
+        player().innerHTML='<'+tag+' id="thociContinuousMedia" controls autoplay playsinline preload="auto" style="width:100%;height:100%;max-height:70vh;background:#000" src="'+esc(url)+'"></'+tag+'>';
+        const v=document.getElementById("thociContinuousMedia");v.addEventListener("ended",next);v.addEventListener("error",()=>{status("Programme unavailable; advancing…");setTimeout(next,1200);});
+        v.play().then(()=>status("Playing • next programme starts automatically")).catch(()=>status("Tap Play to begin; playlist advances when this item ends."));
+      }else if(kind.type==="audiomack"){
+        const u=new URL(url),p=u.pathname.split("/").filter(Boolean),slug=p[p.length-1],artist=p[p.length-3];
+        const embed="https://audiomack.com/embed/song/"+encodeURIComponent(artist)+"/"+encodeURIComponent(slug);
+        player().innerHTML='<iframe title="'+esc(item.title)+'" src="'+embed+'" style="width:100%;height:220px;border:0;background:#071735" allow="autoplay" loading="eager"></iframe><p style="color:white;text-align:center"><button class="btn" id="thociExternalNext">Next programme</button></p>';
+        document.getElementById("thociExternalNext")?.addEventListener("click",next);status("Audiomack player • use Next after listening");
       }else if(kind.type==="youtube"){
         player().innerHTML='<div id="thociYouTubePlayer" style="width:100%;height:100%;min-height:220px"></div>';
-        loadYT(()=>{ytPlayer=new YT.Player("thociYouTubePlayer",{videoId:kind.id,playerVars:{autoplay:1,controls:1,rel:0,playsinline:1},events:{onReady:e=>{e.target.playVideo();status("Playing • YouTube programme");},onStateChange:e=>{if(e.data===YT.PlayerState.ENDED)next();},onError:()=>{status("Video unavailable; advancing…");setTimeout(next,1500);}}});});
+        loadYT(()=>{const vars={autoplay:1,controls:1,rel:0,playsinline:1};if(kind.list){vars.listType="playlist";vars.list=kind.list;vars.loop=1;vars.playlist=kind.list;}
+          ytPlayer=new YT.Player("thociYouTubePlayer",{videoId:kind.id,playerVars:vars,events:{onReady:e=>{e.target.playVideo();status(kind.list?"Bible/video playlist playing • YouTube controls available":"Playing • YouTube programme");},onStateChange:e=>{if(e.data===YT.PlayerState.ENDED&&!kind.list)next();},onError:()=>{status("Video unavailable; advancing…");setTimeout(next,1500);}}});});
       }else{
         player().innerHTML='<div style="color:white;text-align:center;padding:30px"><p>Externally hosted programme</p><a class="btn" href="'+esc(url)+'" target="_blank" rel="noopener">Open programme</a><p><button class="btn ghost" id="thociExternalNext">Next programme</button></p></div>';
         document.getElementById("thociExternalNext")?.addEventListener("click",next);status("External link • use Next to continue");
       }
       document.querySelectorAll("[data-channel-index]").forEach(el=>el.style.outline=Number(el.dataset.channelIndex)===index?"3px solid var(--gold)":"");
     }
-    function renderQueue(){const q=document.getElementById("thociChannelQueue");q.innerHTML=playlist.length?playlist.map((x,i)=>'<button type="button" class="card" data-channel-index="'+i+'" style="text-align:left;border:1px solid var(--line);padding:0;overflow:hidden;background:white"><div class="thumb">'+(i+1)+'</div><div class="card-body"><small>PROGRAMME '+(i+1)+'</small><h3>'+esc(x.title||"THOCI TV programme")+'</h3><p>'+esc(x.speaker||"THOCI TV")+'</p><span class="text-btn">Play programme →</span></div></button>').join(""):'<p class="empty">No published videos yet. Add authorised videos in the administrator dashboard.</p>';}
-    function refresh(){playlist=(window.thociVideos||[]).filter(x=>urlOf(x)).map(x=>({...x,_kind:"video"})).concat((window.thociAudios||[]).filter(x=>urlOf(x)).map(x=>({...x,_kind:"audio",speaker:x.speaker||"THOCI Gospel Audio"}))).sort((a,b)=>new Date(a.created_at||0)-new Date(b.created_at||0));if(index>=playlist.length)index=0;renderQueue();if(!started)status(playlist.length+" video and audio programme(s) ready • Press Start watching");else if(playlist.length)show();}
-    document.getElementById("thociChannelStart").addEventListener("click",()=>{refresh();if(!playlist.length){status("No published videos available yet.");return;}started=true;index=0;show();});
+    function renderQueue(){const q=document.getElementById("thociChannelQueue");q.innerHTML=playlist.length?playlist.map((x,i)=>'<button type="button" class="card" data-channel-index="'+i+'" style="text-align:left;border:1px solid var(--line);padding:0;overflow:hidden;background:white"><div class="thumb">'+(i+1)+'</div><div class="card-body"><small>'+esc(x._kind==="audio"?"GOSPEL MUSIC / AUDIO":"VIDEO PROGRAMME")+'</small><h3>'+esc(x.title||"THOCI TV programme")+'</h3><p>'+esc(x.speaker||"THOCI TV")+'</p><span class="text-btn">Play programme →</span></div></button>').join(""):'<p class="empty">No published videos or audio yet. Add authorised programmes in the administrator dashboard.</p>';}
+    function refresh(){const videos=(window.thociVideos||[]).map(x=>({...x,_kind:"video"})),audios=(window.thociAudios||[]).map(x=>({...x,_kind:"audio"}));playlist=videos.concat(audios).filter(x=>urlOf(x)).sort((a,b)=>new Date(a.created_at||0)-new Date(b.created_at||0));if(index>=playlist.length)index=0;renderQueue();if(!started)status(playlist.length+" published programme(s) ready • Press Start watching");else if(playlist.length)show();}
+    document.getElementById("thociChannelStart").addEventListener("click",()=>{refresh();if(!playlist.length){status("No published programmes available yet.");return;}started=true;index=0;show();});
     document.getElementById("thociChannelNext").addEventListener("click",next);
     document.getElementById("thociChannelPrev").addEventListener("click",()=>{if(playlist.length){index=(index-1+playlist.length)%playlist.length;show();}});
     document.getElementById("thociChannelQueue").addEventListener("click",e=>{const b=e.target.closest("[data-channel-index]");if(b){index=Number(b.dataset.channelIndex);started=true;show();}});
