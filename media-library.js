@@ -78,6 +78,7 @@
       <h3 style="font:27px Georgia;color:var(--navy);margin-top:28px">On the channel playlist</h3><div id="thociChannelQueue" class="grid"><p class="empty">Loading published programmes…</p></div>
       <p class="muted" style="margin-top:18px">Keep this page open with an internet connection. Some phones pause media when locked or backgrounded. This free playlist is not an always-on broadcast when nobody is watching.</p></div>`;
     pub.appendChild(section);
+    if (location.hash === "#channel") section.classList.add("active");
     let playlist=[],index=0,started=false,ytPlayer=null;
     const player=()=>document.getElementById("thociChannelPlayer");
     const status=m=>{const el=document.getElementById("thociChannelStatus");if(el)el.textContent=m;};
