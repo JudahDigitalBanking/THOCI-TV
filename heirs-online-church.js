@@ -146,7 +146,7 @@
   }
   async function loadMessages(){
     if(!activeGroup)return;const root=document.getElementById("heirsOnlineChurch"),box=$("#heirsMessages",root);
-    const {data,error}=await window.db.from("heirs_messages").select("id,sender_id,message_type,body,created_at,edited_at,reply_to,heirs_profiles(display_name)").eq("group_id",activeGroup.id).is("deleted_at",null).order("created_at",{ascending:true}).limit(150);
+    const {data,error}=await window.db.from("heirs_messages").select("id,sender_id,message_type,body,attachment_url,attachment_name,created_at,edited_at,reply_to,heirs_profiles(display_name)").eq("group_id",activeGroup.id).is("deleted_at",null).order("created_at",{ascending:true}).limit(150);
     if(error){box.innerHTML='<div class="heirs-empty">'+esc(error.message)+'</div>';return;}
     const messages=data||[];const ids=messages.map(m=>m.id);let reactions=[];
     if(ids.length){const r=await window.db.from("heirs_message_reactions").select("message_id,user_id,emoji").in("message_id",ids);if(!r.error)reactions=r.data||[];}
@@ -154,9 +154,10 @@
     box.innerHTML=messages.map(m=>{
       const mine=reactions.filter(r=>r.message_id===m.id);
       const chips=emojis.map(e=>{const count=mine.filter(r=>r.emoji===e).length;const selected=mine.some(r=>r.emoji===e&&r.user_id===currentUser.id);return '<button class="heirs-reaction '+(selected?"selected":"")+'" data-react-msg="'+m.id+'" data-react-emoji="'+e+'" aria-label="React '+e+'">'+e+(count?" "+count:"")+'</button>';}).join("");
-      return '<article class="heirs-message '+(m.sender_id===currentUser.id?'mine':'')+'"><b>'+esc(m.heirs_profiles?.display_name||"Heirs member")+'</b><p>'+esc(m.body||"")+'</p><time>'+new Date(m.created_at).toLocaleString()+(m.edited_at?" · edited":"")+'</time><div class="heirs-reactions">'+chips+'</div></article>';
+      return '<article class="heirs-message '+(m.sender_id===currentUser.id?'mine':'')+'"><b>'+esc(m.heirs_profiles?.display_name||"Heirs member")+'</b><p>'+esc(m.body||"")+'</p>'+(m.attachment_url?'<div class="heirs-media-attachment" data-group-media="'+esc(m.attachment_url)+'" data-media-type="'+esc(m.message_type)+'" data-media-name="'+esc(m.attachment_name||"Attachment")+'">Loading attachment…</div>':'')+'<time>'+new Date(m.created_at).toLocaleString()+(m.edited_at?" · edited":"")+'</time><div class="heirs-reactions">'+chips+'</div></article>';
     }).join("")||'<div class="heirs-empty">No messages yet. Start a kind and encouraging conversation.</div>';
     box.querySelectorAll("[data-react-msg]").forEach(btn=>btn.addEventListener("click",()=>toggleReaction(btn.dataset.reactMsg,btn.dataset.reactEmoji)));
+    box.querySelectorAll("[data-group-media]").forEach(async el=>{const {data,error}=await window.db.storage.from("heirs-media").createSignedUrl(el.dataset.groupMedia,300);if(error){el.textContent="Attachment unavailable";return;}const url=esc(data.signedUrl),type=el.dataset.mediaType;if(type==="image")el.innerHTML='<a href="'+url+'" target="_blank" rel="noopener"><img class="heirs-chat-image" src="'+url+'" alt="'+esc(el.dataset.mediaName)+'"></a>';else if(type==="audio")el.innerHTML='<audio controls preload="none" src="'+url+'"></audio>';else if(type==="video")el.innerHTML='<video controls playsinline preload="metadata" src="'+url+'"></video>';else el.innerHTML='<a class="heirs-attachment" href="'+url+'" target="_blank" rel="noopener">📎 '+esc(el.dataset.mediaName)+'</a>';});
     box.querySelectorAll("[data-storage-path]").forEach(a=>a.addEventListener("click",async e=>{e.preventDefault();const {data,error}=await window.db.storage.from("heirs-media").createSignedUrl(a.dataset.storagePath,300);if(error)$("#heirsChatFeedback",root).textContent=error.message;else window.open(data.signedUrl,"_blank","noopener");}));
     box.scrollTop=box.scrollHeight;
   }
