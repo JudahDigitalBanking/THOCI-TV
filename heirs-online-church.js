@@ -207,7 +207,7 @@
   }
   async function loadMessages(){
     if(!activeGroup)return;const root=document.getElementById("heirsOnlineChurch"),box=$("#heirsMessages",root);
-    const {data,error}=await window.db.from("heirs_messages").select("id,sender_id,message_type,body,attachment_url,attachment_name,created_at,edited_at,reply_to,heirs_profiles(display_name)").eq("group_id",activeGroup.id).is("deleted_at",null).order("created_at",{ascending:true}).limit(150);
+    const {data,error}=await window.db.from("heirs_messages").select("id,sender_id,message_type,body,attachment_url,attachment_name,created_at,edited_at,reply_to,heirs_profiles!heirs_messages_sender_id_fkey(display_name)").eq("group_id",activeGroup.id).is("deleted_at",null).order("created_at",{ascending:true}).limit(150);
     if(error){box.innerHTML='<div class="heirs-empty">'+esc(error.message)+'</div>';return;}
     const messages=data||[];const ids=messages.map(m=>m.id);let reactions=[];
     if(ids.length){const r=await window.db.from("heirs_message_reactions").select("message_id,user_id,emoji").in("message_id",ids);if(!r.error)reactions=r.data||[];}
@@ -376,9 +376,36 @@
   }
   async function toggleVoiceRecording(){
     const root=document.getElementById("heirsOnlineChurch"),btn=$("#heirsRecordVoice",root),status=$("#heirsVoiceStatus",root);
-    if(mediaRecorder&&mediaRecorder.state==="recording"){mediaRecorder.stop();btn.textContent="🎙 Record voice note";return;}
-    if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){status.textContent="Voice recording is not supported by this browser.";return;}
-    try{const stream=await navigator.mediaDevices.getUserMedia({audio:true});recordedChunks=[];mediaRecorder=new MediaRecorder(stream);mediaRecorder.ondataavailable=e=>{if(e.data.size)recordedChunks.push(e.data);};mediaRecorder.onstop=async()=>{stream.getTracks().forEach(t=>t.stop());const blob=new Blob(recordedChunks,{type:mediaRecorder.mimeType||"audio/webm"});const file=new File([blob],"voice-note.webm",{type:"audio/webm"});try{const path=await uploadHeirsFile(file);const {error}=await window.db.from("heirs_messages").insert({group_id:activeGroup.id,sender_id:currentUser.id,message_type:"audio",attachment_url:path,attachment_name:"Voice note"});if(error)throw error;status.textContent="Voice note sent.";await loadMessages();}catch(e){status.textContent=e.message;}};mediaRecorder.start();btn.textContent="■ Stop and send";status.textContent="Recording…";}catch(e){status.textContent="Microphone permission was not granted: "+e.message;}
+    if(!activeGroup||!currentUser){status.textContent="Open a fellowship group before recording.";return;}
+    if(mediaRecorder&&mediaRecorder.state==="recording"){mediaRecorder.stop();btn.disabled=true;btn.textContent="Uploading voice note…";return;}
+    if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){status.textContent="Voice recording is not supported by this browser. Please use Chrome or a current browser.";return;}
+    try{
+      const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});
+      recordedChunks=[];
+      const supported=["audio/webm;codecs=opus","audio/webm","audio/mp4","audio/ogg;codecs=opus","audio/ogg"].find(t=>MediaRecorder.isTypeSupported?.(t));
+      mediaRecorder=supported?new MediaRecorder(stream,{mimeType:supported}):new MediaRecorder(stream);
+      const recorder=mediaRecorder;
+      recorder.ondataavailable=e=>{if(e.data&&e.data.size)recordedChunks.push(e.data);};
+      recorder.onerror=e=>{status.textContent="Recording error: "+(e.error?.message||"Please try again.");stream.getTracks().forEach(t=>t.stop());btn.disabled=false;btn.textContent="🎙 Record voice note";};
+      recorder.onstop=async()=>{
+        stream.getTracks().forEach(t=>t.stop());
+        btn.disabled=true;btn.textContent="Uploading voice note…";status.textContent="Uploading voice note…";
+        try{
+          const type=recorder.mimeType||recordedChunks[0]?.type||"audio/webm";
+          const ext=type.includes("mp4")?"m4a":type.includes("ogg")?"ogg":type.includes("mpeg")?"mp3":"webm";
+          const blob=new Blob(recordedChunks,{type});
+          if(!blob.size)throw new Error("No audio was recorded. Please record again.");
+          const file=new File([blob],"voice-note."+ext,{type});
+          const path=await uploadHeirsFile(file);
+          const {error}=await window.db.from("heirs_messages").insert({group_id:activeGroup.id,sender_id:currentUser.id,message_type:"audio",attachment_url:path,attachment_name:"Voice note"});
+          if(error)throw error;
+          status.textContent="Voice note sent.";
+          await loadMessages();
+        }catch(e){status.textContent="Voice note could not be sent: "+(e.message||"Please try again.");}
+        finally{btn.disabled=false;btn.textContent="🎙 Record voice note";mediaRecorder=null;recordedChunks=[];}
+      };
+      recorder.start(250);btn.textContent="■ Stop and send";status.textContent="Recording… Tap Stop and send when finished.";
+    }catch(e){status.textContent="Microphone permission was not granted: "+(e.message||"Check browser permissions.");btn.disabled=false;btn.textContent="🎙 Record voice note";}
   }
   async function loadNotifications(){
     if(!currentUser)return;const {data}=await window.db.from("heirs_notifications").select("id,title,body,created_at,is_read").eq("user_id",currentUser.id).eq("is_read",false).order("created_at",{ascending:false}).limit(20);
