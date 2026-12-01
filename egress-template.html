@@ -21,15 +21,49 @@
 <script type="module">
 import {Room,RoomEvent} from "https://esm.sh/livekit-client@2.25.0";
 const q=new URLSearchParams(location.search),url=q.get("url"),token=q.get("token");
-const feed=document.getElementById("feed");let ready=false;
-function attach(track){if(track.kind!=="video"||ready)return;ready=true;track.attach(feed);feed.play().catch(()=>{});setTimeout(()=>{document.getElementById("intro").style.display="none"},6500);}
+const feed=document.getElementById("feed"),intro=document.getElementById("intro");
+let videoReady=false,recordingStarted=false;
+function signalStart(){if(recordingStarted)return;recordingStarted=true;console.log("START_RECORDING");}
+function showVideo(track){
+ if(track.kind!=="video"||videoReady)return;
+ videoReady=true;
+ feed.srcObject=null;
+ track.attach(feed);
+ feed.autoplay=true;feed.muted=true;feed.playsInline=true;
+ feed.play().catch(()=>{});
+ const hideIntro=()=>{intro.style.transition="opacity .7s ease";intro.style.opacity="0";setTimeout(()=>intro.style.display="none",750)};
+ if(feed.readyState>=2)hideIntro();else feed.addEventListener("playing",hideIntro,{once:true});
+}
+function attachAudio(track){
+ if(track.kind!=="audio")return;
+ const el=track.attach();el.autoplay=true;el.style.display="none";document.body.appendChild(el);el.play().catch(()=>{});
+}
 if(!url||!token)throw new Error("Missing LiveKit recorder connection parameters");
-const room=new Room({adaptiveStream:false,dynacast:false});
-room.on(RoomEvent.TrackSubscribed,track=>attach(track));
+const room=new Room({adaptiveStream:false,dynacast:false,autoSubscribe:true});
+async function subscribePublished(participant){
+ for(const pub of participant.trackPublications.values()){
+  if(pub.kind==="video"||pub.kind==="audio"){
+   try{await pub.setSubscribed(true)}catch(e){console.warn("Could not subscribe to broadcast track",e)}
+   if(pub.track){showVideo(pub.track);attachAudio(pub.track)}
+  }
+ }
+}
+room.on(RoomEvent.TrackPublished,(_pub,participant)=>{subscribePublished(participant)});
+room.on(RoomEvent.TrackSubscribed,(track,_pub,participant)=>{
+ if(track.kind==="video")showVideo(track);
+ if(track.kind==="audio")attachAudio(track);
+});
 room.on(RoomEvent.TrackUnsubscribed,track=>track.detach());
-await room.connect(url,token);
-for(const p of room.remoteParticipants.values())for(const pub of p.trackPublications.values())if(pub.track)attach(pub.track);
-const started=()=>{if(!ready){setTimeout(started,250);return;}console.log("START_RECORDING");};
-setTimeout(started,1000);
+room.on(RoomEvent.ParticipantConnected,participant=>subscribePublished(participant));
 room.on(RoomEvent.Disconnected,()=>console.log("END_RECORDING"));
+await room.connect(url,token);
+for(const participant of room.remoteParticipants.values())await subscribePublished(participant);
+// Give LiveKit a short window to deliver the camera track; never keep the intro
+// over a live stream once its first video frame is actually playing.
+const waitForVideo=async()=>{
+ const started=Date.now();
+ while(!videoReady&&Date.now()-started<20000)await new Promise(r=>setTimeout(r,250));
+ if(!recordingStarted)signalStart();
+};
+await waitForVideo();
 </script></body></html>
