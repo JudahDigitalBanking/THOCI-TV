@@ -1,4 +1,4 @@
-const CACHE_NAME = "thoci-tv-shell-v57";
+const CACHE_NAME = "thoci-tv-shell-v58";
 const APP_SHELL = ["./", "./index.html", "./manifest.webmanifest", "./international-platform.js", "./media-library.js", "./newsletter-slides.js", "./heirs-online-church.js", "./heirs-online-church.css", "./global-data-saver.js"];
 self.addEventListener("message", event => {
   if (event.data?.type === "SKIP_WAITING") self.skipWaiting();
