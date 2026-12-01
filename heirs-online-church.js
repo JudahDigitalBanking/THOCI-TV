@@ -55,10 +55,18 @@
   }
   async function boot(){
     const root=mount();
+    function showChurchPage(){
+      document.querySelectorAll(".page").forEach(p=>p.classList.toggle("active",p.id==="heirs-online-church"));
+      document.getElementById("public")?.classList.remove("hide");
+      document.getElementById("admin")?.classList.remove("active");
+      if(location.hash!=="#heirs-online-church")location.hash="heirs-online-church";
+      window.scrollTo(0,0);
+    }
     document.addEventListener("click",e=>{
       const a=e.target.closest('a[href="#heirs-online-church"]');
-      if(a){e.preventDefault(); if(typeof window.showPage==="function") window.showPage("heirs-online-church"); else {document.querySelectorAll(".page").forEach(p=>p.classList.toggle("active",p.id==="heirs-online-church"));location.hash="heirs-online-church";} }
+      if(a){e.preventDefault();showChurchPage();}
     });
+    if(location.hash==="#heirs-online-church")showChurchPage();
     $("#heirsAuthToggle",root).addEventListener("click",()=>{
       const signup=$("#heirsNameWrap",root), isSignup=signup.hidden;
       signup.hidden=!isSignup; $("#heirsAuthTitle",root).textContent=isSignup?"Create your account":"Member sign in";
