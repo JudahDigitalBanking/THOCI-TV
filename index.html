@@ -28,7 +28,7 @@
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 
 </style>
-<link rel="stylesheet" href="./heirs-online-church.css?v=42"></head>
+<link rel="stylesheet" href="./heirs-online-church.css?v=43"></head>
 <body>
 <div class="top">THE HEIRS OF CHRIST INTERNATIONAL <b>• RAISING HEIRS • TAKING NATIONS</b></div>
 <header class="header"><nav class="nav">
@@ -239,7 +239,38 @@ async function installThociApp(){if(thociInstallPrompt){try{await thociInstallPr
 document.addEventListener("click",e=>{const install=e.target.closest("#installApp,#installAppHome");if(install){e.preventDefault();installThociApp();return}const share=e.target.closest("#shareApp,#shareAppHome");if(share){e.preventDefault();shareTHOCIApp()}});
 window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();thociInstallPrompt=e;document.querySelectorAll("#installApp,#installAppHome").forEach(b=>{if(b)b.textContent="Install THOCI TV"})});
 window.addEventListener("appinstalled",()=>{thociInstallPrompt=null;thociNotice("THOCI TV has been installed successfully.")});
-if("serviceWorker" in navigator){window.addEventListener("load",async()=>{try{const reg=await navigator.serviceWorker.register("./service-worker.js",{updateViaCache:"none"});reg.update().catch(()=>{});setInterval(()=>{if(document.visibilityState==="visible")reg.update().catch(()=>{})},60*60*1000);let refreshing=false;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(refreshing)return;refreshing=true;location.reload()})}catch(err){console.warn("THOCI TV offline/update support unavailable:",err)}})}
+if("serviceWorker" in navigator){
+  const checkForAppUpdate=async(reg)=>{
+    try{await reg.update()}catch(err){console.debug("THOCI TV update check deferred",err)}
+  };
+  window.addEventListener("load",async()=>{
+    try{
+      const reg=await navigator.serviceWorker.register("./service-worker.js",{updateViaCache:"none"});
+      await checkForAppUpdate(reg);
+      // Check on return to the app and periodically while it remains open.
+      document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")checkForAppUpdate(reg)});
+      window.addEventListener("focus",()=>checkForAppUpdate(reg));
+      window.addEventListener("online",()=>checkForAppUpdate(reg));
+      setInterval(()=>{if(document.visibilityState==="visible")checkForAppUpdate(reg)},5*60*1000);
+      // Activate a downloaded update immediately; no reinstall or store visit.
+      const activateWaiting=()=>{if(reg.waiting)reg.waiting.postMessage({type:"SKIP_WAITING"})};
+      activateWaiting();
+      reg.addEventListener("updatefound",()=>{
+        const installing=reg.installing;
+        if(!installing)return;
+        installing.addEventListener("statechange",()=>{
+          if(installing.state==="installed"&&navigator.serviceWorker.controller)activateWaiting();
+        });
+      });
+      let refreshing=false;
+      navigator.serviceWorker.addEventListener("controllerchange",()=>{
+        if(refreshing)return;
+        refreshing=true;
+        location.reload();
+      });
+    }catch(err){console.warn("THOCI TV automatic updates unavailable:",err)}
+  });
+}
 
 (function(){
   function navigate(){
@@ -460,4 +491,4 @@ document.addEventListener('DOMContentLoaded',()=>{
  window.thociRenderVisitorAdmin=loadVisitors;
  const observer=new MutationObserver(()=>{if(document.getElementById('adminPanel')&&!document.getElementById('adminPanel').classList.contains('hide'))loadVisitors();});const panel=document.getElementById('adminPanel');if(panel)observer.observe(panel,{attributes:true,attributeFilter:['class']});
 });
-</script><script defer src="./heirs-online-church.js?v=49"></script></body></html>
+</script><script defer src="./heirs-online-church.js?v=50"></script></body></html>
