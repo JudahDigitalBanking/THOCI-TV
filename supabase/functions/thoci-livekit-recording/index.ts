@@ -11,7 +11,7 @@ async function livekitAdminToken(key:string,secret:string){
 async function verifyAdmin(req:Request){
  const authorization=req.headers.get("Authorization")||"";
  if(!authorization.startsWith("Bearer "))return false;
- const base=Deno.env.get("SUPABASE_URL")!,anon=Deno.env.get("SUPABASE_ANON_KEY")||Deno.env.get("SUPABASE_PUBLISHABLE_KEY")||"";
+ const base=Deno.env.get("SUPABASE_URL")!,anon=Deno.env.get("SUPABASE_ANON_KEY")||Deno.env.get("SUPABASE_PUBLISHABLE_KEY")||(()=>{try{return JSON.parse(Deno.env.get("SUPABASE_PUBLISHABLE_KEYS")||"{}").default}catch{return ""}})();
  if(!anon)return false;
  const headers={apikey:anon,Authorization:authorization,"Content-Type":"application/json"};
  const u=await fetch(base+"/auth/v1/user",{headers});if(!u.ok)return false;
