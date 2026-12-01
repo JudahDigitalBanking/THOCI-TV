@@ -275,26 +275,33 @@
     const room="THOCI-Heirs-"+(crypto.randomUUID?crypto.randomUUID().replaceAll("-","").slice(0,22):Date.now().toString(36)+Math.random().toString(36).slice(2,12));
     const payload={call_type:kind==="video"?"video":"audio",created_by:currentUser.id,status:"active"};
     if(target==="group")payload.group_id=activeGroup.id;else payload.conversation_id=activeConversation;
-    feedback.textContent="Starting "+(kind==="video"?"video":"audio")+" call…";
+    feedback.textContent="Opening call…";
     const {data,error}=await window.db.from("heirs_call_sessions").insert(payload).select("id").single();
     if(error){feedback.textContent="Call could not start: "+error.message;return;}
-    const joined=await window.db.from("heirs_call_participants").upsert({call_id:data.id,user_id:currentUser.id,participant_status:"joined",joined_at:new Date().toISOString()});
-    if(joined.error){feedback.textContent="Call participant setup failed: "+joined.error.message;return;}
     const url="https://meet.jit.si/"+room;
-    const body=(kind==="video"?"Video":"Audio")+" call started by "+(currentProfile?.display_name||"a Heirs member")+". Join the meeting: "+url;
-    if(target==="group"){
-      const r=await window.db.from("heirs_messages").insert({group_id:activeGroup.id,sender_id:currentUser.id,message_type:"text",body});
-      if(r.error){feedback.textContent="Call created, but the invitation could not be shared: "+r.error.message;return;}await loadMessages();
-    }else{
-      const r=await window.db.from("heirs_direct_messages").insert({conversation_id:activeConversation,sender_id:currentUser.id,body});
-      if(r.error){feedback.textContent="Call created, but the invitation could not be shared: "+r.error.message;return;}await loadDirectMessages();
-    }
-    feedback.textContent="Call room ready. Allow camera and microphone access when prompted.";
     openCallModal(url,data.id,kind,room);
+    feedback.textContent="Call opened. Sharing the invitation…";
+    const body=(kind==="video"?"Video":"Audio")+" call started by "+(currentProfile?.display_name||"a Heirs member")+". Join the meeting: "+url;
+    Promise.all([
+      window.db.from("heirs_call_participants").upsert({call_id:data.id,user_id:currentUser.id,participant_status:"joined",joined_at:new Date().toISOString()}),
+      target==="group"
+        ?window.db.from("heirs_messages").insert({group_id:activeGroup.id,sender_id:currentUser.id,message_type:"text",body})
+        :window.db.from("heirs_direct_messages").insert({conversation_id:activeConversation,sender_id:currentUser.id,body})
+    ]).then(async([joined,posted])=>{
+      if(joined.error)console.warn("Call participant registration:",joined.error);
+      if(posted.error){feedback.textContent="Call is open, but its invitation could not be shared: "+posted.error.message;return;}
+      if(target==="group")await loadMessages();else await loadDirectMessages();
+      feedback.textContent="Call is ready. Members can join directly.";
+    }).catch(error=>console.warn("Call setup background task:",error));
   }
   async function loadJitsiExternalApi(){
     if(window.JitsiMeetExternalAPI)return window.JitsiMeetExternalAPI;
     if(window.heirsJitsiApiPromise)return window.heirsJitsiApiPromise;
+    ["https://meet.jit.si","https://8x8.vc"].forEach(origin=>{
+      if(!document.querySelector('link[rel="preconnect"][href="'+origin+'"]')){
+        const link=document.createElement("link");link.rel="preconnect";link.href=origin;link.crossOrigin="anonymous";document.head.appendChild(link);
+      }
+    });
     window.heirsJitsiApiPromise=new Promise((resolve,reject)=>{
       const script=document.createElement("script");
       script.src="https://meet.jit.si/external_api.js";
@@ -336,6 +343,9 @@
           prejoinConfig:{enabled:false},
           startWithAudioMuted:false,
           startWithVideoMuted:kind!=="video",
+          startAudioOnly:kind==="audio",
+          enableNoAudioDetection:false,
+          enableNoisyMicDetection:false,
           enableWelcomePage:false,
           welcomePage:{disabled:true},
           lobby:{autoKnock:false},
