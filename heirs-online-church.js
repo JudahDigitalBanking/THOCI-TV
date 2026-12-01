@@ -277,10 +277,7 @@
     if(!currentUser)return;const {data}=await window.db.from("heirs_notifications").select("id,title,body,created_at,is_read").eq("user_id",currentUser.id).eq("is_read",false).order("created_at",{ascending:false}).limit(20);
     const root=document.getElementById("heirsOnlineChurch"),account=$("#heirsAccount",root);if(!account)return;
     const count=(data||[]).length;let badge=$("#heirsNotificationBadge",account);if(!badge){badge=document.createElement("button");badge.id="heirsNotificationBadge";badge.className="heirs-notification-badge";badge.title="Unread notifications";account.prepend(badge);}
-    badge.textContent="🔔 "+count;badge.onclick=async()=>{const {data:all}=await window.db.from("heirs_notifications").select("id,title,body,created_at").eq("user_id",currentUser.id).order("created_at",{ascending:false}).limit(30);alert((all||[]).map(n=>new Date(n.created_at).toLocaleString()+" — "+n.title+"
-"+(n.body||"")).join("
-
-")||"No notifications.");await window.db.from("heirs_notifications").update({is_read:true}).eq("user_id",currentUser.id);await loadNotifications();};
+    badge.textContent="🔔 "+count;badge.onclick=async()=>{const {data:all}=await window.db.from("heirs_notifications").select("id,title,body,created_at").eq("user_id",currentUser.id).order("created_at",{ascending:false}).limit(30);alert((all||[]).map(n=>new Date(n.created_at).toLocaleString()+" — "+n.title+"\n"+(n.body||"")).join("\n\n")||"No notifications.");await window.db.from("heirs_notifications").update({is_read:true}).eq("user_id",currentUser.id);await loadNotifications();};
     if(window.heirsNotificationChannel)window.db.removeChannel(window.heirsNotificationChannel);
     window.heirsNotificationChannel=window.db.channel("heirs-notifications-"+currentUser.id).on("postgres_changes",{event:"INSERT",schema:"public",table:"heirs_notifications",filter:"user_id=eq."+currentUser.id},loadNotifications).subscribe();
   }
