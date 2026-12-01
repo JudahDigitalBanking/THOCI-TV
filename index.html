@@ -28,6 +28,32 @@
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 
+
+/* Live viewer reliability: explicit dimensions, full-frame video and persistent overlays */
+#thociPhoneLiveViewer{padding:clamp(12px,2.5vw,24px)!important}
+#thociLiveRemote{
+  display:block!important;position:relative!important;width:100%!important;max-width:none!important;
+  height:clamp(240px,56.25vw,72vh)!important;min-height:240px!important;max-height:72vh!important;
+  aspect-ratio:16/9!important;margin:14px 0 0!important;overflow:hidden!important;
+  background:#000!important;border-radius:12px!important;isolation:isolate!important;
+}
+#thociLiveRemote video{
+  position:absolute!important;inset:0!important;display:block!important;width:100%!important;height:100%!important;
+  min-width:100%!important;min-height:100%!important;max-width:none!important;max-height:none!important;
+  object-fit:cover!important;object-position:center center!important;background:#000!important;z-index:2!important;
+}
+#thociLiveWelcomeSlate{
+  position:absolute!important;inset:0!important;z-index:10!important;display:flex!important;
+  visibility:visible!important;opacity:1;overflow:auto!important;
+}
+#thociLiveBrandOverlay{
+  display:flex!important;visibility:visible!important;opacity:1!important;position:absolute!important;
+  top:8px!important;left:8px!important;right:8px!important;z-index:20!important;pointer-events:none!important;
+}
+@media(max-width:600px){
+ #thociLiveRemote{width:calc(100% + 24px)!important;margin-left:-12px!important;margin-right:-12px!important;height:56.25vw!important;min-height:220px!important;max-height:70vh!important;border-radius:0!important}
+ #thociLiveRemote video{object-fit:cover!important}
+}
 </style>
 <link rel="stylesheet" href="./heirs-online-church.css?v=46"></head>
 <body>
@@ -613,7 +639,7 @@ document.addEventListener('DOMContentLoaded',()=>{
    try{
      const {Room,RoomEvent}=await loadSDK();const credentials=await getToken("viewer");
      viewerRoom=new Room({adaptiveStream:true,dynacast:true});
-     const box=$("thociLiveRemote"),slate=$("thociLiveWelcomeSlate"),branding=$("thociLiveBrandOverlay");if(box){box.style.cssText+=";display:block!important;width:100%!important;max-width:100%!important;aspect-ratio:16/9!important;height:auto!important;min-height:0!important;position:relative!important;overflow:hidden!important;background:#000!important;isolation:isolate"}if(slate){slate.style.cssText+=";display:flex!important;position:absolute!important;inset:0!important;z-index:20!important;opacity:1!important;visibility:visible!important"}if(branding){branding.style.cssText+=";display:flex!important;position:absolute!important;z-index:30!important;visibility:visible!important;opacity:1!important"}viewerRoom.on(RoomEvent.TrackSubscribed,(track)=>{const remoteBox=$("thociLiveRemote");if(!remoteBox)return;const el=track.attach();el.style.cssText=track.kind==="video"?"position:absolute!important;inset:0!important;display:block!important;width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;min-height:0!important;object-fit:contain!important;object-position:center!important;background:#000!important;z-index:1!important;":"display:none!important";el.setAttribute("playsinline","");el.setAttribute("webkit-playsinline","");if(track.kind==="video"){el.controls=true;el.autoplay=true;el.muted=false;el.addEventListener("playing",()=>{const welcome=$("thociLiveWelcomeSlate");if(welcome){welcome.style.transition="opacity .8s ease";setTimeout(()=>{welcome.style.opacity="0";setTimeout(()=>{welcome.style.display="none"},850)},5000)}},{once:true});}remoteBox.appendChild(el);if(track.kind==="video")el.play?.().catch(()=>{viewerStatus("Live video is connected. Tap the video to start playback if your browser blocks autoplay.")});});
+     const box=$("thociLiveRemote"),slate=$("thociLiveWelcomeSlate"),branding=$("thociLiveBrandOverlay");if(box){const viewerHeight=Math.max(240,Math.min(Math.round(box.clientWidth*9/16),Math.round(window.innerHeight*.72)));box.style.cssText+=";display:block!important;width:100%!important;max-width:none!important;aspect-ratio:16/9!important;height:"+viewerHeight+"px!important;min-height:240px!important;max-height:72vh!important;position:relative!important;overflow:hidden!important;background:#000!important;isolation:isolate"}if(slate){slate.style.cssText+=";display:flex!important;position:absolute!important;inset:0!important;z-index:10!important;opacity:1!important;visibility:visible!important"}if(branding){branding.style.cssText+=";display:flex!important;position:absolute!important;top:8px!important;left:8px!important;right:8px!important;z-index:20!important;visibility:visible!important;opacity:1!important"}viewerRoom.on(RoomEvent.TrackSubscribed,(track)=>{const remoteBox=$("thociLiveRemote");if(!remoteBox)return;const el=track.attach();el.style.cssText=track.kind==="video"?"position:absolute!important;inset:0!important;display:block!important;width:100%!important;height:100%!important;min-width:100%!important;min-height:100%!important;max-width:none!important;max-height:none!important;object-fit:cover!important;object-position:center center!important;background:#000!important;z-index:2!important;":"display:none!important";el.setAttribute("playsinline","");el.setAttribute("webkit-playsinline","");if(track.kind==="video"){el.controls=true;el.autoplay=true;el.muted=false;el.addEventListener("playing",()=>{const welcome=$("thociLiveWelcomeSlate");if(welcome){welcome.style.transition="opacity .8s ease";setTimeout(()=>{welcome.style.opacity="0";setTimeout(()=>{welcome.style.display="none"},850)},5000)}},{once:true});}remoteBox.appendChild(el);if(track.kind==="video")el.play?.().catch(()=>{viewerStatus("Live video is connected. Tap the video to start playback if your browser blocks autoplay.")});});
      viewerRoom.on(RoomEvent.Disconnected,()=>{const branding=$("thociLiveBrandOverlay");if(branding)branding.style.display="none";viewerStatus("The live broadcast has ended or the connection was lost.");if(button){button.disabled=false;button.textContent="Reconnect to live broadcast"}});
      viewerStatus("Connecting to THOCI TV live broadcast…");
      await viewerRoom.connect(credentials.serverUrl,credentials.token);
