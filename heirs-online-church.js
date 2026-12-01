@@ -122,8 +122,22 @@
     if(!activeGroup)return;const root=document.getElementById("heirsOnlineChurch"),box=$("#heirsMessages",root);
     const {data,error}=await window.db.from("heirs_messages").select("id,sender_id,message_type,body,created_at,edited_at,reply_to,heirs_profiles(display_name)").eq("group_id",activeGroup.id).is("deleted_at",null).order("created_at",{ascending:true}).limit(150);
     if(error){box.innerHTML='<div class="heirs-empty">'+esc(error.message)+'</div>';return;}
-    box.innerHTML=(data||[]).map(m=>'<article class="heirs-message '+(m.sender_id===currentUser.id?'mine':'')+'"><b>'+esc(m.heirs_profiles?.display_name||"Heirs member")+'</b><p>'+esc(m.body||"")+'</p><time>'+new Date(m.created_at).toLocaleString()+(m.edited_at?" · edited":"")+'</time></article>').join("")||'<div class="heirs-empty">No messages yet. Start a kind and encouraging conversation.</div>';
+    const messages=data||[];const ids=messages.map(m=>m.id);let reactions=[];
+    if(ids.length){const r=await window.db.from("heirs_message_reactions").select("message_id,user_id,emoji").in("message_id",ids);if(!r.error)reactions=r.data||[];}
+    const emojis=["👍","❤️","🙏","🙌"];
+    box.innerHTML=messages.map(m=>{
+      const mine=reactions.filter(r=>r.message_id===m.id);
+      const chips=emojis.map(e=>{const count=mine.filter(r=>r.emoji===e).length;const selected=mine.some(r=>r.emoji===e&&r.user_id===currentUser.id);return '<button class="heirs-reaction '+(selected?"selected":"")+'" data-react-msg="'+m.id+'" data-react-emoji="'+e+'" aria-label="React '+e+'">'+e+(count?" "+count:"")+'</button>';}).join("");
+      return '<article class="heirs-message '+(m.sender_id===currentUser.id?'mine':'')+'"><b>'+esc(m.heirs_profiles?.display_name||"Heirs member")+'</b><p>'+esc(m.body||"")+'</p><time>'+new Date(m.created_at).toLocaleString()+(m.edited_at?" · edited":"")+'</time><div class="heirs-reactions">'+chips+'</div></article>';
+    }).join("")||'<div class="heirs-empty">No messages yet. Start a kind and encouraging conversation.</div>';
+    box.querySelectorAll("[data-react-msg]").forEach(btn=>btn.addEventListener("click",()=>toggleReaction(btn.dataset.reactMsg,btn.dataset.reactEmoji)));
     box.scrollTop=box.scrollHeight;
+  }
+  async function toggleReaction(messageId,emoji){
+    const existing=await window.db.from("heirs_message_reactions").select("message_id").eq("message_id",messageId).eq("user_id",currentUser.id).eq("emoji",emoji).maybeSingle();
+    if(existing.error){$("#heirsChatFeedback",document.getElementById("heirsOnlineChurch")).textContent=existing.error.message;return;}
+    const result=existing.data?await window.db.from("heirs_message_reactions").delete().eq("message_id",messageId).eq("user_id",currentUser.id).eq("emoji",emoji):await window.db.from("heirs_message_reactions").insert({message_id:messageId,user_id:currentUser.id,emoji});
+    if(result.error)$("#heirsChatFeedback",document.getElementById("heirsOnlineChurch")).textContent=result.error.message;else await loadMessages();
   }
   async function sendMessage(e){
     e.preventDefault();if(!activeGroup)return;const root=document.getElementById("heirsOnlineChurch"),input=$("#heirsMessageInput",root),body=input.value.trim();if(!body)return;
