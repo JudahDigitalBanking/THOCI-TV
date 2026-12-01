@@ -116,7 +116,7 @@
     const player=()=>document.getElementById(activeHome()?"thociHomePlayer":"thociChannelPlayer");
     const status=m=>{["thociChannelStatus"].forEach(id=>{const el=document.getElementById(id);if(el)el.textContent=m;});};
     const urlOf=x=>x?._kind==="promo"?"":safeUrl(x?.media_url);
-    const kindOf=(url,item)=>{if(item?._kind==="promo")return{type:"promo"};const u=new URL(url),list=u.searchParams.get("list");if(list&&!u.searchParams.get("v"))return{type:"youtube-playlist",list};const tt=url.match(/tiktok\.com\/(?:@[^/]+\/video\/|player\/v1\/)([0-9]+)/i);if(tt)return{type:"tiktok",id:tt[1]};const y=url.match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);if(y)return{type:"youtube",id:y[1],list};if(item?._kind==="audio")return{type:"audio"};if(/facebook\.com/i.test(u.hostname)&&/\/videos?\//i.test(u.pathname))return{type:"facebook"};if(/\.(mp4|webm|mov)(?:$|[?#])/i.test(url))return{type:"file"};return{type:"external"};};
+    const kindOf=(url,item)=>{if(item?._kind==="promo")return{type:"promo"};const u=new URL(url),list=u.searchParams.get("list");if(list&&!u.searchParams.get("v"))return{type:"youtube-playlist",list};const tt=url.match(/tiktok\.com\/(?:@[^/]+\/video\/|player\/v1\/)([0-9]+)/i);if(tt)return{type:"tiktok",id:tt[1]};const y=url.match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);if(y)return{type:"youtube",id:y[1],list};if(item?._kind==="audio")return{type:"audio"};if(/facebook\.com/i.test(u.hostname)&&/\/videos?\//i.test(u.pathname))return{type:"facebook"};if(/\.m3u8(?:$|[?#])/i.test(url))return{type:"hls"};if(/\.(mp4|m4v|webm|mov)(?:$|[?#])/i.test(url))return{type:"file"};return{type:"external"};};
     function loadYT(cb){let done=false,timer=null;const finish=ok=>{if(done)return;done=true;if(timer)clearTimeout(timer);cb(!!ok&&!!window.YT?.Player);};if(window.YT?.Player){finish(true);return;}window.thociYTCallbacks=window.thociYTCallbacks||[];window.thociYTCallbacks.push(()=>finish(!!window.YT?.Player));const previous=window.onYouTubeIframeAPIReady;window.onYouTubeIframeAPIReady=()=>{if(typeof previous==="function")try{previous();}catch(e){};(window.thociYTCallbacks||[]).splice(0).forEach(fn=>fn());};timer=setTimeout(()=>finish(false),10000);let script=document.getElementById("thoci-youtube-api");if(!script){script=document.createElement("script");script.id="thoci-youtube-api";script.async=true;script.src="https://www.youtube.com/iframe_api";script.onerror=()=>finish(false);document.head.appendChild(script);}else script.addEventListener("error",()=>finish(false),{once:true});}
     function next(){if(!playlist.length)return;index=(index+1)%playlist.length;show();}
     function show(){
@@ -154,14 +154,25 @@
         if(/audiomack\.com/i.test(url)){const path=url.replace(/^https?:\/\/[^/]+\//,"").replace(/\?.*$/,"");player().innerHTML='<iframe title="'+esc(item.title)+'" src="https://audiomack.com/embed/'+path+'" style="width:100%;height:220px;border:0;background:#000" allow="autoplay" loading="lazy"></iframe><p style="color:white;text-align:center"><button class="btn" id="thociAudioNext">Next track</button></p>';document.getElementById("thociAudioNext")?.addEventListener("click",next);status("Gospel audio player • use Next track if the provider does not auto-advance");}
         else {player().innerHTML='<audio id="thociContinuousAudio" controls autoplay playsinline preload="auto" style="width:100%;margin:12% 0" src="'+esc(url)+'"></audio>';const a=document.getElementById("thociContinuousAudio");a.addEventListener("ended",next);a.addEventListener("error",()=>{status("Audio unavailable; advancing…");setTimeout(next,1200);});a.play().then(()=>status("Gospel audio playing • next track starts automatically")).catch(()=>status("Tap Play to start Gospel audio; the playlist will continue automatically."));}
       }else if(kind.type==="hls"){
-        player().innerHTML='<video id="thociContinuousMedia" controls autoplay playsinline preload="auto" style="width:100%;height:100%;max-height:70vh;background:#000"></video>';
-        const v=document.getElementById("thociContinuousMedia");attachHls(v,url);v.addEventListener("error",()=>status("Stream unavailable. Check the HLS source and internet connection."));
-        v.play().then(()=>status("Adaptive HLS stream playing")).catch(()=>status("Tap Play once to start. Video quality adapts to your connection."));
+        player().innerHTML='<video id="thociContinuousMedia" controls autoplay muted playsinline webkit-playsinline preload="auto" style="width:100%;height:100%;max-height:70vh;aspect-ratio:16/9;background:#000"></video>';
+        const v=document.getElementById("thociContinuousMedia");let recovery=null,failed=false;
+        const clearRecovery=()=>{if(recovery){clearTimeout(recovery);recovery=null;}};
+        const recover=()=>{if(failed)return;failed=true;status("The live stream stalled. Moving to the next programme…");setTimeout(next,2500);};
+        v.addEventListener("ended",next);v.addEventListener("error",recover);
+        v.addEventListener("playing",()=>{clearRecovery();status("Live stream playing • tap the speaker icon for sound");});
+        v.addEventListener("waiting",()=>{status("Buffering stream…");clearRecovery();recovery=setTimeout(recover,35000);});
+        attachHls(v,url);
+        v.addEventListener("loadedmetadata",()=>v.play().catch(()=>status("Tap Play once to start the live stream.")),{once:true});
+        setTimeout(()=>{if(!v.currentTime&&!failed&&v.readyState<2)recover();},45000);
       }else if(kind.type==="file"){
         player().innerHTML='<video id="thociContinuousMedia" controls autoplay muted playsinline webkit-playsinline preload="auto" style="width:100%;height:100%;max-height:70vh;aspect-ratio:16/9;background:#000" src="'+esc(url)+'"></video><p style="color:white;text-align:center;margin:8px 0">If sound is off, tap the speaker icon on the video controls.</p>';
-        const v=document.getElementById("thociContinuousMedia");v.addEventListener("ended",next);v.addEventListener("error",()=>{status("This hosted video could not be fetched. Skipping to the next programme…");setTimeout(next,1800);});
-        v.addEventListener("playing",()=>status("THOCI TV advert is playing • tap the speaker icon for sound"),{once:true});
-        v.addEventListener("stalled",()=>status("Buffering the THOCI TV programme…"));
+        const v=document.getElementById("thociContinuousMedia");let recovery=null,failed=false;
+        const clearRecovery=()=>{if(recovery){clearTimeout(recovery);recovery=null;}};
+        const recover=()=>{if(failed)return;failed=true;status("This programme is not responding. Skipping to the next programme…");setTimeout(next,2200);};
+        v.addEventListener("ended",next);v.addEventListener("error",recover);
+        v.addEventListener("playing",()=>{clearRecovery();status("THOCI TV is playing • tap the speaker icon for sound");});
+        v.addEventListener("waiting",()=>{status("Buffering THOCI TV…");clearRecovery();recovery=setTimeout(recover,35000);});
+        v.addEventListener("stalled",()=>{status("Connection interrupted • attempting to buffer…");clearRecovery();recovery=setTimeout(recover,40000);});
         v.play().catch(()=>status("Tap the video Play button once to start the channel."));
       }else if(kind.type==="facebook"){
         const fb="https://www.facebook.com/plugins/video.php?href="+encodeURIComponent(url)+"&show_text=0&autoplay=1";
