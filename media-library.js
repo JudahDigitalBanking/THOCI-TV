@@ -18,11 +18,11 @@
     const native = kind === "video" && /\.(mp4|webm|mov)(?:$|[?#])/i.test(url);
     const yt = url.match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);
     const player = !url ? '<p class="muted">This media link is unavailable.</p>' : yt
-      ? '<div style="position:relative;width:100%;padding-top:56.25%;background:#071735;border-radius:10px;overflow:hidden"><iframe src="https://www.youtube.com/embed/' + yt[1] + '?rel=0&playsinline=1&origin=' + encodeURIComponent(location.origin) + '" title="' + title + '" loading="lazy" style="position:absolute;inset:0;width:100%;height:100%;border:0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="origin" allowfullscreen></iframe></div>'
+      ? '<a href="' + safe + '" target="_blank" rel="noopener noreferrer" aria-label="Play ' + title + ' on YouTube" style="display:block;position:relative;aspect-ratio:16/9;background:#071735;border-radius:10px;overflow:hidden"><img src="https://i.ytimg.com/vi/' + yt[1] + '/hqdefault.jpg" alt="Preview for ' + title + '" loading="lazy" style="width:100%;height:100%;object-fit:cover"><span style="position:absolute;inset:0;display:grid;place-items:center;color:white;font-size:46px;text-shadow:0 2px 8px #000;background:#0002">▶</span></a><p class="muted" style="margin-top:8px">Opens the original YouTube recording for playback.</p>'
       : kind === "video"
         ? (native ? '<video controls preload="metadata" playsinline src="' + safe + '" style="width:100%;max-height:240px;background:#071735"></video>' : '<a href="' + safe + '" target="_blank" rel="noopener noreferrer">Open video →</a>')
         : '<audio controls preload="none" src="' + safe + '" style="width:100%"></audio>';
-    const actions = url ? '<div class="media-actions">' + (yt ? '<a href="' + safe + '" target="_blank" rel="noopener noreferrer">Watch on YouTube</a>' : '<a href="' + safe + '" download>Download</a>') + '<button type="button" data-thoci-share="' + safe + '" data-title="' + title + '">Share</button></div>' : '';
+    const actions = url ? '<div class="media-actions">' + (yt ? '<a href="' + safe + '" target="_blank" rel="noopener noreferrer">Play on YouTube</a>' : '<a href="' + safe + '" download>Download</a>') + '<button type="button" data-thoci-share="' + safe + '" data-title="' + title + '">Share</button></div>' : '';
     return '<article class="card"><div class="thumb">' + (kind === "audio" ? "♫" : "▶") + '</div><div class="card-body"><span class="category-badge">' + cat + '</span><h3>' + title + '</h3><p>' + esc(x.speaker || "THOCI TV") + '</p>' + player + actions + '</div></article>';
   };
   function render() {
