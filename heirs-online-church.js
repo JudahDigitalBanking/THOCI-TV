@@ -14,7 +14,7 @@
     if(nav && !nav.querySelector('[href="#heirs-online-church"]')){
       const a=document.createElement("a"); a.href="#heirs-online-church"; a.textContent="Heirs Online Church"; nav.insertBefore(a,nav.querySelector("select"));
     }
-    const main=document.querySelector("main") || document.body;
+    const main=document.querySelector("#public") || document.querySelector("main") || document.body;
     const section=document.createElement("section");
     section.className="page"; section.id="heirs-online-church";
     section.innerHTML=`
