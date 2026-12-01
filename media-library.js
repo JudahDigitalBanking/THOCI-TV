@@ -117,7 +117,7 @@
     const player=()=>document.getElementById(activeHome()?"thociHomePlayer":"thociChannelPlayer");
     const status=m=>{["thociChannelStatus"].forEach(id=>{const el=document.getElementById(id);if(el)el.textContent=m;});};
     const urlOf=x=>x?._kind==="promo"?"":safeUrl(x?.media_url);
-    const kindOf=(url,item)=>{if(item?._kind==="promo")return{type:"promo"};const u=new URL(url),list=u.searchParams.get("list");if(list&&!u.searchParams.get("v"))return{type:"youtube-playlist",list};const tt=url.match(/tiktok\.com\/(?:@[^/]+\/video\/|player\/v1\/)([0-9]+)/i);if(tt)return{type:"tiktok",id:tt[1]};const y=url.match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);if(y)return{type:"youtube",id:y[1],list};if(item?._kind==="audio")return{type:"audio"};if(/facebook\.com/i.test(u.hostname)&&/\/videos?\//i.test(u.pathname))return{type:"facebook"};if(/\.m3u8(?:$|[?#])/i.test(url))return{type:"hls"};if(/\.(mp4|m4v|webm|mov)(?:$|[?#])/i.test(url))return{type:"file"};return{type:"external"};};
+    const kindOf=(url,item)=>{if(item?._kind==="promo")return{type:"promo"};const u=new URL(url),list=u.searchParams.get("list");if(list&&!u.searchParams.get("v"))return{type:"youtube-playlist",list};const tt=url.match(/tiktok\.com\/(?:@[^/]+\/video\/|player\/v1\/)([0-9]+)/i);if(tt)return{type:"tiktok",id:tt[1]};const y=url.match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);if(y)return{type:"youtube",id:y[1],list};if(item?._scheduledKind==="embed")return{type:"embed"};if(item?._kind==="audio")return{type:"audio"};if(/facebook\.com/i.test(u.hostname)&&/\/videos?\//i.test(u.pathname))return{type:"facebook"};if(/\.m3u8(?:$|[?#])/i.test(url))return{type:"hls"};if(/\.(mp4|m4v|webm|mov)(?:$|[?#])/i.test(url))return{type:"file"};return{type:"external"};};
     function loadYT(cb){let done=false,timer=null;const finish=ok=>{if(done)return;done=true;if(timer)clearTimeout(timer);cb(!!ok&&!!window.YT?.Player);};if(window.YT?.Player){finish(true);return;}window.thociYTCallbacks=window.thociYTCallbacks||[];window.thociYTCallbacks.push(()=>finish(!!window.YT?.Player));const previous=window.onYouTubeIframeAPIReady;window.onYouTubeIframeAPIReady=()=>{if(typeof previous==="function")try{previous();}catch(e){};(window.thociYTCallbacks||[]).splice(0).forEach(fn=>fn());};timer=setTimeout(()=>finish(false),10000);let script=document.getElementById("thoci-youtube-api");if(!script){script=document.createElement("script");script.id="thoci-youtube-api";script.async=true;script.src="https://www.youtube.com/iframe_api";script.onerror=()=>finish(false);document.head.appendChild(script);}else script.addEventListener("error",()=>finish(false),{once:true});}
     function next(){if(!playlist.length)return;index=(index+1)%playlist.length;show();}
     function show(){
@@ -175,6 +175,9 @@
         v.addEventListener("waiting",()=>{status("Buffering THOCI TV…");clearRecovery();recovery=setTimeout(recover,35000);});
         v.addEventListener("stalled",()=>{status("Connection interrupted • attempting to buffer…");clearRecovery();recovery=setTimeout(recover,40000);});
         v.play().catch(()=>status("Tap the video Play button once to start the channel."));
+      }else if(kind.type==="embed"){
+        player().innerHTML='<iframe title="'+esc(item.title)+'" src="'+esc(url)+'" style="width:100%;height:100%;min-height:220px;aspect-ratio:16/9;border:0;background:#000" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen loading="eager"></iframe>';
+        status("Scheduled broadcast is on air • embedded provider stream.");
       }else if(kind.type==="facebook"){
         const fb="https://www.facebook.com/plugins/video.php?href="+encodeURIComponent(url)+"&show_text=0&autoplay=1";
         player().innerHTML='<iframe title="'+esc(item.title)+'" src="'+fb+'" style="width:100%;aspect-ratio:16/9;border:0;background:#000" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe><p style="color:white;text-align:center"><button class="btn" id="thociExternalNext">Next programme</button></p>';
@@ -237,7 +240,20 @@
       {title:"Apostle Paul Owobamirin — Crusade at Oke Ogbo, Oniyanrin 2",speaker:"Heir General • Apostle Paul Owobamirin",media_url:"https://www.youtube.com/watch?v=BLe0ou1FUsA",playlist_category:"Sermons",created_at:"2026-12-01T00:00:02Z",_kind:"video"},
       {title:"Manifestation of the Sons of God — Apostle Paul Owobamirin",speaker:"Apostle Paul Owobamirin • CREM Osogbo • 16 June 2024",media_url:"https://www.facebook.com/OwobamirinPaul/videos/manifestation-of-the-sons-of-god-apostle-paul-owobamirin-crem-osogbo-youth-fathe/1021751592641902/",playlist_category:"Teachings",created_at:"2026-12-01T00:00:03Z",_kind:"video"}
     ];
+    let activeScheduleId=null;
     function refresh(){
+      const now=Date.now(),schedule=window.thociSchedule||[];
+      const active=schedule.find(x=>x.status==="live"||(new Date(x.starts_at).getTime()<=now&&new Date(x.ends_at).getTime()>now));
+      if(active){
+        let scheduledUrl=active.media_url,scheduledKind=active.source_kind;
+        if(scheduledKind==="live"){const live=window.thociLiveStream||{};scheduledUrl=live.url||"";scheduledKind=live.kind||"embed";}
+        if(scheduledUrl){
+          const prior=activeScheduleId;activeScheduleId=active.id;
+          const scheduledItem={title:active.title,speaker:active.presenter||"THOCI TV",media_url:scheduledUrl,_kind:"video",_scheduledKind:scheduledKind,playlist_category:active.category||"Scheduled Broadcast"};
+          playlist=[scheduledItem];index=0;renderQueue();if(prior!==active.id){started=true;show();}return;
+        }
+        status("A scheduled live programme is due, but no live source is configured in the Broadcast Control Room. Playing the regular THOCI playlist until the source is connected.");
+      }else if(activeScheduleId){activeScheduleId=null;}
       const videos=(window.thociVideos||[]).map(x=>({...x,_kind:"video"})).filter(x=>urlOf(x)).concat(curated);
       const isMovie=x=>/movie|film|cinema|mount\s*zion/i.test([x.title,x.speaker,x.playlist_category].join(" "));
       const movies=videos.filter(isMovie);
@@ -263,7 +279,7 @@
     document.getElementById("thociHomePrev")?.addEventListener("click",()=>{if(playlist.length){index=(index-1+playlist.length)%playlist.length;show();}});
     document.getElementById("thociChannelPrev").addEventListener("click",()=>{if(playlist.length){index=(index-1+playlist.length)%playlist.length;show();}});
     ["thociChannelQueue"].forEach(id=>document.getElementById(id)?.addEventListener("click",e=>{const b=e.target.closest("[data-channel-index]");if(b){index=Number(b.dataset.channelIndex);started=true;show();}}));
-    window.addEventListener("thoci:media-loaded",refresh);window.addEventListener("thoci:schedule-loaded",renderProgrammeGuide);renderProgrammeGuide();refresh();
+    window.addEventListener("thoci:media-loaded",refresh);window.addEventListener("thoci:schedule-loaded",()=>{renderProgrammeGuide();refresh();});renderProgrammeGuide();refresh();setInterval(refresh,15000);
   }
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",installContinuousChannel);else installContinuousChannel();
 
