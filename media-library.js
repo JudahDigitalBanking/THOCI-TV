@@ -174,6 +174,8 @@
       const count=Math.max(movies.length,gospel.length,sermons.length,remaining.length);
       for(let i=0;i<count;i++){if(movies[i])ordered.push(movies[i]);if(gospel[i])ordered.push(gospel[i]);if(sermons[i])ordered.push(sermons[i]);if(remaining[i])ordered.push(remaining[i]);}
       playlist=ordered.flatMap(item=>[item,{title:"THOCI — Raising Heirs • Taking Nations (Ministry Advert)",speaker:"The Heirs Of Christ International • THOCI TV",media_url:"",_kind:"promo",_after:item.title}]);
+       const cinematicAdvert={title:"Apostle Professor Judah One Welcomes You – THOCI TV",speaker:"The Heirs Of Christ International • THOCI TV",media_url:"https://jqvwvayrjmwphgpdnrbm.supabase.co/storage/v1/object/public/thoci-media/video/9931714d-135b-4208-a29a-2845416a2ca8-THOCI_TV_Advert_Mobile.mp4",_kind:"video",playlist_category:"THOCI Advert"};
+       if(playlist.length>1)playlist.splice(2,0,cinematicAdvert);else playlist.push(cinematicAdvert);
       if(index>=playlist.length)index=0;
       renderQueue();
       if(playlist.length){started=true;show();}else status("Waiting for published videos and Gospel music.");
