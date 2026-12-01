@@ -7,3 +7,9 @@ THOCI TV – The Heirs Of Christ International Television. An independent global
 
 ## Deployment
 Hosted as a Render static site. The site uses Supabase Auth, Postgres Row Level Security, and the public `thoci-media` storage bucket for published media.
+
+## Broadcast platform roadmap
+
+The current public app now includes an adaptive HLS playback path for authorised `.m3u8` stream URLs. This is the player layer only: a continuous television service also needs a separate always-on playout/encoder, media origin, and CDN. The current viewer-side playlist remains available as a fallback and is not represented as an always-on broadcast.
+
+See [broadcast/STREAMING-ARCHITECTURE.md](broadcast/STREAMING-ARCHITECTURE.md) for the production architecture and launch gates. No paid streaming provider or cloud resource is provisioned by this repository change.
