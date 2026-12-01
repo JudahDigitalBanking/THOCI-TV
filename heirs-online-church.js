@@ -21,7 +21,7 @@
   };
   const esc = s => String(s ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const $ = (sel,root=document) => root.querySelector(sel);
-  let currentUser=null, currentProfile=null, activeGroup=null, channel=null, groups=[], activeConversation=null, dmChannel=null, mediaRecorder=null, recordedChunks=[], replyToMessageId=null;
+  let currentUser=null, currentProfile=null, activeGroup=null, channel=null, groups=[], activeConversation=null, dmChannel=null, mediaRecorder=null, recordedChunks=[], replyToMessageId=null, callChannel=null, incomingCallId=null;
   function mount(){
     if(document.getElementById("heirsOnlineChurch")) return document.getElementById("heirsOnlineChurch");
     const nav=document.querySelector("#links");
@@ -165,10 +165,10 @@
     currentProfile=data;
     $("#heirsAccount",root).innerHTML='<span>Signed in as <b>'+esc(data?.display_name||user.email)+'</b></span><button id="heirsSignOut" class="heirs-link">Sign out</button>';
     $("#heirsSignOut",root).addEventListener("click",()=>window.db.auth.signOut());
-    fillProfile(root);$("#heirsCreateGroup",root).hidden=!["admin","general_overseer","pastor"].includes(data?.role);$("#heirsAdminTab",root).hidden=!["admin","general_overseer","pastor"].includes(data?.role);$("#heirsAttendanceCreate",root).hidden=!["admin","general_overseer","pastor"].includes(data?.role);await loadGroups();await loadBranches();await loadMembers();await loadConversations();await loadNotifications();await loadAttendance();if(["admin","general_overseer","pastor"].includes(data?.role))await loadAdminDashboard();
+    fillProfile(root);$("#heirsCreateGroup",root).hidden=!["admin","general_overseer","pastor"].includes(data?.role);$("#heirsAdminTab",root).hidden=!["admin","general_overseer","pastor"].includes(data?.role);$("#heirsAttendanceCreate",root).hidden=!["admin","general_overseer","pastor"].includes(data?.role);await loadGroups();await loadBranches();await loadMembers();await loadConversations();await loadNotifications();await loadAttendance();if(["admin","general_overseer","pastor"].includes(data?.role))await loadAdminDashboard();subscribeToIncomingCalls();
     const globalChurch=groups.find(g=>g.slug==="global-online-church");const general=groups.find(g=>g.slug==="heirs-general-assembly");if(globalChurch)await openGroup(globalChurch);else if(general)await openGroup(general);
   }
-  function leave(){if(dmChannel)window.db.removeChannel(dmChannel);if(channel)window.db.removeChannel(channel);currentUser=null;currentProfile=null;activeGroup=null;activeConversation=null;const root=document.getElementById("heirsOnlineChurch");if(!root)return;$("#heirsWorkspace",root).hidden=true;$("#heirsAuth",root).hidden=false;$("#heirsAccount",root).textContent="";}
+  function leave(){if(dmChannel)window.db.removeChannel(dmChannel);if(channel)window.db.removeChannel(channel);if(callChannel)window.db.removeChannel(callChannel);callChannel=null;document.getElementById("heirsIncomingCall")?.remove();incomingCallId=null;currentUser=null;currentProfile=null;activeGroup=null;activeConversation=null;const root=document.getElementById("heirsOnlineChurch");if(!root)return;$("#heirsWorkspace",root).hidden=true;$("#heirsAuth",root).hidden=false;$("#heirsAccount",root).textContent="";}
   function fillProfile(root){const f=$("#heirsProfileForm",root);if(!f||!currentProfile)return;for(const k of ["display_name","country","city","department","avatar_url"])f.elements[k].value=currentProfile[k]||"";$("#heirsMembershipNo",root).textContent=currentProfile.membership_number||"Membership number pending";$("#heirsMembershipRole",root).textContent=(currentProfile.role||"member").replaceAll("_"," ");renderProfileAvatar(root,currentProfile.avatar_url);}
   async function resolveAvatar(path){if(!path)return "";if(/^https?:\/\//i.test(path))return path;const {data,error}=await window.db.storage.from("heirs-media").createSignedUrl(path,3600);return error?"":data?.signedUrl||"";}
   async function renderGlobalChurchLeader(root){const photo=$("#heirsGlobalLeaderPhoto",root),name=$("#heirsGlobalLeaderName",root);if(name)name.textContent=currentProfile?.display_name||"Apostle Professor Judah One";if(!photo)return;const url=await resolveAvatar(currentProfile?.avatar_url);photo.innerHTML=url?'<img src="'+esc(url)+'" alt="Apostle Judah One">':"✦";}
@@ -266,18 +266,57 @@
     if(!error){await window.db.from("heirs_group_members").insert({group_id:data.id,user_id:currentUser.id,member_role:"admin"});f.reset();await loadGroups();await openGroup(data);}
   }
 
+
+  function subscribeToIncomingCalls(){
+    if(!currentUser||callChannel)return;
+    callChannel=window.db.channel("heirs-incoming-calls-"+currentUser.id)
+      .on("postgres_changes",{event:"INSERT",schema:"public",table:"heirs_call_sessions"},payload=>showIncomingCall(payload.new))
+      .subscribe();
+    window.db.from("heirs_call_sessions").select("id,conversation_id,group_id,call_type,status,created_by,created_at")
+      .in("status",["ringing","active"]).neq("created_by",currentUser.id)
+      .order("created_at",{ascending:false}).limit(5)
+      .then(({data,error})=>{if(!error)(data||[]).forEach(showIncomingCall);});
+  }
+  async function showIncomingCall(call){
+    if(!currentUser||!call||call.created_by===currentUser.id||!["ringing","active"].includes(call.status)||incomingCallId)return;
+    if(!call.group_id&&!call.conversation_id)return;
+    incomingCallId=call.id;
+    const {data:caller}=await window.db.from("heirs_profiles").select("display_name").eq("user_id",call.created_by).maybeSingle();
+    if(!currentUser||incomingCallId!==call.id)return;
+    document.getElementById("heirsIncomingCall")?.remove();
+    const modal=document.createElement("div");modal.id="heirsIncomingCall";modal.className="heirs-call-modal";
+    const label=call.call_type==="video"?"video":"audio";
+    modal.innerHTML='<section role="dialog" aria-modal="true" aria-label="Incoming '+label+' call" style="height:auto;max-width:420px;margin:auto;padding:22px;gap:16px;justify-content:center"><div style="text-align:center"><div style="font-size:42px">☎</div><h2 style="margin:8px 0">Incoming '+label+' call</h2><p style="color:#dbe5f6">'+esc(caller?.display_name||"A Heirs member")+' is calling you.</p></div><div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button type="button" id="heirsAcceptCall" style="background:#1f9d61;color:#fff;border:0;border-radius:10px;padding:13px 22px;font-weight:800">Answer</button><button type="button" id="heirsDeclineCall" style="background:#a83232;color:#fff;border:0;border-radius:10px;padding:13px 22px;font-weight:800">Decline</button></div></section>';
+    document.body.appendChild(modal);
+    const finish=()=>{modal.remove();if(incomingCallId===call.id)incomingCallId=null;};
+    $("#heirsDeclineCall",modal).addEventListener("click",async()=>{
+      const stamp=new Date().toISOString();
+      await window.db.from("heirs_call_participants").upsert({call_id:call.id,user_id:currentUser.id,participant_status:"declined",left_at:stamp});
+      if(call.conversation_id)await window.db.from("heirs_call_sessions").update({status:"declined",ended_at:stamp}).eq("id",call.id);
+      finish();
+    });
+    $("#heirsAcceptCall",modal).addEventListener("click",async()=>{
+      const button=$("#heirsAcceptCall",modal);button.disabled=true;button.textContent="Joining…";
+      const stamp=new Date().toISOString();
+      const {error}=await window.db.from("heirs_call_participants").upsert({call_id:call.id,user_id:currentUser.id,participant_status:"joined",joined_at:stamp});
+      if(error){button.disabled=false;button.textContent="Answer";const p=modal.querySelector("p");if(p)p.textContent="Could not join this call: "+error.message;return;}
+      finish();
+      const room="THOCI-Heirs-"+call.id.replaceAll("-","");
+      openCallModal("https://meet.jit.si/"+room,call.id,label==="video"?"video":"audio",room);
+    });
+  }
   async function startHeirsCall(kind,target){
     const root=document.getElementById("heirsOnlineChurch");
     const feedback=target==="group"?$("#heirsChatFeedback",root):$("#heirsDMFeedback",root);
     if(!currentUser){feedback.textContent="Please sign in before starting a call.";return;}
     if(target==="group"&&!activeGroup){feedback.textContent="Choose a group first.";return;}
     if(target==="direct"&&!activeConversation){feedback.textContent="Choose a private conversation first.";return;}
-    const room="THOCI-Heirs-"+(crypto.randomUUID?crypto.randomUUID().replaceAll("-","").slice(0,22):Date.now().toString(36)+Math.random().toString(36).slice(2,12));
-    const payload={call_type:kind==="video"?"video":"audio",created_by:currentUser.id,status:"active"};
+    const payload={call_type:kind==="video"?"video":"audio",created_by:currentUser.id,status:"ringing"};
     if(target==="group")payload.group_id=activeGroup.id;else payload.conversation_id=activeConversation;
     feedback.textContent="Opening call…";
     const {data,error}=await window.db.from("heirs_call_sessions").insert(payload).select("id").single();
     if(error){feedback.textContent="Call could not start: "+error.message;return;}
+    const room="THOCI-Heirs-"+data.id.replaceAll("-","");
     const url="https://meet.jit.si/"+room;
     openCallModal(url,data.id,kind,room);
     feedback.textContent="Call opened. Sharing the invitation…";
@@ -372,7 +411,7 @@
         meetingFrame.setAttribute("referrerpolicy","strict-origin-when-cross-origin");
       }
       const openRoomToEveryone=()=>{try{api.executeCommand("toggleLobby",false);}catch(_){}};
-      api.addEventListener("videoConferenceJoined",()=>{$("#heirsCallStatus",modal).textContent="Connected. Members can join directly—no host approval required.";openRoomToEveryone();});
+      api.addEventListener("videoConferenceJoined",()=>{$("#heirsCallStatus",modal).textContent="Connected. Members can join directly—no host approval required.";window.db.from("heirs_call_sessions").update({status:"active"}).eq("id",callId).then(()=>{});openRoomToEveryone();});
       api.addEventListener("participantRoleChanged",event=>{if(event?.role==="moderator")openRoomToEveryone();});
       api.addEventListener("videoConferenceLeft",()=>{close();});
       api.addEventListener("readyToClose",()=>{close();});
