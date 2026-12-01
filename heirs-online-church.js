@@ -155,13 +155,14 @@
     if(error){box.innerHTML='<div class="heirs-empty">'+esc(error.message)+'</div>';return;}
     const messages=data||[];const ids=messages.map(m=>m.id);let reactions=[];
     if(ids.length){const r=await window.db.from("heirs_message_reactions").select("message_id,user_id,emoji").in("message_id",ids);if(!r.error)reactions=r.data||[];}
+    const {data:readStates}=await window.db.from("heirs_group_read_states").select("user_id,last_read_at").eq("group_id",activeGroup.id);
     const emojis=["👍","❤️","🙏","🙌"];
     box.innerHTML=messages.map(m=>{
       const mine=reactions.filter(r=>r.message_id===m.id);
       const chips=emojis.map(e=>{const count=mine.filter(r=>r.emoji===e).length;const selected=mine.some(r=>r.emoji===e&&r.user_id===currentUser.id);return '<button class="heirs-reaction '+(selected?"selected":"")+'" data-react-msg="'+m.id+'" data-react-emoji="'+e+'" aria-label="React '+e+'">'+e+(count?" "+count:"")+'</button>';}).join("");
-      const owner=m.sender_id===currentUser.id;
+      const owner=m.sender_id===currentUser.id;const seenBy=(readStates||[]).filter(x=>x.user_id!==currentUser.id&&x.last_read_at&&new Date(x.last_read_at).getTime()>=new Date(m.created_at).getTime()).length;
       const actions='<div class="heirs-message-actions"><button type="button" data-reply-group="'+m.id+'">Reply</button>'+(owner?'<button type="button" data-edit-group="'+m.id+'">Edit</button><button type="button" data-delete-group="'+m.id+'">Delete</button>':'')+'</div>';
-      return '<article class="heirs-message '+(owner?'mine':'')+'"><b>'+esc(m.heirs_profiles?.display_name||"Heirs member")+'</b>'+(m.reply_to?'<small class="heirs-reply-label">↪ Reply to an earlier message</small>':'')+'<p>'+esc(m.body||"")+'</p>'+(m.attachment_url?'<div class="heirs-media-attachment" data-group-media="'+esc(m.attachment_url)+'" data-media-type="'+esc(m.message_type)+'" data-media-name="'+esc(m.attachment_name||"Attachment")+'">Loading attachment…</div>':'')+'<time>'+new Date(m.created_at).toLocaleString()+(m.edited_at?" · edited":"")+'</time><div class="heirs-reactions">'+chips+'</div>'+actions+'</article>';
+      return '<article class="heirs-message '+(owner?'mine':'')+'"><b>'+esc(m.heirs_profiles?.display_name||"Heirs member")+'</b>'+(m.reply_to?'<small class="heirs-reply-label">↪ Reply to an earlier message</small>':'')+'<p>'+esc(m.body||"")+'</p>'+(m.attachment_url?'<div class="heirs-media-attachment" data-group-media="'+esc(m.attachment_url)+'" data-media-type="'+esc(m.message_type)+'" data-media-name="'+esc(m.attachment_name||"Attachment")+'">Loading attachment…</div>':'')+'<time>'+new Date(m.created_at).toLocaleString()+(m.edited_at?" · edited":"")+'</time><div class="heirs-reactions">'+chips+'</div>'+(owner&&seenBy?'<small class="heirs-read-receipt">Seen by '+seenBy+'</small>':'')+actions+'</article>';
     }).join("")||'<div class="heirs-empty">No messages yet. Start a kind and encouraging conversation.</div>';
     box.querySelectorAll("[data-react-msg]").forEach(btn=>btn.addEventListener("click",()=>toggleReaction(btn.dataset.reactMsg,btn.dataset.reactEmoji)));
     box.querySelectorAll("[data-reply-group]").forEach(btn=>btn.addEventListener("click",()=>{replyToMessageId=btn.dataset.replyGroup;const input=$("#heirsMessageInput",root);input.placeholder="Replying to a message…";input.focus();$("#heirsChatFeedback",root).textContent="Reply selected. Send your response."; }));
@@ -169,6 +170,7 @@
     box.querySelectorAll("[data-delete-group]").forEach(btn=>btn.addEventListener("click",()=>deleteGroupMessage(btn.dataset.deleteGroup)));
     box.querySelectorAll("[data-group-media]").forEach(async el=>{const {data,error}=await window.db.storage.from("heirs-media").createSignedUrl(el.dataset.groupMedia,300);if(error){el.textContent="Attachment unavailable";return;}const url=esc(data.signedUrl),type=el.dataset.mediaType;if(type==="image")el.innerHTML='<a href="'+url+'" target="_blank" rel="noopener"><img class="heirs-chat-image" src="'+url+'" alt="'+esc(el.dataset.mediaName)+'"></a>';else if(type==="audio")el.innerHTML='<audio controls preload="none" src="'+url+'"></audio>';else if(type==="video")el.innerHTML='<video controls playsinline preload="metadata" src="'+url+'"></video>';else el.innerHTML='<a class="heirs-attachment" href="'+url+'" target="_blank" rel="noopener">📎 '+esc(el.dataset.mediaName)+'</a>';});
     box.querySelectorAll("[data-storage-path]").forEach(a=>a.addEventListener("click",async e=>{e.preventDefault();const {data,error}=await window.db.storage.from("heirs-media").createSignedUrl(a.dataset.storagePath,300);if(error)$("#heirsChatFeedback",root).textContent=error.message;else window.open(data.signedUrl,"_blank","noopener");}));
+    await window.db.from("heirs_group_read_states").upsert({group_id:activeGroup.id,user_id:currentUser.id,last_read_at:new Date().toISOString()});
     box.scrollTop=box.scrollHeight;
   }
   async function toggleReaction(messageId,emoji){
