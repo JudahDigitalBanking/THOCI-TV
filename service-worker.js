@@ -1,5 +1,5 @@
-const CACHE_NAME = "thoci-tv-shell-v32";
-const APP_SHELL = ["./", "./index.html", "./manifest.webmanifest", "./international-platform.js", "./media-library.js", "./newsletter-slides.js"];
+const CACHE_NAME = "thoci-tv-shell-v33";
+const APP_SHELL = ["./", "./index.html", "./manifest.webmanifest", "./international-platform.js", "./media-library.js", "./newsletter-slides.js", "./heirs-online-church.js", "./heirs-online-church.css"];
 self.addEventListener("install", event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
@@ -14,6 +14,20 @@ self.addEventListener("activate", event => {
     await self.clients.claim();
   })());
 });
+async function addChurchAssets(response) {
+  if (!response || !response.ok) return response;
+  const type = response.headers.get("content-type") || "";
+  if (!type.includes("text/html")) return response;
+  const html = await response.text();
+  if (html.includes("heirs-online-church.js")) return new Response(html, {status:response.status,statusText:response.statusText,headers:response.headers});
+  const enhanced = html
+    .replace("</head>", '<link rel="stylesheet" href="./heirs-online-church.css?v=1"></head>')
+    .replace("</body>", '<script defer src="./heirs-online-church.js?v=1"></script></body>');
+  const headers = new Headers(response.headers);
+  headers.delete("content-length");
+  headers.delete("content-encoding");
+  return new Response(enhanced, {status:response.status,statusText:response.statusText,headers});
+}
 self.addEventListener("fetch", event => {
   const request = event.request;
   if (request.method !== "GET") return;
@@ -28,9 +42,10 @@ self.addEventListener("fetch", event => {
           const cache = await caches.open(CACHE_NAME);
           cache.put("./index.html", fresh.clone());
         }
-        return fresh;
+        return await addChurchAssets(fresh);
       } catch (_) {
-        return (await caches.match("./index.html")) || (await caches.match("./"));
+        const cached=(await caches.match("./index.html")) || (await caches.match("./"));
+        return await addChurchAssets(cached);
       }
     })());
     return;
