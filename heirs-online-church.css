@@ -51,3 +51,12 @@
 .heirs-profile-form .heirs-feedback{grid-column:1/-1}
 .heirs-avatar img{width:100%;height:100%;object-fit:cover}
 @media(max-width:760px){.heirs-fellowship.group-open{grid-template-columns:minmax(0,1fr)}.heirs-fellowship.group-open .heirs-messages{height:58vh;min-height:300px}.heirs-profile-photo{align-items:flex-start}}
+
+
+/* Dedicated worldwide congregation card, separate from branch listings. */
+.heirs-global-church-card{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:22px;margin:16px 0 20px;border:1px solid rgba(202,164,76,.48);border-radius:18px;background:linear-gradient(135deg,rgba(202,164,76,.13),rgba(29,49,76,.08));}
+.heirs-global-church-card h3{margin:5px 0 8px;font-size:1.2rem;letter-spacing:.04em}
+.heirs-global-church-card p{margin:0;max-width:650px;line-height:1.55}
+.heirs-global-kicker{font-size:.72rem;font-weight:800;letter-spacing:.13em;opacity:.75}
+.heirs-groups-subtitle{margin:18px 0 10px;font-size:1rem}
+@media(max-width:650px){.heirs-global-church-card{align-items:stretch;flex-direction:column}.heirs-global-church-card .heirs-primary{width:100%}}
