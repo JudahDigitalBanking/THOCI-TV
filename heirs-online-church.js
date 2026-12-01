@@ -29,8 +29,8 @@
           <div id="heirsWorkspace" hidden>
             <div class="heirs-tabs"><button class="active" data-heirs-tab="fellowship">Fellowship</button><button data-heirs-tab="messages">Private messages</button><button data-heirs-tab="members">Member directory</button><button data-heirs-tab="services">Church life</button><button data-heirs-tab="attendance">Attendance</button><button data-heirs-tab="admin" id="heirsAdminTab" hidden>Leadership</button><button data-heirs-tab="profile">My membership</button></div>
             <div id="heirsFellowship" class="heirs-fellowship">
-              <aside class="heirs-groups"><div class="heirs-group-heading"><div><b>My fellowship</b><small>Church groups</small></div><button id="heirsRefreshGroups" title="Refresh groups">↻</button></div><div id="heirsGroupList"></div><p class="heirs-small">Join a public group to participate. Private ministry groups are managed by church leaders.</p></aside>
-              <section class="heirs-chat"><div class="heirs-chat-head"><div><b id="heirsChatTitle">Choose a group</b><small id="heirsChatMeta">Your global church community</small></div><span class="heirs-secure">● MEMBER SPACE</span></div><div id="heirsMessages" class="heirs-messages"><div class="heirs-empty">Select a fellowship group to view its conversation.</div></div><form id="heirsMessageForm" class="heirs-compose"><input name="message" id="heirsMessageInput" placeholder="Write a message to your fellowship…" maxlength="4000" autocomplete="off"><label class="heirs-file-label" title="Attach image, audio or document">＋<input id="heirsGroupFile" type="file" accept="image/jpeg,image/png,image/webp,audio/webm,audio/ogg,audio/mpeg,video/mp4,application/pdf" hidden></label><button class="heirs-primary" type="submit">Send</button></form><div class="heirs-tools"><button type="button" id="heirsRecordVoice">🎙 Record voice note</button><span id="heirsVoiceStatus" aria-live="polite"></span></div><p class="heirs-small" id="heirsChatFeedback" aria-live="polite">Please communicate with kindness and respect.</p></section>
+              <aside class="heirs-groups"><div class="heirs-group-heading"><div><b>My fellowship</b><small>Church groups</small></div><button id="heirsRefreshGroups" title="Refresh groups">↻</button></div><form id="heirsCreateGroup" class="heirs-create-group" hidden><input name="name" placeholder="New group name" required maxlength="80"><input name="description" placeholder="Group purpose" maxlength="180"><select name="group_type"><option value="department">Department</option><option value="prayer">Prayer</option><option value="ministry">Ministry</option><option value="branch">Branch</option><option value="general">General</option></select><select name="visibility"><option value="public">Public</option><option value="private">Private</option><option value="invite_only">Invite only</option></select><button class="heirs-primary">Create group</button><small id="heirsCreateGroupFeedback"></small></form><div id="heirsGroupList"></div><p class="heirs-small">Join a public group to participate. Private ministry groups are managed by church leaders.</p></aside>
+              <section class="heirs-chat"><div class="heirs-chat-head"><div><b id="heirsChatTitle">Choose a group</b><small id="heirsChatMeta">Your global church community</small></div><span class="heirs-secure">● MEMBER SPACE</span><div class="heirs-call-actions"><button type="button" id="heirsGroupAudioCall">☎ Audio</button><button type="button" id="heirsGroupVideoCall">▣ Video</button></div></div><div id="heirsMessages" class="heirs-messages"><div class="heirs-empty">Select a fellowship group to view its conversation.</div></div><form id="heirsMessageForm" class="heirs-compose"><input name="message" id="heirsMessageInput" placeholder="Write a message to your fellowship…" maxlength="4000" autocomplete="off"><label class="heirs-file-label" title="Attach image, audio or document">＋<input id="heirsGroupFile" type="file" accept="image/jpeg,image/png,image/webp,audio/webm,audio/ogg,audio/mpeg,video/mp4,application/pdf" hidden></label><button class="heirs-primary" type="submit">Send</button></form><div class="heirs-tools"><button type="button" id="heirsRecordVoice">🎙 Record voice note</button><span id="heirsVoiceStatus" aria-live="polite"></span></div><p class="heirs-small" id="heirsChatFeedback" aria-live="polite">Please communicate with kindness and respect.</p></section>
             </div>
             <div id="heirsServices" class="heirs-info-grid" hidden>
               <article><span>📺</span><h3>Worship together</h3><p>Watch THOCI TV broadcasts and join scheduled online services.</p><a href="#live">Open THOCI Live →</a></article>
@@ -42,7 +42,7 @@
             </div>
             
             <div id="heirsMembers" class="heirs-panel" hidden><div class="heirs-panel-head"><div><h3>Heirs member directory</h3><p>Find members and start a private conversation.</p></div><input id="heirsMemberSearch" type="search" placeholder="Search name, city, country or department"></div><div id="heirsMemberList" class="heirs-member-grid"></div></div>
-            <div id="heirsPrivateMessages" class="heirs-panel" hidden><div class="heirs-panel-head"><div><h3>Private messages</h3><p>One-to-one member conversations.</p></div><button id="heirsRefreshDM" type="button">Refresh</button></div><div class="heirs-dm-layout"><aside id="heirsConversationList" class="heirs-conversation-list">Select a member from the directory to start a conversation.</aside><section class="heirs-dm-chat"><div id="heirsDMTitle" class="heirs-chat-head">Choose a conversation</div><div id="heirsDMMessages" class="heirs-messages"></div><form id="heirsDMForm" class="heirs-compose"><input id="heirsDMInput" name="message" placeholder="Write a private message…" maxlength="4000" autocomplete="off"><label class="heirs-file-label" title="Attach a file">＋<input id="heirsDMFile" type="file" accept="image/jpeg,image/png,image/webp,audio/webm,audio/ogg,audio/mpeg,video/mp4,application/pdf" hidden></label><button class="heirs-primary" type="submit">Send</button></form><p id="heirsDMFeedback" class="heirs-small" aria-live="polite"></p></section></div></div>
+            <div id="heirsPrivateMessages" class="heirs-panel" hidden><div class="heirs-panel-head"><div><h3>Private messages</h3><p>One-to-one member conversations.</p></div><button id="heirsRefreshDM" type="button">Refresh</button></div><div class="heirs-dm-layout"><aside id="heirsConversationList" class="heirs-conversation-list">Select a member from the directory to start a conversation.</aside><section class="heirs-dm-chat"><div class="heirs-dm-top"><div id="heirsDMTitle" class="heirs-chat-head">Choose a conversation</div><div class="heirs-call-actions"><button type="button" id="heirsDMAudioCall">☎ Audio</button><button type="button" id="heirsDMVideoCall">▣ Video</button></div></div><div id="heirsDMMessages" class="heirs-messages"></div><form id="heirsDMForm" class="heirs-compose"><input id="heirsDMInput" name="message" placeholder="Write a private message…" maxlength="4000" autocomplete="off"><label class="heirs-file-label" title="Attach a file">＋<input id="heirsDMFile" type="file" accept="image/jpeg,image/png,image/webp,audio/webm,audio/ogg,audio/mpeg,video/mp4,application/pdf" hidden></label><button class="heirs-primary" type="submit">Send</button></form><p id="heirsDMFeedback" class="heirs-small" aria-live="polite"></p></section></div></div>
             <div id="heirsAttendance" class="heirs-panel" hidden><div class="heirs-panel-head"><div><h3>Church attendance</h3><p>Check in to online services and fellowship events.</p></div></div><div id="heirsAttendanceList"></div><form id="heirsAttendanceCreate" class="heirs-inline-form" hidden><input name="title" placeholder="Service or event title" required><select name="event_type"><option value="service">Service</option><option value="prayer">Prayer meeting</option><option value="conference">Conference</option><option value="bible_study">Bible study</option></select><input name="starts_at" type="datetime-local" required><input name="location" placeholder="Location or Online"><input name="meeting_url" type="url" placeholder="Meeting link (optional)"><button class="heirs-primary">Create attendance event</button></form><p id="heirsAttendanceFeedback" class="heirs-small"></p></div>
             <div id="heirsAdmin" class="heirs-panel" hidden><div class="heirs-panel-head"><div><h3>Church leadership dashboard</h3><p>Manage member roles and fellowship group access.</p></div><button id="heirsAdminRefresh" type="button">Refresh</button></div><div id="heirsAdminStats" class="heirs-stats"></div><div id="heirsAdminMembers"></div></div>
 <div id="heirsProfile" class="heirs-profile" hidden><h3>My membership profile</h3><form id="heirsProfileForm" class="heirs-profile-form"><label>Full name<input name="display_name" required maxlength="100"></label><label>Country<input name="country" maxlength="80"></label><label>City<input name="city" maxlength="80"></label><label>Department<input name="department" maxlength="100" placeholder="e.g. Youth, Choir, Prayer"></label><label>Profile photo URL<input name="avatar_url" type="url" placeholder="https://…"></label><button class="heirs-primary">Save profile</button></form><div class="heirs-member-card"><small>HEIRS ONLINE CHURCH</small><b id="heirsMembershipNo">Membership number pending</b><span id="heirsMembershipRole">Member</span></div></div>
@@ -86,6 +86,11 @@
     $("#heirsAttendanceCreate",root).addEventListener("submit",createAttendanceEvent);
     $("#heirsAdminRefresh",root).addEventListener("click",loadAdminDashboard);
     $("#heirsRefreshGroups",root).addEventListener("click",loadGroups);
+    $("#heirsCreateGroup",root).addEventListener("submit",createGroup);
+    $("#heirsGroupAudioCall",root).addEventListener("click",()=>startHeirsCall("audio","group"));
+    $("#heirsGroupVideoCall",root).addEventListener("click",()=>startHeirsCall("video","group"));
+    $("#heirsDMAudioCall",root).addEventListener("click",()=>startHeirsCall("audio","direct"));
+    $("#heirsDMVideoCall",root).addEventListener("click",()=>startHeirsCall("video","direct"));
     $("#heirsProfileForm",root).addEventListener("submit",saveProfile);
     root.querySelectorAll("[data-heirs-tab]").forEach(b=>b.addEventListener("click",()=>switchTab(b.dataset.heirsTab,root)));
     root.querySelectorAll("[data-open-group]").forEach(b=>b.addEventListener("click",async()=>{switchTab("fellowship",root);await openGroupBySlug(b.dataset.openGroup);}));
@@ -112,7 +117,7 @@
     currentProfile=data;
     $("#heirsAccount",root).innerHTML='<span>Signed in as <b>'+esc(data?.display_name||user.email)+'</b></span><button id="heirsSignOut" class="heirs-link">Sign out</button>';
     $("#heirsSignOut",root).addEventListener("click",()=>window.db.auth.signOut());
-    fillProfile(root);$("#heirsAdminTab",root).hidden=!["admin","general_overseer","pastor"].includes(data?.role);$("#heirsAttendanceCreate",root).hidden=!["admin","general_overseer","pastor"].includes(data?.role);await loadGroups();await loadBranches();await loadMembers();await loadConversations();await loadNotifications();await loadAttendance();if(["admin","general_overseer","pastor"].includes(data?.role))await loadAdminDashboard();
+    fillProfile(root);$("#heirsCreateGroup",root).hidden=!["admin","general_overseer","pastor"].includes(data?.role);$("#heirsAdminTab",root).hidden=!["admin","general_overseer","pastor"].includes(data?.role);$("#heirsAttendanceCreate",root).hidden=!["admin","general_overseer","pastor"].includes(data?.role);await loadGroups();await loadBranches();await loadMembers();await loadConversations();await loadNotifications();await loadAttendance();if(["admin","general_overseer","pastor"].includes(data?.role))await loadAdminDashboard();
     const general=groups.find(g=>g.slug==="heirs-general-assembly");if(general)await openGroup(general);
   }
   function leave(){if(dmChannel)window.db.removeChannel(dmChannel);if(channel)window.db.removeChannel(channel);currentUser=null;currentProfile=null;activeGroup=null;activeConversation=null;const root=document.getElementById("heirsOnlineChurch");if(!root)return;$("#heirsWorkspace",root).hidden=true;$("#heirsAuth",root).hidden=false;$("#heirsAccount",root).textContent="";}
@@ -167,6 +172,38 @@
     if(error){$("#heirsChatFeedback",root).textContent=error.message;return;}input.value="";await loadMessages();
   }
 
+
+  async function createGroup(e){
+    e.preventDefault();
+    const root=document.getElementById("heirsOnlineChurch"),f=e.currentTarget,v=Object.fromEntries(new FormData(f).entries());
+    const slug=v.name.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")+"-"+Math.random().toString(36).slice(2,6);
+    const {data,error}=await window.db.from("heirs_groups").insert({name:v.name.trim(),slug,description:v.description.trim(),group_type:v.group_type,visibility:v.visibility,created_by:currentUser.id}).select("*").single();
+    $("#heirsCreateGroupFeedback",root).textContent=error?error.message:"Group created.";
+    if(!error){await window.db.from("heirs_group_members").insert({group_id:data.id,user_id:currentUser.id,member_role:"admin"});f.reset();await loadGroups();await openGroup(data);}
+  }
+  async function startHeirsCall(kind,target){
+    const root=document.getElementById("heirsOnlineChurch");
+    if(target==="group"&&!activeGroup){$("#heirsChatFeedback",root).textContent="Choose a group first.";return;}
+    if(target==="direct"&&!activeConversation){$("#heirsDMFeedback",root).textContent="Choose a private conversation first.";return;}
+    const room="THOCI-Heirs-"+crypto.randomUUID().replaceAll("-","").slice(0,22);
+    const payload={call_type:kind==="video"?"video":"audio",created_by:currentUser.id,status:"active"};
+    if(target==="group")payload.group_id=activeGroup.id;else payload.conversation_id=activeConversation;
+    const {data,error}=await window.db.from("heirs_call_sessions").insert(payload).select("id").single();
+    if(error){(target==="group"?$("#heirsChatFeedback",root):$("#heirsDMFeedback",root)).textContent="Call could not start: "+error.message;return;}
+    await window.db.from("heirs_call_participants").upsert({call_id:data.id,user_id:currentUser.id,participant_status:"joined",joined_at:new Date().toISOString()});
+    const url="https://meet.jit.si/"+room;
+    const body=(kind==="video"?"Video":"Audio")+" call started by "+(currentProfile?.display_name||"a Heirs member")+". Join the meeting: "+url;
+    if(target==="group"){
+      const r=await window.db.from("heirs_messages").insert({group_id:activeGroup.id,sender_id:currentUser.id,message_type:"text",body});
+      if(r.error){$("#heirsChatFeedback",root).textContent="Meeting created; sharing failed: "+r.error.message;return;}
+      await loadMessages();
+    }else{
+      const r=await window.db.from("heirs_direct_messages").insert({conversation_id:activeConversation,sender_id:currentUser.id,body});
+      if(r.error){$("#heirsDMFeedback",root).textContent="Meeting created; sharing failed: "+r.error.message;return;}
+      await loadDirectMessages();
+    }
+    window.open(url,"_blank","noopener");
+  }
   async function loadMembers(){
     if(!currentUser)return;const root=document.getElementById("heirsOnlineChurch"),box=$("#heirsMemberList",root),q=$("#heirsMemberSearch",root).value.trim();
     let req=window.db.from("heirs_profiles").select("user_id,display_name,avatar_url,country,city,department,role").neq("user_id",currentUser.id).order("display_name").limit(100);
