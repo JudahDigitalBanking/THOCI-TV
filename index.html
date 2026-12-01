@@ -389,7 +389,7 @@ async function loadPublic(){
  window.dispatchEvent(new Event("thoci:media-loaded"));
  const failed=(r,label)=>r.error?'<p class="empty">'+label+' could not load right now. Please refresh or try again shortly.</p>':'';
  $("#eventGrid").innerHTML=e.error?failed(e,"Events"):events.length?events.map(x=>{const d=x.event_date?new Date(x.event_date):null;const label=d&&!Number.isNaN(d.getTime())?d.toLocaleString("en-NG",{dateStyle:"medium",timeStyle:"short",timeZone:"Africa/Lagos"})+" WAT":"THOCI programme";return `<article class="card"><div class="card-body"><small>${esc(label)}</small><h3>${esc(x.title)}</h3><p>${esc(x.description)}</p></div></article>`}).join(""):'<p class="empty">New programmes and events will be announced here.</p>';
- if(!s.error&&s.data?.value){applyStream(s.data.value);const sf=$("#streamForm");if(sf){sf.elements.kind.value=s.data.value.kind||"embed";sf.elements.url.value=s.data.value.url||""}}
+ if(!s.error&&s.data?.value){window.thociLiveStream=s.data.value;applyStream(s.data.value);const sf=$("#streamForm");if(sf){sf.elements.kind.value=s.data.value.kind||"embed";sf.elements.url.value=s.data.value.url||""}}
  await loadBroadcastGuide();
 }
 let activeHls=null;
@@ -534,7 +534,7 @@ function showShareNotice(message){
 go();
 </script>
 <script src="./international-platform.js"></script>
-<script src="./media-library.js?v=6"></script><script src="./tv-scheduler.js?v=1"></script><script src="./newsletter-slides.js"></script>
+<script src="./media-library.js?v=7"></script><script src="./tv-scheduler.js?v=1"></script><script src="./newsletter-slides.js"></script>
 <script>
 document.addEventListener('DOMContentLoaded',()=>{
  const api='https://thoci-office-api.onrender.com/api/international-visitors';
