@@ -31,3 +31,23 @@
 .heirs-call-modal iframe{border:0;width:100%;flex:1;min-height:0;background:#101827}
 .heirs-call-modal p{font-size:11px;color:#dbe5f6;padding:6px 14px;margin:0}
 @media(max-width:600px){.heirs-call-modal{padding:0}.heirs-call-modal section{height:100dvh;border-radius:0}.heirs-call-modal header b{font-size:10px}}
+
+/* Dedicated fellowship room pages and editable member profile photos */
+.heirs-fellowship.group-list-only{display:block;min-height:0}
+.heirs-fellowship.group-list-only .heirs-groups{max-height:none;overflow:visible}
+.heirs-fellowship.group-open{display:grid;grid-template-columns:minmax(0,1fr);min-height:68vh}
+.heirs-fellowship.group-open .heirs-chat{min-height:68vh;width:100%}
+.heirs-fellowship.group-open .heirs-messages{height:min(62vh,680px);min-height:340px}
+.heirs-room-title{display:grid;gap:6px;min-width:0}
+.heirs-room-title>b{font-size:17px}
+.heirs-back-groups{justify-self:start;border:1px solid #dce3ef!important;background:#f7f9fc!important;color:#17335f!important;border-radius:8px;padding:7px 10px;font-weight:800;cursor:pointer}
+.heirs-back-groups:hover{background:#eaf0fb!important}
+.heirs-profile-photo{grid-column:1/-1;display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:14px;background:#f7f9fc;border:1px solid #e3e9f2;border-radius:12px}
+.heirs-profile-photo label{min-width:190px}
+.heirs-profile-photo input[type=file]{font-size:12px;padding:8px;background:white}
+.heirs-profile-photo small{width:100%;color:#758198;font-size:11px}
+.heirs-profile-avatar{width:88px;height:88px;flex:0 0 88px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:#e7edf7;border:3px solid #d8ad4b;color:#12386e;font-size:30px}
+.heirs-profile-avatar img{width:100%;height:100%;object-fit:cover}
+.heirs-profile-form .heirs-feedback{grid-column:1/-1}
+.heirs-avatar img{width:100%;height:100%;object-fit:cover}
+@media(max-width:760px){.heirs-fellowship.group-open{grid-template-columns:minmax(0,1fr)}.heirs-fellowship.group-open .heirs-messages{height:58vh;min-height:300px}.heirs-profile-photo{align-items:flex-start}}
