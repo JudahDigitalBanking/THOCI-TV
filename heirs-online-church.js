@@ -333,9 +333,13 @@
         userInfo:{displayName:currentProfile?.display_name||"Heirs member",email:currentUser?.email||""},
         configOverwrite:{
           prejoinPageEnabled:false,
+          prejoinConfig:{enabled:false},
           startWithAudioMuted:false,
           startWithVideoMuted:kind!=="video",
           enableWelcomePage:false,
+          welcomePage:{disabled:true},
+          lobby:{autoKnock:false},
+          securityUi:{hideLobbyButton:true,disableLobbyPassword:true},
           disableDeepLinking:true,
           disableThirdPartyRequests:false,
           toolbarButtons:["microphone","camera","hangup","chat","tileview","participants-pane","raisehand","settings","fullscreen"]
@@ -348,7 +352,9 @@
           TOOLBAR_ALWAYS_VISIBLE:true
         }
       });
-      api.addEventListener("videoConferenceJoined",()=>{$("#heirsCallStatus",modal).textContent="Connected. Invite others using the call link shared in the chat.";});
+      const openRoomToEveryone=()=>{try{api.executeCommand("toggleLobby",false);}catch(_){}};
+      api.addEventListener("videoConferenceJoined",()=>{$("#heirsCallStatus",modal).textContent="Connected. Members can join directly—no host approval required.";openRoomToEveryone();});
+      api.addEventListener("participantRoleChanged",event=>{if(event?.role==="moderator")openRoomToEveryone();});
       api.addEventListener("videoConferenceLeft",()=>{close();});
       api.addEventListener("readyToClose",()=>{close();});
       api.addEventListener("errorOccurred",event=>{$("#heirsCallStatus",modal).textContent="Meeting issue: "+(event?.error?.message||"Use Open meeting in browser.");});
