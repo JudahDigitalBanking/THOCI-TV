@@ -65,16 +65,6 @@
       if(location.hash!=="#heirs-online-church")history.replaceState(null,"",location.pathname+location.search+"#heirs-online-church");
       window.scrollTo(0,0);
     }
-    document.addEventListener("click",e=>{
-      const a=e.target.closest('a[href="#heirs-online-church"]');
-      if(a){
-        e.preventDefault();
-        showChurchPage();
-        // The public JOIN button should take visitors straight to registration.
-        setTimeout(()=>{if(authForm.dataset.mode!=="signup")toggleSignup(true);},0);
-      }
-    });
-    if(location.hash==="#heirs-online-church")showChurchPage();
     const authForm=$("#heirsAuthForm",root), authToggle=$("#heirsAuthToggle",root), nameWrap=$("#heirsNameWrap",root);
     authForm.dataset.mode="login";
     nameWrap.hidden=true; nameWrap.style.removeProperty("display");
@@ -91,6 +81,27 @@
       feedbackClear();
     };
     const feedbackClear=()=>{const m=$("#heirsAuthFeedback",root);if(m)m.textContent="";};
+    // Register after the form controls exist. Capture clicks before the app's two
+    // legacy hash routers, then explicitly activate the dynamically mounted page.
+    document.addEventListener("click",e=>{
+      const a=e.target.closest && e.target.closest('a[href="#heirs-online-church"]');
+      if(!a)return;
+      e.preventDefault();
+      showChurchPage();
+      toggleSignup(true);
+      if(typeof window.thociNavigate==="function")window.thociNavigate();
+      showChurchPage();
+    },true);
+    window.addEventListener("hashchange",()=>{
+      if(location.hash==="#heirs-online-church"){
+        showChurchPage();
+        if(authForm.dataset.mode!=="signup")toggleSignup(true);
+      }
+    });
+    if(location.hash==="#heirs-online-church"){
+      showChurchPage();
+      toggleSignup(true);
+    }
     authToggle.type="button";
     authToggle.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();toggleSignup();});
     root.querySelectorAll("[data-heirs-signup]").forEach(b=>b.addEventListener("click",e=>{e.preventDefault();toggleSignup(true);showChurchPage();}));
