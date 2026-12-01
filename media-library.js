@@ -106,6 +106,7 @@
        <div style="display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;padding:14px 4px;color:white">
         <div><span class="pill"><span class="dot"></span> CONTINUOUS PLAY</span><div id="thociChannelNow" style="margin-top:9px;font-weight:800">Ready to start</div><small id="thociChannelStatus" style="color:#c8d4e8">Free • No subscription required</small></div>
         <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost" id="thociChannelPrev" type="button">Previous</button><button class="btn" id="thociChannelNext" type="button">Next programme</button></div></div></div>
+      <h3 style="font:27px Georgia;color:var(--navy);margin-top:28px">THOCI TV Programme Guide</h3><p class="muted">Upcoming broadcasts and scheduled programmes • Nigeria time (WAT)</p><div id="thociProgrammeGuide" class="grid"><p class="empty">Loading the programme guide…</p></div>
       <h3 style="font:27px Georgia;color:var(--navy);margin-top:28px">On the channel playlist</h3><div id="thociChannelQueue" class="grid"><p class="empty">Loading published programmes…</p></div>
       <p class="muted" style="margin-top:18px">Keep this page open with an internet connection. Some phones pause media when locked or backgrounded. This free playlist is not an always-on broadcast when nobody is watching.</p></div>`;
     pub.appendChild(section);
@@ -222,6 +223,14 @@
       }
       document.querySelectorAll("[data-channel-index]").forEach(el=>el.style.outline=Number(el.dataset.channelIndex)===index?"3px solid var(--gold)":"");
     }
+    function renderProgrammeGuide(){
+      const box=document.getElementById("thociProgrammeGuide");if(!box)return;
+      if(window.thociScheduleError){box.innerHTML='<p class="empty">Programme guide is temporarily unavailable.</p>';return;}
+      const items=window.thociSchedule||[],now=Date.now();
+      if(!items.length){box.innerHTML='<p class="empty">No upcoming broadcasts have been published yet. Please check again soon.</p>';return;}
+      box.innerHTML=items.map(x=>{const start=new Date(x.starts_at),end=new Date(x.ends_at),live=x.status==="live"||(start.getTime()<=now&&end.getTime()>now);const when=start.toLocaleString("en-NG",{weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit",timeZone:"Africa/Lagos"})+" WAT";return '<article class="card"><div class="card-body"><small>'+(live?'<span class="pill"><span class="dot"></span> ON AIR</span>':esc(when))+' • '+esc(x.category||"Programme")+'</small><h3>'+esc(x.title)+'</h3><p>'+esc(x.presenter||"THOCI TV")+'</p><p>'+esc(x.description||"")+'</p>'+(live?'<a class="btn" href="#live">Watch Live</a>':'<small>Duration: '+Math.max(1,Math.round((end-start)/60000))+' minutes</small>')+'</div></article>';}).join("");
+    }
+    window.addEventListener("thoci:schedule-loaded",renderProgrammeGuide);
     function renderQueue(){const visible=playlist.map((x,i)=>({x,i})).filter(({x})=>x._kind!=="promo");const html=visible.length?visible.map(({x,i})=>'<button type="button" class="card" data-channel-index="'+i+'" style="text-align:left;border:1px solid var(--line);padding:0;overflow:hidden;background:white"><div class="thumb">'+(i+1)+'</div><div class="card-body"><small>'+esc(x._kind==="audio"?"GOSPEL MUSIC / AUDIO":x._kind==="promo"?"THOCI MINISTRY ADVERT":"VIDEO PROGRAMME")+'</small><h3>'+esc(x.title||"THOCI TV programme")+'</h3><p>'+esc(x.speaker||"THOCI TV")+'</p><span class="text-btn">Play programme →</span></div></button>').join(""):'<p class="empty">No published programmes yet.</p>';["thociChannelQueue"].forEach(id=>{const q=document.getElementById(id);if(q)q.innerHTML=html;});}
     const curated=[
       {title:"Apostle Paul Owobamirin — The Four Seasons That You Must Not Joke With as a Leading Light",speaker:"Heir General • Apostle Paul Owobamirin",media_url:"https://www.youtube.com/watch?v=mK4IxfvbiIc",playlist_category:"Teachings",created_at:"2026-12-01T00:00:01Z",_kind:"video"},
@@ -254,7 +263,7 @@
     document.getElementById("thociHomePrev")?.addEventListener("click",()=>{if(playlist.length){index=(index-1+playlist.length)%playlist.length;show();}});
     document.getElementById("thociChannelPrev").addEventListener("click",()=>{if(playlist.length){index=(index-1+playlist.length)%playlist.length;show();}});
     ["thociChannelQueue"].forEach(id=>document.getElementById(id)?.addEventListener("click",e=>{const b=e.target.closest("[data-channel-index]");if(b){index=Number(b.dataset.channelIndex);started=true;show();}}));
-    window.addEventListener("thoci:media-loaded",refresh);refresh();
+    window.addEventListener("thoci:media-loaded",refresh);window.addEventListener("thoci:schedule-loaded",renderProgrammeGuide);renderProgrammeGuide();refresh();
   }
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",installContinuousChannel);else installContinuousChannel();
 
