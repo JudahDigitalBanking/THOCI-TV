@@ -18,7 +18,7 @@
     const native = kind === "video" && /\.(mp4|webm|mov)(?:$|[?#])/i.test(url);
     const yt = url.match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);
     const player = !url ? '<p class="muted">This media link is unavailable.</p>' : yt
-      ? '<div style="position:relative;width:100%;padding-top:56.25%;background:#071735;border-radius:10px;overflow:hidden"><iframe src="https://www.youtube-nocookie.com/embed/' + yt[1] + '" title="' + title + '" loading="lazy" style="position:absolute;inset:0;width:100%;height:100%;border:0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>'
+      ? '<div style="position:relative;width:100%;padding-top:56.25%;background:#071735;border-radius:10px;overflow:hidden"><iframe src="https://www.youtube.com/embed/' + yt[1] + '?rel=0&playsinline=1&origin=' + encodeURIComponent(location.origin) + '" title="' + title + '" loading="lazy" style="position:absolute;inset:0;width:100%;height:100%;border:0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="origin" allowfullscreen></iframe></div>'
       : kind === "video"
         ? (native ? '<video controls preload="metadata" playsinline src="' + safe + '" style="width:100%;max-height:240px;background:#071735"></video>' : '<a href="' + safe + '" target="_blank" rel="noopener noreferrer">Open video →</a>')
         : '<audio controls preload="none" src="' + safe + '" style="width:100%"></audio>';
