@@ -79,11 +79,12 @@
       <p class="muted" style="margin-top:18px">Keep this page open with an internet connection. Some phones pause media when locked or backgrounded. This free playlist is not an always-on broadcast when nobody is watching.</p></div>`;
     pub.appendChild(section);
     if (location.hash === "#channel") section.classList.add("active");
+    if (typeof go === "function") go();
     let playlist=[],index=0,started=false,ytPlayer=null;
     const player=()=>document.getElementById("thociChannelPlayer");
     const status=m=>{const el=document.getElementById("thociChannelStatus");if(el)el.textContent=m;};
     const urlOf=x=>safeUrl(x?.media_url);
-    const kindOf=(url,item)=>{const y=url.match(/(?:youtube\\.com\\/(?:watch\\?(?:.*&)?v=|embed\\/)|youtu\\.be\\/)([A-Za-z0-9_-]{11})/);if(y)return{type:"youtube",id:y[1],list:new URL(url).searchParams.get("list")};if(/audiomack\\.com/i.test(url))return{type:"audiomack"};if(/\\.(mp3|m4a|aac|ogg|wav)(?:$|[?#])/i.test(url))return{type:"audio"};if(/\\.(mp4|webm|mov)(?:$|[?#])/i.test(url))return{type:"file"};return{type:"external"};};
+    const kindOf=(url,item)=>{const y=url.match(/(?:youtube\.com\\/(?:watch\\?(?:.*&)?v=|embed\\/)|youtu\.be\\/)([A-Za-z0-9_-]{11})/);if(y)return{type:"youtube",id:y[1],list:new URL(url).searchParams.get("list")};if(/audiomack\.com/i.test(url))return{type:"audiomack"};if(/\.(mp3|m4a|aac|ogg|wav)(?:$|[?#])/i.test(url))return{type:"audio"};if(/\.(mp4|webm|mov)(?:$|[?#])/i.test(url))return{type:"file"};return{type:"external"};};
     function loadYT(cb){if(window.YT?.Player){cb();return;}window.thociYTCallbacks=window.thociYTCallbacks||[];window.thociYTCallbacks.push(cb);if(!document.getElementById("thoci-youtube-api")){const s=document.createElement("script");s.id="thoci-youtube-api";s.src="https://www.youtube.com/iframe_api";document.head.appendChild(s);const old=window.onYouTubeIframeAPIReady;window.onYouTubeIframeAPIReady=()=>{if(old)old();(window.thociYTCallbacks||[]).splice(0).forEach(fn=>fn());};}}
     function next(){if(!playlist.length)return;index=(index+1)%playlist.length;show();}
     function show(){
