@@ -641,18 +641,48 @@ document.addEventListener('DOMContentLoaded',()=>{
  }
  async function switchCamera(){
    if(!studioRoom||!videoTrack)return;
+   const previousTrack=videoTrack;
+   const previousSettings=previousTrack.mediaStreamTrack.getSettings();
+   const previousDeviceId=previousSettings.deviceId;
    try{
-     const devices=await navigator.mediaDevices.enumerateDevices();const cameras=devices.filter(d=>d.kind==="videoinput");
-     if(cameras.length<2){cameraFacing=cameraFacing==="environment"?"user":"environment";studioStatus("Only one camera is available on this device.");return}
-     const current=videoTrack.mediaStreamTrack.getSettings().deviceId;
-     const next=cameras.find(d=>d.deviceId!==current)||cameras[0];
      const {createLocalVideoTrack}=await loadSDK();
-     const replacement=await createLocalVideoTrack({deviceId:{exact:next.deviceId},resolution:{width:1280,height:720},frameRate:24});
-     await studioRoom.localParticipant.publishTrack(replacement);
-     await studioRoom.localParticipant.unpublishTrack(videoTrack,true);
-     videoTrack=replacement;const preview=$("thociLivePreview");if(preview){replacement.attach(preview);await preview.play().catch(()=>{})}
-     studioStatus("Camera switched. You remain LIVE.");
-   }catch(err){studioStatus("Could not switch camera: "+err.message,true)}
+     const devices=await navigator.mediaDevices.enumerateDevices();
+     const cameras=devices.filter(d=>d.kind==="videoinput");
+     if(cameras.length<2){studioStatus("This phone reports only one available camera.");return}
+     const next=cameras.find(d=>d.deviceId!==previousDeviceId)||cameras[0];
+     studioStatus("Switching camera…");
+     // Android often refuses a second camera while the first is still active.
+     // Unpublish and stop the current track before opening the other device.
+     await studioRoom.localParticipant.unpublishTrack(previousTrack,true);
+     videoTrack=null;
+     let replacementTrack;
+     try{
+       replacementTrack=await createLocalVideoTrack({deviceId:next.deviceId,resolution:{width:960,height:540},frameRate:20});
+     }catch(firstError){
+       replacementTrack=await createLocalVideoTrack({facingMode:{ideal:cameraFacing==="environment"?"user":"environment"},resolution:{width:640,height:360},frameRate:20});
+     }
+     await studioRoom.localParticipant.publishTrack(replacementTrack);
+     videoTrack=replacementTrack;
+     localTracks=localTracks.filter(t=>t!==previousTrack);
+     localTracks.push(replacementTrack);
+     cameraFacing=next.label.toLowerCase().includes("front")||next.label.toLowerCase().includes("user")?"user":"environment";
+     const preview=$("thociLivePreview");
+     if(preview){replacementTrack.attach(preview);preview.muted=true;await preview.play().catch(()=>{})}
+     studioStatus("Camera switched successfully. Your broadcast remains LIVE.");
+   }catch(err){
+     console.error("THOCI camera switch failed",err);
+     // If the new camera could not open, try to restore the original camera.
+     if(!videoTrack){
+       try{
+         const {createLocalVideoTrack}=await loadSDK();
+         const restored=await createLocalVideoTrack(previousDeviceId?{deviceId:previousDeviceId}:{facingMode:{ideal:cameraFacing}});
+         await studioRoom.localParticipant.publishTrack(restored);
+         videoTrack=restored;localTracks=localTracks.filter(t=>t!==previousTrack);localTracks.push(restored);
+         const preview=$("thociLivePreview");if(preview){restored.attach(preview);await preview.play().catch(()=>{})}
+       }catch(restoreError){console.error("THOCI camera restore failed",restoreError)}
+     }
+     studioStatus("Camera switch failed: "+(err.message||"The phone could not open the other camera.")+". Your broadcast connection is kept active; if the picture is blank, restart the camera.",true);
+   }
  }
  async function toggleMic(){
    if(!audioTrack)return;muted=!muted;
