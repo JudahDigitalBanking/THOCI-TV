@@ -1,0 +1,4 @@
+-- Heirs Online Church schema for THOCI TV Supabase project
+-- Apply with Supabase migration: heirs_online_church_foundation
+-- Includes profiles, global branches, fellowship groups, membership, messages and reactions.
+-- RLS is enabled on all tables; realtime is enabled for messages and reactions.
