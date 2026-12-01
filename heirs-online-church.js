@@ -67,14 +67,19 @@
       if(a){e.preventDefault();showChurchPage();}
     });
     if(location.hash==="#heirs-online-church")showChurchPage();
-    $("#heirsAuthToggle",root).addEventListener("click",()=>{
-      const signup=$("#heirsNameWrap",root), isSignup=signup.hidden;
-      signup.hidden=!isSignup; $("#heirsAuthTitle",root).textContent=isSignup?"Create your account":"Member sign in";
+    const authForm=$("#heirsAuthForm",root), authToggle=$("#heirsAuthToggle",root), nameWrap=$("#heirsNameWrap",root);
+    nameWrap.hidden=true; nameWrap.style.display="none";
+    authToggle.onclick=()=>{
+      const isSignup=authForm.dataset.mode!=="signup";
+      nameWrap.hidden=!isSignup;
+      nameWrap.style.display=isSignup?"grid":"none";
+      authForm.elements.name.required=isSignup;
+      $("#heirsAuthTitle",root).textContent=isSignup?"Create your account":"Member sign in";
       $("#heirsAuthSubmit",root).textContent=isSignup?"Create account":"Sign in";
-      $("#heirsAuthToggle",root).textContent=isSignup?"Already a member? Sign in":"New here? Create an account";
-      $("#heirsAuthForm",root).dataset.mode=isSignup?"signup":"login";
-      $("#heirsAuthForm",root).elements.password.autocomplete=isSignup?"new-password":"current-password";
-    });
+      authToggle.textContent=isSignup?"Already a member? Sign in":"New here? Create an account";
+      authForm.dataset.mode=isSignup?"signup":"login";
+      authForm.elements.password.autocomplete=isSignup?"new-password":"current-password";
+    };
     $("#heirsAuthForm",root).addEventListener("submit",authSubmit);
     $("#heirsMessageForm",root).addEventListener("submit",sendMessage);
     $("#heirsGroupFile",root).addEventListener("change",e=>sendGroupAttachment(e.target.files[0]));
