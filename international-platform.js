@@ -32,7 +32,7 @@
     const image = x.image_url && /^https:\/\//i.test(x.image_url)
       ? '<img src="'+esc(x.image_url)+'" alt="" loading="lazy" style="width:100%;aspect-ratio:' + (type==="leadership"?"4/5":"16/9") + ';object-fit:cover">'
       : '<div class="thumb">'+(type==="bookstore"?"▤":"✦")+'</div>';
-    const media = (type!=="bookstore" || !(Number(x.price_ngn)>0)) && x.media_url && /^https:\/\//i.test(x.media_url)
+    const media = (type!=="leadership") && (type!=="bookstore" || !(Number(x.price_ngn)>0)) && x.media_url && /^https:\/\//i.test(x.media_url)
       ? (/\.(mp4|webm|mov)(?:$|[?#])/i.test(x.media_url)
         ? '<video controls playsinline preload="metadata" src="'+esc(x.media_url)+'" style="width:100%;max-height:230px">'+(x.subtitles_url && /^https:\/\//i.test(x.subtitles_url) ? '<track kind="subtitles" src="'+esc(x.subtitles_url)+'" srclang="'+esc(x.subtitle_language||"en")+'" label="'+esc(x.language||"English")+'" default>' : '')+'</video>'
         : (type==="hymn" && /\.(mp3|m4a|aac|ogg|wav)(?:$|[?#])/i.test(x.media_url)
