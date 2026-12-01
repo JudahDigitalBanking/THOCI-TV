@@ -89,7 +89,15 @@
       if(!playlist.length){player().innerHTML='<p style="color:white;padding:30px">No published videos yet. An authorised administrator can add programmes in the dashboard.</p>';status("Waiting for published videos");return;}
       const item=playlist[index],url=urlOf(item),kind=kindOf(url);
       document.getElementById("thociChannelNow").textContent="Now playing: "+(item.title||"THOCI TV programme");
-      if(kind.type==="file"){
+      if(item._kind==="audio" && kind.type==="file"){
+        player().innerHTML='<audio id="thociContinuousAudio" controls autoplay preload="auto" style="width:100%;margin:24px 0" src="'+esc(url)+'"></audio>';
+        const a=document.getElementById("thociContinuousAudio");a.addEventListener("ended",next);a.addEventListener("error",()=>{status("Audio unavailable; advancing…");setTimeout(next,1200);});
+        a.play().then(()=>status("Playing Gospel audio • Next programme starts automatically")).catch(()=>status("Tap Play to begin; the playlist will advance automatically."));
+      }else if(item._kind==="audio" && url.includes("audiomack.com")){
+        const u=new URL(url),parts=u.pathname.split("/").filter(Boolean),embed="https://audiomack.com/embed/song/"+parts[0]+"/"+parts[2];
+        player().innerHTML='<iframe title="'+esc(item.title)+'" src="'+esc(embed)+'" style="width:100%;height:180px;border:0;background:#071735" allow="autoplay" loading="eager"></iframe><p style="color:white;text-align:center">Use Next programme after this song finishes.</p>';
+        status("Gospel audio player • use Next programme when finished");
+      }else if(kind.type==="file"){
         player().innerHTML='<video id="thociContinuousVideo" controls autoplay playsinline preload="auto" style="width:100%;height:100%;max-height:70vh;background:#000" src="'+esc(url)+'"></video>';
         const v=document.getElementById("thociContinuousVideo");v.addEventListener("ended",next);v.addEventListener("error",()=>{status("Programme unavailable; advancing…");setTimeout(next,1200);});
         v.play().then(()=>status("Playing • Next programme starts automatically")).catch(()=>status("Tap Play to begin; the playlist will advance automatically."));
@@ -103,7 +111,7 @@
       document.querySelectorAll("[data-channel-index]").forEach(el=>el.style.outline=Number(el.dataset.channelIndex)===index?"3px solid var(--gold)":"");
     }
     function renderQueue(){const q=document.getElementById("thociChannelQueue");q.innerHTML=playlist.length?playlist.map((x,i)=>'<button type="button" class="card" data-channel-index="'+i+'" style="text-align:left;border:1px solid var(--line);padding:0;overflow:hidden;background:white"><div class="thumb">'+(i+1)+'</div><div class="card-body"><small>PROGRAMME '+(i+1)+'</small><h3>'+esc(x.title||"THOCI TV programme")+'</h3><p>'+esc(x.speaker||"THOCI TV")+'</p><span class="text-btn">Play programme →</span></div></button>').join(""):'<p class="empty">No published videos yet. Add authorised videos in the administrator dashboard.</p>';}
-    function refresh(){playlist=(window.thociVideos||[]).filter(x=>urlOf(x)).slice().sort((a,b)=>new Date(a.created_at||0)-new Date(b.created_at||0));if(index>=playlist.length)index=0;renderQueue();if(!started)status(playlist.length+" programme(s) ready • Press Start watching");else if(playlist.length)show();}
+    function refresh(){playlist=(window.thociVideos||[]).filter(x=>urlOf(x)).map(x=>({...x,_kind:"video"})).concat((window.thociAudios||[]).filter(x=>urlOf(x)).map(x=>({...x,_kind:"audio",speaker:x.speaker||"THOCI Gospel Audio"}))).sort((a,b)=>new Date(a.created_at||0)-new Date(b.created_at||0));if(index>=playlist.length)index=0;renderQueue();if(!started)status(playlist.length+" video and audio programme(s) ready • Press Start watching");else if(playlist.length)show();}
     document.getElementById("thociChannelStart").addEventListener("click",()=>{refresh();if(!playlist.length){status("No published videos available yet.");return;}started=true;index=0;show();});
     document.getElementById("thociChannelNext").addEventListener("click",next);
     document.getElementById("thociChannelPrev").addEventListener("click",()=>{if(playlist.length){index=(index-1+playlist.length)%playlist.length;show();}});
