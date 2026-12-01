@@ -504,8 +504,25 @@
     const {error}=await window.db.from("heirs_direct_messages").update({deleted_at:new Date().toISOString(),body:"This message was deleted."}).eq("id",id);
     $("#heirsDMFeedback",root).textContent=error?error.message:"Message deleted.";if(!error)await loadDirectMessages();
   }
-  async function uploadHeirsFile(file){
-    if(!file)return null;if(file.size>15*1024*1024)throw new Error("Files must be 15 MB or smaller.");
+  async function compressHeirsImage(file){
+    if(!file?.type?.startsWith("image/")||file.type==="image/gif"||file.size<180*1024)return file;
+    try{
+      const bitmap=await createImageBitmap(file);
+      const maxSide=1600,scale=Math.min(1,maxSide/Math.max(bitmap.width,bitmap.height));
+      const canvas=document.createElement("canvas");
+      canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+      const ctx=canvas.getContext("2d",{alpha:false});
+      ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close?.();
+      const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/webp",0.68));
+      if(!blob||blob.size>=file.size)return file;
+      const base=file.name.replace(/\.[^.]+$/,"").replace(/[^a-zA-Z0-9._-]/g,"_");
+      return new File([blob],base+".webp",{type:"image/webp",lastModified:Date.now()});
+    }catch(_){return file;}
+  }
+  async function uploadHeirsFile(originalFile){
+    if(!originalFile)return null;
+    let file=await compressHeirsImage(originalFile);
+    if(file.size>15*1024*1024)throw new Error("Files must be 15 MB or smaller.");
     const path=currentUser.id+"/"+crypto.randomUUID()+"-"+file.name.replace(/[^a-zA-Z0-9._-]/g,"_");
     const {error}=await window.db.storage.from("heirs-media").upload(path,file,{contentType:file.type,upsert:false});if(error)throw error;
     return path;
@@ -531,7 +548,9 @@
       const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});
       recordedChunks=[];
       const supported=["audio/webm;codecs=opus","audio/webm","audio/mp4","audio/ogg;codecs=opus","audio/ogg"].find(t=>MediaRecorder.isTypeSupported?.(t));
-      mediaRecorder=supported?new MediaRecorder(stream,{mimeType:supported}):new MediaRecorder(stream);
+      const recorderOptions={audioBitsPerSecond:window.THOCI_GLOBAL_DATA_SAVER===false?64000:24000};
+       if(supported)recorderOptions.mimeType=supported;
+       try{mediaRecorder=new MediaRecorder(stream,recorderOptions);}catch(_){mediaRecorder=supported?new MediaRecorder(stream,{mimeType:supported}):new MediaRecorder(stream);}
       const recorder=mediaRecorder;
       recorder.ondataavailable=e=>{if(e.data&&e.data.size)recordedChunks.push(e.data);};
       recorder.onerror=e=>{status.textContent="Recording error: "+(e.error?.message||"Please try again.");stream.getTracks().forEach(t=>t.stop());btn.disabled=false;btn.textContent="🎙 Record voice note";};
