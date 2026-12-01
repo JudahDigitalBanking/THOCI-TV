@@ -56,32 +56,6 @@
   window.addEventListener("thoci:media-loaded", render);
   render();
 
-  // Muted autoplay is the browser-safe default; visitors can enable sound themselves.
-  function installHomeAutoplay() {
-    const screen=document.querySelector("#home .screen-inner");
-    if(!screen||screen.dataset.thociAutoplayInstalled==="1")return;
-    screen.dataset.thociAutoplayInstalled="1";
-    const box=document.createElement("div");
-    box.style.cssText="width:100%;min-height:220px;aspect-ratio:16/9;background:#020916;border-radius:12px;overflow:hidden;position:relative";
-    box.innerHTML='<div style="display:grid;place-items:center;min-height:220px;color:white">Loading THOCI TV…</div>';
-    screen.replaceChildren(box);
-    function start(){
-      const items=(window.thociVideos||[]).filter(x=>safeUrl(x.media_url));
-      const item=items.find(x=>/youtube\\.com|youtu\\.be|\\.(mp4|webm|mov)(?:$|[?#])/i.test(x.media_url||""))||items[0];
-      if(!item){box.innerHTML='<div style="display:grid;place-items:center;min-height:220px;color:white">Welcome to THOCI TV</div>';return;}
-      const url=safeUrl(item.media_url),yt=url.match(/(?:youtube\\.com\\/(?:watch\\?(?:.*&)?v=|embed\\/)|youtu\\.be\\/)([A-Za-z0-9_-]{11})/);
-      if(yt){
-        box.innerHTML='<iframe title="THOCI TV autoplay" src="https://www.youtube-nocookie.com/embed/'+yt[1]+'?autoplay=1&mute=1&playsinline=1&controls=1&rel=0" style="width:100%;height:100%;min-height:220px;border:0" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>';
-      }else if(/\\.(mp4|webm|mov)(?:$|[?#])/i.test(url)){
-        box.innerHTML='<video src="'+esc(url)+'" autoplay muted playsinline controls style="width:100%;height:100%;max-height:420px;background:#000"></video>';
-        const v=box.querySelector("video");v.play().catch(()=>{});
-      }else{box.innerHTML='<div style="color:white;text-align:center;padding:35px">Featured THOCI TV programme<br><a class="btn" href="'+esc(url)+'" target="_blank" rel="noopener">Open programme</a></div>';}
-    }
-    if(window.thociVideos?.length)start();
-    window.addEventListener("thoci:media-loaded",start,{once:true});
-  }
-  installHomeAutoplay();
-
   // Free THOCI TV continuous-play channel. Viewer-side playlist, not a cloud-origin broadcast.
   function installContinuousChannel() {
     const pub = document.getElementById("public");
