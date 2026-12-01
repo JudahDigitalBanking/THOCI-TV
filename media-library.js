@@ -29,7 +29,7 @@
     return '<article class="card"><div class="thumb">' + (kind === "audio" ? "♫" : "▶") + '</div><div class="card-body"><span class="category-badge">' + cat + '</span><h3>' + title + '</h3><p>' + esc(x.speaker || "THOCI TV") + '</p>' + player + actions + '</div></article>';
   };
   function render() {
-    const videos = window.thociVideos || [], audios = window.thociAudios || [], errors = window.thociMediaLoadErrors || {};
+    const videos = window.thociVideos || [], audios = (window.thociAudios || []).concat([{title:"My God, You Are Good — Mercy Chinwo (Official Video)",speaker:"Mercy Chinwo",media_url:"https://www.youtube.com/watch?v=VLwym3wmBd0"},{title:"You Are My God — Mercy Chinwo (Official Video)",speaker:"Mercy Chinwo",media_url:"https://www.youtube.com/watch?v=CZFqxjjOeIA"},{title:"Doing of the Lord — Moses Bliss & Nathaniel Bassey",speaker:"Moses Bliss & Nathaniel Bassey",media_url:"https://www.youtube.com/watch?v=cTbLb68tH10"},{title:"Way Maker — Sinach (Official Live Video)",speaker:"Sinach",media_url:"https://www.youtube.com/watch?v=QM8jQHE5AAk"}]), errors = window.thociMediaLoadErrors || {};
     const filter = (items, q, c) => items.filter(x => {
       const hay = ((x.title || "") + " " + (x.speaker || "")).toLowerCase();
       return (!q || hay.includes(q)) && (!c || category(x) === c);
