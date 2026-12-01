@@ -266,10 +266,23 @@
     if(error){box.textContent=error.message;return;}
     const {data:participants}=await window.db.from("heirs_conversation_members").select("user_id,last_read_at").eq("conversation_id",activeConversation);
     const other=(participants||[]).find(p=>p.user_id!==currentUser.id),seenAt=other?.last_read_at?new Date(other.last_read_at).getTime():0;
-    box.innerHTML=(data||[]).map(m=>'<article class="heirs-message '+(m.sender_id===currentUser.id?'mine':'')+'"><p>'+esc(m.body||"")+'</p>'+(m.attachment_path?'<a class="heirs-attachment" data-storage-path="'+esc(m.attachment_path)+'">📎 '+esc(m.attachment_name||"Attachment")+'</a>':'')+'<time>'+new Date(m.created_at).toLocaleString()+'</time>'+(m.sender_id===currentUser.id&&seenAt>=new Date(m.created_at).getTime()?'<small class="heirs-read-receipt">Seen</small>':'')+'</article>').join("")||'<p class="heirs-empty">Start a private conversation.</p>';
+    box.innerHTML=(data||[]).map(m=>{const owner=m.sender_id===currentUser.id;return '<article class="heirs-message '+(owner?'mine':'')+'"><p>'+esc(m.body||"")+'</p>'+(m.attachment_path?'<a class="heirs-attachment" data-storage-path="'+esc(m.attachment_path)+'">📎 '+esc(m.attachment_name||"Attachment")+'</a>':'')+'<time>'+new Date(m.created_at).toLocaleString()+(m.edited_at?" · edited":"")+'</time>'+(owner?'<div class="heirs-message-actions"><button type="button" data-edit-dm="'+m.id+'">Edit</button><button type="button" data-delete-dm="'+m.id+'">Delete</button></div>':'')+(owner&&seenAt>=new Date(m.created_at).getTime()?'<small class="heirs-read-receipt">Seen</small>':'')+'</article>';}).join("")||'<p class="heirs-empty">Start a private conversation.</p>';
+    box.querySelectorAll("[data-edit-dm]").forEach(b=>b.addEventListener("click",()=>editDirectMessage(b.dataset.editDm)));
+    box.querySelectorAll("[data-delete-dm]").forEach(b=>b.addEventListener("click",()=>deleteDirectMessage(b.dataset.deleteDm)));
     box.querySelectorAll("[data-storage-path]").forEach(a=>a.addEventListener("click",async e=>{e.preventDefault();const {data,error}=await window.db.storage.from("heirs-media").createSignedUrl(a.dataset.storagePath,300);if(error)$("#heirsDMFeedback",root).textContent=error.message;else window.open(data.signedUrl,"_blank","noopener");}));
     await window.db.from("heirs_conversation_members").update({last_read_at:new Date().toISOString()}).eq("conversation_id",activeConversation).eq("user_id",currentUser.id);
     box.scrollTop=box.scrollHeight;
+  }
+
+  async function editDirectMessage(id){
+    const root=document.getElementById("heirsOnlineChurch");const {data,error}=await window.db.from("heirs_direct_messages").select("body").eq("id",id).maybeSingle();if(error||!data){$("#heirsDMFeedback",root).textContent=error?.message||"Message not found.";return;}
+    const body=prompt("Edit your private message:",data.body||"");if(body===null)return;if(!body.trim()){alert("A message cannot be empty.");return;}
+    const r=await window.db.from("heirs_direct_messages").update({body:body.trim(),edited_at:new Date().toISOString()}).eq("id",id);$("#heirsDMFeedback",root).textContent=r.error?r.error.message:"Message updated.";if(!r.error)await loadDirectMessages();
+  }
+  async function deleteDirectMessage(id){
+    if(!confirm("Delete this private message?"))return;const root=document.getElementById("heirsOnlineChurch");
+    const {error}=await window.db.from("heirs_direct_messages").update({deleted_at:new Date().toISOString(),body:"This message was deleted."}).eq("id",id);
+    $("#heirsDMFeedback",root).textContent=error?error.message:"Message deleted.";if(!error)await loadDirectMessages();
   }
   async function uploadHeirsFile(file){
     if(!file)return null;if(file.size>15*1024*1024)throw new Error("Files must be 15 MB or smaller.");
