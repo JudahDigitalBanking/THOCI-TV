@@ -117,7 +117,7 @@
     const player=()=>document.getElementById(activeHome()?"thociHomePlayer":"thociChannelPlayer");
     const status=m=>{["thociChannelStatus"].forEach(id=>{const el=document.getElementById(id);if(el)el.textContent=m;});};
     const urlOf=x=>x?._kind==="promo"?"":safeUrl(x?.media_url);
-    const kindOf=(url,item)=>{if(item?._kind==="promo")return{type:"promo"};const u=new URL(url),list=u.searchParams.get("list");if(list&&!u.searchParams.get("v"))return{type:"youtube-playlist",list};const tt=url.match(/tiktok\.com\/(?:@[^/]+\/video\/|player\/v1\/)([0-9]+)/i);if(tt)return{type:"tiktok",id:tt[1]};const y=url.match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);if(y)return{type:"youtube",id:y[1],list};if(item?._scheduledKind==="embed")return{type:"embed"};if(item?._kind==="audio")return{type:"audio"};if(/facebook\.com/i.test(u.hostname)&&/\/videos?\//i.test(u.pathname))return{type:"facebook"};if(/\.m3u8(?:$|[?#])/i.test(url))return{type:"hls"};if(/\.(mp4|m4v|webm|mov)(?:$|[?#])/i.test(url))return{type:"file"};return{type:"external"};};
+    const kindOf=(url,item)=>{if(item?._scheduledKind==="embed")return{type:"embed"};if(item?._scheduledKind==="hls")return{type:"hls"};if(item?._kind==="promo")return{type:"promo"};const u=new URL(url),list=u.searchParams.get("list");if(list&&!u.searchParams.get("v"))return{type:"youtube-playlist",list};const tt=url.match(/tiktok\.com\/(?:@[^/]+\/video\/|player\/v1\/)([0-9]+)/i);if(tt)return{type:"tiktok",id:tt[1]};const y=url.match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);if(y)return{type:"youtube",id:y[1],list};if(item?._scheduledKind==="embed")return{type:"embed"};if(item?._kind==="audio")return{type:"audio"};if(/facebook\.com/i.test(u.hostname)&&/\/videos?\//i.test(u.pathname))return{type:"facebook"};if(/\.m3u8(?:$|[?#])/i.test(url))return{type:"hls"};if(/\.(mp4|m4v|webm|mov)(?:$|[?#])/i.test(url))return{type:"file"};return{type:"external"};};
     function loadYT(cb){let done=false,timer=null;const finish=ok=>{if(done)return;done=true;if(timer)clearTimeout(timer);cb(!!ok&&!!window.YT?.Player);};if(window.YT?.Player){finish(true);return;}window.thociYTCallbacks=window.thociYTCallbacks||[];window.thociYTCallbacks.push(()=>finish(!!window.YT?.Player));const previous=window.onYouTubeIframeAPIReady;window.onYouTubeIframeAPIReady=()=>{if(typeof previous==="function")try{previous();}catch(e){};(window.thociYTCallbacks||[]).splice(0).forEach(fn=>fn());};timer=setTimeout(()=>finish(false),10000);let script=document.getElementById("thoci-youtube-api");if(!script){script=document.createElement("script");script.id="thoci-youtube-api";script.async=true;script.src="https://www.youtube.com/iframe_api";script.onerror=()=>finish(false);document.head.appendChild(script);}else script.addEventListener("error",()=>finish(false),{once:true});}
     function next(){if(!playlist.length)return;index=(index+1)%playlist.length;show();}
     function show(){
@@ -220,6 +220,9 @@
             recoveryTimer=setTimeout(()=>{if(!ready&&mount.isConnected){status("The video player is slow to respond. Switching player…");directEmbed();}},16000);
           }catch(err){console.warn("THOCI YouTube player initialisation failed",err);directEmbed();}
         });
+      }else if(kind.type==="embed"){
+        player().innerHTML='<iframe title="'+esc(item.title)+'" src="'+esc(url)+'" style="width:100%;height:100%;min-height:220px;aspect-ratio:16/9;border:0;background:#000" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>';
+        status("Scheduled provider broadcast • tap Play if autoplay is blocked.");
       }else{
         player().innerHTML='<div style="color:white;text-align:center;padding:30px"><p>Externally hosted programme</p><a class="btn" href="'+esc(url)+'" target="_blank" rel="noopener">Open programme</a><p><button class="btn ghost" id="thociExternalNext">Next programme</button></p></div>';
         document.getElementById("thociExternalNext")?.addEventListener("click",next);status("External link • use Next to continue");
@@ -227,11 +230,15 @@
       document.querySelectorAll("[data-channel-index]").forEach(el=>el.style.outline=Number(el.dataset.channelIndex)===index?"3px solid var(--gold)":"");
     }
     function renderProgrammeGuide(){
-      const box=document.getElementById("thociProgrammeGuide");if(!box)return;
-      if(window.thociScheduleError){box.innerHTML='<p class="empty">Programme guide is temporarily unavailable.</p>';return;}
-      const items=window.thociSchedule||[],now=Date.now();
-      if(!items.length){box.innerHTML='<p class="empty">No upcoming broadcasts have been published yet. Please check again soon.</p>';return;}
-      box.innerHTML=items.map(x=>{const start=new Date(x.starts_at),end=new Date(x.ends_at),live=x.status==="live"||(start.getTime()<=now&&end.getTime()>now);const when=start.toLocaleString("en-NG",{weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit",timeZone:"Africa/Lagos"})+" WAT";return '<article class="card"><div class="card-body"><small>'+(live?'<span class="pill"><span class="dot"></span> ON AIR</span>':esc(when))+' • '+esc(x.category||"Programme")+'</small><h3>'+esc(x.title)+'</h3><p>'+esc(x.presenter||"THOCI TV")+'</p><p>'+esc(x.description||"")+'</p>'+(live?'<a class="btn" href="#live">Watch Live</a>':'<small>Duration: '+Math.max(1,Math.round((end-start)/60000))+' minutes</small>')+'</div></article>';}).join("");
+      const boxes=[document.getElementById("thociProgrammeGuide"),document.getElementById("thociProgrammesGuide")].filter(Boolean);if(!boxes.length)return;
+      let markup="";
+      if(window.thociScheduleError)markup='<p class="empty">Programme guide is temporarily unavailable.</p>';
+      else {
+        const items=window.thociSchedule||[],now=Date.now();
+        if(!items.length)markup='<p class="empty">No upcoming broadcasts have been published yet. Please check again soon.</p>';
+        else markup=items.map(x=>{const start=new Date(x.starts_at),end=new Date(x.ends_at),live=end.getTime()>now&&(x.status==="live"||start.getTime()<=now);const when=start.toLocaleString("en-NG",{weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit",timeZone:"Africa/Lagos"})+" WAT";return '<article class="card"><div class="card-body"><small>'+(live?'<span class="pill"><span class="dot"></span> ON AIR</span>':esc(when))+' • '+esc(x.category||"Programme")+'</small><h3>'+esc(x.title)+'</h3><p>'+esc(x.presenter||"THOCI TV")+'</p><p>'+esc(x.description||"")+'</p>'+(live?'<a class="btn" href="#live">Watch Live</a>':'<small>Duration: '+Math.max(1,Math.round((end-start)/60000))+' minutes</small>')+'</div></article>';}).join("");
+      }
+      boxes.forEach(box=>box.innerHTML=markup);
     }
     window.addEventListener("thoci:schedule-loaded",renderProgrammeGuide);
     function renderQueue(){const visible=playlist.map((x,i)=>({x,i})).filter(({x})=>x._kind!=="promo");const html=visible.length?visible.map(({x,i})=>'<button type="button" class="card" data-channel-index="'+i+'" style="text-align:left;border:1px solid var(--line);padding:0;overflow:hidden;background:white"><div class="thumb">'+(i+1)+'</div><div class="card-body"><small>'+esc(x._kind==="audio"?"GOSPEL MUSIC / AUDIO":x._kind==="promo"?"THOCI MINISTRY ADVERT":"VIDEO PROGRAMME")+'</small><h3>'+esc(x.title||"THOCI TV programme")+'</h3><p>'+esc(x.speaker||"THOCI TV")+'</p><span class="text-btn">Play programme →</span></div></button>').join(""):'<p class="empty">No published programmes yet.</p>';["thociChannelQueue"].forEach(id=>{const q=document.getElementById(id);if(q)q.innerHTML=html;});}
@@ -243,7 +250,7 @@
     let activeScheduleId=null;
     function refresh(){
       const now=Date.now(),schedule=window.thociSchedule||[];
-      const active=schedule.find(x=>x.status==="live"||(new Date(x.starts_at).getTime()<=now&&new Date(x.ends_at).getTime()>now));
+      const active=schedule.find(x=>new Date(x.ends_at).getTime()>now&&(x.status==="live"||new Date(x.starts_at).getTime()<=now));
       if(active){
         let scheduledUrl=active.media_url,scheduledKind=active.source_kind;
         if(scheduledKind==="live"){const live=window.thociLiveStream||{};scheduledUrl=live.url||"";scheduledKind=live.kind||"embed";}
