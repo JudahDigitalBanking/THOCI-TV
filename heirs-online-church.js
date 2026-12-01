@@ -143,7 +143,8 @@
       const chips=emojis.map(e=>{const count=mine.filter(r=>r.emoji===e).length;const selected=mine.some(r=>r.emoji===e&&r.user_id===currentUser.id);return '<button class="heirs-reaction '+(selected?"selected":"")+'" data-react-msg="'+m.id+'" data-react-emoji="'+e+'" aria-label="React '+e+'">'+e+(count?" "+count:"")+'</button>';}).join("");
       return '<article class="heirs-message '+(m.sender_id===currentUser.id?'mine':'')+'"><b>'+esc(m.heirs_profiles?.display_name||"Heirs member")+'</b><p>'+esc(m.body||"")+'</p><time>'+new Date(m.created_at).toLocaleString()+(m.edited_at?" · edited":"")+'</time><div class="heirs-reactions">'+chips+'</div></article>';
     }).join("")||'<div class="heirs-empty">No messages yet. Start a kind and encouraging conversation.</div>';
-    box.querySelectorAll("[data-react-msg]").forEach(btn=>btn.addEventListener("click",()=>toggleReaction(btn.dataset.reactMsg,btn.dataset.reactEmoji)));\n    box.querySelectorAll("[data-storage-path]").forEach(a=>a.addEventListener("click",async e=>{e.preventDefault();const {data,error}=await window.db.storage.from("heirs-media").createSignedUrl(a.dataset.storagePath,300);if(error)$("#heirsChatFeedback",root).textContent=error.message;else window.open(data.signedUrl,"_blank","noopener");}));
+    box.querySelectorAll("[data-react-msg]").forEach(btn=>btn.addEventListener("click",()=>toggleReaction(btn.dataset.reactMsg,btn.dataset.reactEmoji)));
+    box.querySelectorAll("[data-storage-path]").forEach(a=>a.addEventListener("click",async e=>{e.preventDefault();const {data,error}=await window.db.storage.from("heirs-media").createSignedUrl(a.dataset.storagePath,300);if(error)$("#heirsChatFeedback",root).textContent=error.message;else window.open(data.signedUrl,"_blank","noopener");}));
     box.scrollTop=box.scrollHeight;
   }
   async function toggleReaction(messageId,emoji){
@@ -254,7 +255,7 @@
     $("#heirsAdminStats",root).innerHTML='<div><b>'+p.data.length+'</b><small>Members listed</small></div><div><b>'+(g.data||[]).length+'</b><small>Fellowship groups</small></div><div><b>'+(a.data||[]).length+'</b><small>Attendance records</small></div>';
     const canAssign=currentProfile.role==="admin"||currentProfile.role==="general_overseer";
     $("#heirsAdminMembers",root).innerHTML=(p.data||[]).map(m=>'<article class="heirs-admin-member"><div><b>'+esc(m.display_name)+'</b><small>'+esc([m.country,m.city,m.department].filter(Boolean).join(" • "))+'</small></div><select data-role-user="'+m.user_id+'" '+(!canAssign||m.user_id===currentUser.id?'disabled':'')+'>'+["member","moderator","pastor","branch_coordinator","admin","general_overseer"].map(r=>'<option value="'+r+'" '+(m.role===r?'selected':'')+'>'+r.replaceAll("_"," ")+'</option>').join("")+'</select></article>').join("");
-    $("#heirsAdminMembers",root).querySelectorAll("[data-role-user]").forEach(s=>s.addEventListener("change",async()=>{const {error}=await window.db.from("heirs_profiles").update({role:s.value}).eq("user_id",s.dataset.roleUser);$("#heirsAttendanceFeedback",root).textContent=error?error.message:"Member role updated.";await loadAdminDashboard();}));
+    $("#heirsAdminMembers",root).querySelectorAll("[data-role-user]").forEach(s=>s.addEventListener("change",async()=>{const {error}=await window.db.rpc("heirs_set_member_role",{target_user:s.dataset.roleUser,new_role:s.value});$("#heirsAttendanceFeedback",root).textContent=error?error.message:"Member role updated.";await loadAdminDashboard();}));
   }
   async function saveProfile(e){
     e.preventDefault();const root=document.getElementById("heirsOnlineChurch"),f=e.currentTarget,values=Object.fromEntries(["display_name","country","city","department","avatar_url"].map(k=>[k,f.elements[k].value.trim()||null]));
