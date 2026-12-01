@@ -1,9 +1,23 @@
 /* HEIRS ONLINE CHURCH — integrated THOCI TV fellowship */
 (() => {
+  const showConnectionError = message => {
+    const root=mount();
+    const feedback=$("#heirsAuthFeedback",root);
+    const submit=$("#heirsAuthSubmit",root);
+    if(feedback) feedback.textContent=message;
+    if(submit) submit.disabled=false;
+  };
   const waitForDb = (n=0) => {
-    if (window.db && window.db.auth) return boot();
+    if (window.db && window.db.auth) {
+      boot().catch(err => {
+        console.error("Heirs Online Church initialization failed:",err);
+        showConnectionError("The church account service could not finish loading. Please refresh the page and try again.");
+      });
+      return;
+    }
     if (n < 80) return setTimeout(() => waitForDb(n+1), 250);
     console.warn("Heirs Online Church: Supabase client was not found.");
+    showConnectionError("The secure account connection is unavailable. Check your internet connection, then refresh THOCI TV.");
   };
   const esc = s => String(s ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const $ = (sel,root=document) => root.querySelector(sel);
@@ -389,6 +403,13 @@
   const earlyForm=$("#heirsAuthForm",earlyRoot);
   const earlyName=$("#heirsNameWrap",earlyRoot);
   const earlyToggle=$("#heirsAuthToggle",earlyRoot);
+  earlyForm?.addEventListener("submit",e=>{
+    if(!window.db?.auth){
+      e.preventDefault();
+      const feedback=$("#heirsAuthFeedback",earlyRoot);
+      if(feedback) feedback.textContent="The secure account connection is still loading. Please check your internet connection and refresh the page.";
+    }
+  },true);
   function earlyShowChurch(signup=true){
     const page=document.getElementById("heirs-online-church");
     const pub=document.getElementById("public");
