@@ -7,7 +7,7 @@
   };
   const esc = s => String(s ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const $ = (root,sel) => root.querySelector(sel);
-  let currentUser=null, currentProfile=null, activeGroup=null, channel=null, groups=[], activeConversation=null, dmChannel=null, mediaRecorder=null, recordedChunks=[];
+  let currentUser=null, currentProfile=null, activeGroup=null, channel=null, groups=[], activeConversation=null, dmChannel=null, mediaRecorder=null, recordedChunks=[], replyToMessageId=null;
   function mount(){
     if(document.getElementById("heirsOnlineChurch")) return document.getElementById("heirsOnlineChurch");
     const nav=document.querySelector("#links");
@@ -159,9 +159,14 @@
     box.innerHTML=messages.map(m=>{
       const mine=reactions.filter(r=>r.message_id===m.id);
       const chips=emojis.map(e=>{const count=mine.filter(r=>r.emoji===e).length;const selected=mine.some(r=>r.emoji===e&&r.user_id===currentUser.id);return '<button class="heirs-reaction '+(selected?"selected":"")+'" data-react-msg="'+m.id+'" data-react-emoji="'+e+'" aria-label="React '+e+'">'+e+(count?" "+count:"")+'</button>';}).join("");
-      return '<article class="heirs-message '+(m.sender_id===currentUser.id?'mine':'')+'"><b>'+esc(m.heirs_profiles?.display_name||"Heirs member")+'</b><p>'+esc(m.body||"")+'</p>'+(m.attachment_url?'<div class="heirs-media-attachment" data-group-media="'+esc(m.attachment_url)+'" data-media-type="'+esc(m.message_type)+'" data-media-name="'+esc(m.attachment_name||"Attachment")+'">Loading attachment…</div>':'')+'<time>'+new Date(m.created_at).toLocaleString()+(m.edited_at?" · edited":"")+'</time><div class="heirs-reactions">'+chips+'</div></article>';
+      const owner=m.sender_id===currentUser.id;
+      const actions='<div class="heirs-message-actions"><button type="button" data-reply-group="'+m.id+'">Reply</button>'+(owner?'<button type="button" data-edit-group="'+m.id+'">Edit</button><button type="button" data-delete-group="'+m.id+'">Delete</button>':'')+'</div>';
+      return '<article class="heirs-message '+(owner?'mine':'')+'"><b>'+esc(m.heirs_profiles?.display_name||"Heirs member")+'</b>'+(m.reply_to?'<small class="heirs-reply-label">↪ Reply to an earlier message</small>':'')+'<p>'+esc(m.body||"")+'</p>'+(m.attachment_url?'<div class="heirs-media-attachment" data-group-media="'+esc(m.attachment_url)+'" data-media-type="'+esc(m.message_type)+'" data-media-name="'+esc(m.attachment_name||"Attachment")+'">Loading attachment…</div>':'')+'<time>'+new Date(m.created_at).toLocaleString()+(m.edited_at?" · edited":"")+'</time><div class="heirs-reactions">'+chips+'</div>'+actions+'</article>';
     }).join("")||'<div class="heirs-empty">No messages yet. Start a kind and encouraging conversation.</div>';
     box.querySelectorAll("[data-react-msg]").forEach(btn=>btn.addEventListener("click",()=>toggleReaction(btn.dataset.reactMsg,btn.dataset.reactEmoji)));
+    box.querySelectorAll("[data-reply-group]").forEach(btn=>btn.addEventListener("click",()=>{replyToMessageId=btn.dataset.replyGroup;const input=$("#heirsMessageInput",root);input.placeholder="Replying to a message…";input.focus();$("#heirsChatFeedback",root).textContent="Reply selected. Send your response."; }));
+    box.querySelectorAll("[data-edit-group]").forEach(btn=>btn.addEventListener("click",()=>editGroupMessage(btn.dataset.editGroup)));
+    box.querySelectorAll("[data-delete-group]").forEach(btn=>btn.addEventListener("click",()=>deleteGroupMessage(btn.dataset.deleteGroup)));
     box.querySelectorAll("[data-group-media]").forEach(async el=>{const {data,error}=await window.db.storage.from("heirs-media").createSignedUrl(el.dataset.groupMedia,300);if(error){el.textContent="Attachment unavailable";return;}const url=esc(data.signedUrl),type=el.dataset.mediaType;if(type==="image")el.innerHTML='<a href="'+url+'" target="_blank" rel="noopener"><img class="heirs-chat-image" src="'+url+'" alt="'+esc(el.dataset.mediaName)+'"></a>';else if(type==="audio")el.innerHTML='<audio controls preload="none" src="'+url+'"></audio>';else if(type==="video")el.innerHTML='<video controls playsinline preload="metadata" src="'+url+'"></video>';else el.innerHTML='<a class="heirs-attachment" href="'+url+'" target="_blank" rel="noopener">📎 '+esc(el.dataset.mediaName)+'</a>';});
     box.querySelectorAll("[data-storage-path]").forEach(a=>a.addEventListener("click",async e=>{e.preventDefault();const {data,error}=await window.db.storage.from("heirs-media").createSignedUrl(a.dataset.storagePath,300);if(error)$("#heirsChatFeedback",root).textContent=error.message;else window.open(data.signedUrl,"_blank","noopener");}));
     box.scrollTop=box.scrollHeight;
@@ -172,10 +177,22 @@
     const result=existing.data?await window.db.from("heirs_message_reactions").delete().eq("message_id",messageId).eq("user_id",currentUser.id).eq("emoji",emoji):await window.db.from("heirs_message_reactions").insert({message_id:messageId,user_id:currentUser.id,emoji});
     if(result.error)$("#heirsChatFeedback",document.getElementById("heirsOnlineChurch")).textContent=result.error.message;else await loadMessages();
   }
+
+  async function editGroupMessage(id){
+    const root=document.getElementById("heirsOnlineChurch");const {data,error}=await window.db.from("heirs_messages").select("body").eq("id",id).maybeSingle();if(error||!data){$("#heirsChatFeedback",root).textContent=error?.message||"Message not found.";return;}
+    const body=prompt("Edit your message:",data.body||"");if(body===null)return;if(!body.trim()){alert("A message cannot be empty.");return;}
+    const r=await window.db.from("heirs_messages").update({body:body.trim(),edited_at:new Date().toISOString()}).eq("id",id);$("#heirsChatFeedback",root).textContent=r.error?r.error.message:"Message updated.";if(!r.error)await loadMessages();
+  }
+  async function deleteGroupMessage(id){
+    if(!confirm("Delete this message for everyone in the group?"))return;const root=document.getElementById("heirsOnlineChurch");
+    const {error}=await window.db.from("heirs_messages").update({deleted_at:new Date().toISOString(),body:"This message was deleted."}).eq("id",id);
+    $("#heirsChatFeedback",root).textContent=error?error.message:"Message deleted.";if(!error)await loadMessages();
+  }
   async function sendMessage(e){
     e.preventDefault();if(!activeGroup)return;const root=document.getElementById("heirsOnlineChurch"),input=$("#heirsMessageInput",root),body=input.value.trim();if(!body)return;
-    const {error}=await window.db.from("heirs_messages").insert({group_id:activeGroup.id,sender_id:currentUser.id,message_type:"text",body});
-    if(error){$("#heirsChatFeedback",root).textContent=error.message;return;}input.value="";await loadMessages();
+    const payload={group_id:activeGroup.id,sender_id:currentUser.id,message_type:"text",body};if(replyToMessageId)payload.reply_to=replyToMessageId;
+    const {error}=await window.db.from("heirs_messages").insert(payload);
+    if(error){$("#heirsChatFeedback",root).textContent=error.message;return;}input.value="";input.placeholder="Write a message to your fellowship…";replyToMessageId=null;await loadMessages();
   }
 
 
