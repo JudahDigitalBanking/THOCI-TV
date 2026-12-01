@@ -45,7 +45,7 @@
         ? '<a class="btn" target="_blank" rel="noopener noreferrer" href="'+esc(x.external_payment_url)+'">Purchase / Pay securely</a>' : "");
     const meta=[x.country,x.location,x.event_date?new Date(x.event_date).toLocaleDateString():"",x.language].filter(Boolean).join(" • ");
     const hierarchy=type==="leadership"?leadershipHierarchy[leadershipIndex(x)]?.label:"";
-    return '<article class="card">'+image+'<div class="card-body"><small>'+(hierarchy?esc(hierarchy):esc(labels[type]||type))+'</small><h3>'+esc(x.title)+'</h3>'+(meta?'<p>'+esc(meta)+'</p>':'')+(x.summary?'<p>'+esc(x.summary)+'</p>':'')+(x.body?'<p style="white-space:pre-wrap">'+esc(x.body)+'</p>':'')+media+(Number(x.price_ngn)>0?'<p><b>₦'+Number(x.price_ngn).toLocaleString("en-NG")+'</b></p>':'')+pay+'</div></article>';
+    return '<article class="card">'+image+'<div class="card-body"><small>'+(hierarchy?esc(hierarchy):esc(labels[type]||type))+'</small><h3>'+esc(x.title)+'</h3>'+(meta?'<p>'+esc(meta)+'</p>':'')+(x.summary?'<p>'+esc(x.summary)+'</p>':'')+((type!=="leadership" || !/all creatures of our god and king|lift up your voice and with us sing|thou burning sun with golden beam/i.test(String(x.body||""))) && x.body?'<p style="white-space:pre-wrap">'+esc(x.body)+'</p>':'')+media+(Number(x.price_ngn)>0?'<p><b>₦'+Number(x.price_ngn).toLocaleString("en-NG")+'</b></p>':'')+pay+'</div></article>';
   }
   let hymnEntries=[];
   function hymnNumber(h){
