@@ -278,7 +278,7 @@
        playlist.unshift(cinematicAdvert);
       if(index>=playlist.length)index=0;
       renderQueue();
-      if(playlist.length){started=true;show();}else status("Waiting for published videos and Gospel music.");
+      if(playlist.length){if(!started){started=true;show();}}else status("Waiting for published videos and Gospel music.");
     }
     window.addEventListener("hashchange",()=>{setTimeout(()=>{if(["","#home","#channel"].includes(location.hash)){if(playlist.length)show();else refresh();}},100);});
     document.getElementById("thociChannelNext").addEventListener("click",next);
