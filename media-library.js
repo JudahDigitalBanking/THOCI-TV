@@ -169,9 +169,40 @@
         player().innerHTML='<div id="thociYouTubePlayer" style="width:100%;height:100%;min-height:220px"></div>';
         loadYT(ok=>{if(!ok){player().innerHTML='<div style="color:white;text-align:center;padding:24px"><p>YouTube is taking too long to respond.</p><a class="btn" href="https://www.youtube.com/playlist?list='+encodeURIComponent(kind.list)+'" target="_blank" rel="noopener">Open playlist on YouTube</a> <button class="btn ghost" id="thociYTNextFallback" type="button">Next programme</button></div>';document.getElementById("thociYTNextFallback")?.addEventListener("click",next);status("YouTube player did not load; use Open playlist or Next.");return;}ytPlayer=new YT.Player("thociYouTubePlayer",{playerVars:{autoplay:1,controls:1,rel:0,playsinline:1,listType:"playlist",list:kind.list,origin:location.origin},events:{onReady:e=>{e.target.mute();e.target.setVolume(85);e.target.playVideo();status("Autoplay started muted to satisfy browser rules • tap the player sound control to enable audio");},onStateChange:e=>{if(e.data===YT.PlayerState.ENDED){const endedPlayer=e.target;const data=endedPlayer.getPlaylist?.()||[];const pos=endedPlayer.getPlaylistIndex?.()??0;if(!data.length||pos>=data.length-1){setTimeout(()=>{if(ytPlayer===endedPlayer)next();},900);}}},onError:()=>{status("Movie unavailable; advancing…");setTimeout(next,1500);},onAutoplayBlocked:()=>status("Tap Play once to start this playlist; it will then advance automatically.")}});});
       }else if(kind.type==="youtube"){
-        player().innerHTML='<div id="thociYouTubePlayer" style="width:100%;height:100%;min-height:220px"></div>';
-        loadYT(ok=>{if(!ok){player().innerHTML='<div style="color:white;text-align:center;padding:24px"><p>YouTube is taking too long to respond.</p><a class="btn" href="'+esc(url)+'" target="_blank" rel="noopener">Open programme on YouTube</a> <button class="btn ghost" id="thociYTNextFallback" type="button">Next programme</button></div>';document.getElementById("thociYTNextFallback")?.addEventListener("click",next);status("YouTube player did not load; use Open programme or Next.");return;}const vars={autoplay:1,controls:1,rel:0,playsinline:1,origin:location.origin};if(kind.list){vars.listType="playlist";vars.list=kind.list;vars.loop=1;vars.playlist=kind.list;}
-          ytPlayer=new YT.Player("thociYouTubePlayer",{videoId:kind.id,playerVars:vars,events:{onReady:e=>{e.target.mute();e.target.setVolume(85);e.target.playVideo();status("Autoplay started muted to satisfy browser rules • tap the player sound control to enable audio");},onStateChange:e=>{if(e.data===YT.PlayerState.ENDED){const data=e.target.getPlaylist?.()||[];const pos=e.target.getPlaylistIndex?.()??0;if(!kind.list||!data.length||pos>=data.length-1)next();}},onError:()=>{status("Video unavailable; advancing…");setTimeout(next,1500);},onAutoplayBlocked:()=>status("Tap Play once to start this programme; the playlist will then continue automatically.")}});});
+        const mount=player();
+        mount.innerHTML='<div id="thociYouTubePlayer" style="width:100%;height:100%;min-height:220px;background:#000"></div><div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:10px;background:#071735"><button class="btn" id="thociYTStart" type="button">▶ Play programme</button><button class="btn ghost" id="thociYTNextFallback" type="button">Next programme</button></div>';
+        let ready=false, recoveryTimer=null;
+        const directEmbed=()=>{
+          if(!mount.isConnected)return;
+          try{ytPlayer?.destroy?.();}catch(_){}
+          const frame=document.createElement("iframe");
+          frame.title=item.title||"THOCI TV programme";
+          frame.src="https://www.youtube-nocookie.com/embed/"+kind.id+"?autoplay=1&mute=1&playsinline=1&controls=1&rel=0&modestbranding=1";
+          frame.allow="autoplay; encrypted-media; picture-in-picture; fullscreen";
+          frame.allowFullscreen=true;
+          frame.referrerPolicy="strict-origin-when-cross-origin";
+          frame.style.cssText="width:100%;height:100%;min-height:220px;aspect-ratio:16/9;border:0;display:block;background:#000";
+          const host=$("#thociYouTubePlayer");if(host){host.innerHTML="";host.appendChild(frame);}
+          status("Playing in the embedded THOCI TV player. If autoplay is blocked, tap Play inside the video.");
+        };
+        const startDirect=()=>{directEmbed();};
+        $("#thociYTStart",mount)?.addEventListener("click",startDirect);
+        $("#thociYTNextFallback",mount)?.addEventListener("click",next);
+        status("Connecting to the video provider…");
+        loadYT(ok=>{
+          if(!ok){directEmbed();return;}
+          const vars={autoplay:1,controls:1,rel:0,playsinline:1,origin:location.origin,enablejsapi:1};
+          if(kind.list){vars.listType="playlist";vars.list=kind.list;vars.loop=1;vars.playlist=kind.list;}
+          try{
+            ytPlayer=new YT.Player("thociYouTubePlayer",{videoId:kind.id,playerVars:vars,events:{
+              onReady:e=>{ready=true;if(recoveryTimer)clearTimeout(recoveryTimer);try{e.target.mute();e.target.setVolume(85);e.target.playVideo();}catch(_){directEmbed();}status("Programme ready • playing muted initially; tap the player sound control for audio.");},
+              onStateChange:e=>{if(e.data===YT.PlayerState.ENDED){const data=e.target.getPlaylist?.()||[];const pos=e.target.getPlaylistIndex?.()??0;if(!kind.list||!data.length||pos>=data.length-1)next();}},
+              onError:e=>{status("This video cannot play in the embedded player ("+e.data+"). Trying the alternate player…");setTimeout(()=>{if(mount.isConnected)directEmbed();},700);},
+              onAutoplayBlocked:()=>status("Tap Play inside the video to begin; the channel will continue automatically where supported.")
+            }});
+            recoveryTimer=setTimeout(()=>{if(!ready&&mount.isConnected){status("The video player is slow to respond. Switching player…");directEmbed();}},16000);
+          }catch(err){console.warn("THOCI YouTube player initialisation failed",err);directEmbed();}
+        });
       }else{
         player().innerHTML='<div style="color:white;text-align:center;padding:30px"><p>Externally hosted programme</p><a class="btn" href="'+esc(url)+'" target="_blank" rel="noopener">Open programme</a><p><button class="btn ghost" id="thociExternalNext">Next programme</button></p></div>';
         document.getElementById("thociExternalNext")?.addEventListener("click",next);status("External link • use Next to continue");
