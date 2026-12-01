@@ -7,7 +7,7 @@
   };
   const esc = s => String(s ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const $ = (root,sel) => root.querySelector(sel);
-  let currentUser=null, currentProfile=null, activeGroup=null, channel=null, groups=[];
+  let currentUser=null, currentProfile=null, activeGroup=null, channel=null, groups=[], activeConversation=null, dmChannel=null, mediaRecorder=null, recordedChunks=[];
   function mount(){
     if(document.getElementById("heirsOnlineChurch")) return document.getElementById("heirsOnlineChurch");
     const nav=document.querySelector("#links");
@@ -27,10 +27,10 @@
             <form id="heirsAuthForm" class="heirs-form"><h3 id="heirsAuthTitle">Member sign in</h3><label id="heirsNameWrap" hidden>Full name<input name="name" autocomplete="name" maxlength="100"></label><label>Email address<input name="email" type="email" required autocomplete="email"></label><label>Password<input name="password" type="password" required minlength="8" autocomplete="current-password"></label><button class="heirs-primary" id="heirsAuthSubmit">Sign in</button><button type="button" class="heirs-link" id="heirsAuthToggle">New here? Create an account</button><p class="heirs-feedback" id="heirsAuthFeedback" role="status"></p></form>
           </div>
           <div id="heirsWorkspace" hidden>
-            <div class="heirs-tabs"><button class="active" data-heirs-tab="fellowship">Fellowship</button><button data-heirs-tab="services">Church life</button><button data-heirs-tab="profile">My membership</button></div>
+            <div class="heirs-tabs"><button class="active" data-heirs-tab="fellowship">Fellowship</button><button data-heirs-tab="messages">Private messages</button><button data-heirs-tab="members">Member directory</button><button data-heirs-tab="services">Church life</button><button data-heirs-tab="attendance">Attendance</button><button data-heirs-tab="admin" id="heirsAdminTab" hidden>Leadership</button><button data-heirs-tab="profile">My membership</button></div>
             <div id="heirsFellowship" class="heirs-fellowship">
               <aside class="heirs-groups"><div class="heirs-group-heading"><div><b>My fellowship</b><small>Church groups</small></div><button id="heirsRefreshGroups" title="Refresh groups">↻</button></div><div id="heirsGroupList"></div><p class="heirs-small">Join a public group to participate. Private ministry groups are managed by church leaders.</p></aside>
-              <section class="heirs-chat"><div class="heirs-chat-head"><div><b id="heirsChatTitle">Choose a group</b><small id="heirsChatMeta">Your global church community</small></div><span class="heirs-secure">● MEMBER SPACE</span></div><div id="heirsMessages" class="heirs-messages"><div class="heirs-empty">Select a fellowship group to view its conversation.</div></div><form id="heirsMessageForm" class="heirs-compose"><input name="message" id="heirsMessageInput" placeholder="Write a message to your fellowship…" maxlength="4000" autocomplete="off" required><button class="heirs-primary" type="submit">Send</button></form><p class="heirs-small" id="heirsChatFeedback" aria-live="polite">Please communicate with kindness and respect.</p></section>
+              <section class="heirs-chat"><div class="heirs-chat-head"><div><b id="heirsChatTitle">Choose a group</b><small id="heirsChatMeta">Your global church community</small></div><span class="heirs-secure">● MEMBER SPACE</span></div><div id="heirsMessages" class="heirs-messages"><div class="heirs-empty">Select a fellowship group to view its conversation.</div></div><form id="heirsMessageForm" class="heirs-compose"><input name="message" id="heirsMessageInput" placeholder="Write a message to your fellowship…" maxlength="4000" autocomplete="off"><label class="heirs-file-label" title="Attach image, audio or document">＋<input id="heirsGroupFile" type="file" accept="image/jpeg,image/png,image/webp,audio/webm,audio/ogg,audio/mpeg,video/mp4,application/pdf" hidden></label><button class="heirs-primary" type="submit">Send</button></form><div class="heirs-tools"><button type="button" id="heirsRecordVoice">🎙 Record voice note</button><span id="heirsVoiceStatus" aria-live="polite"></span></div><p class="heirs-small" id="heirsChatFeedback" aria-live="polite">Please communicate with kindness and respect.</p></section>
             </div>
             <div id="heirsServices" class="heirs-info-grid" hidden>
               <article><span>📺</span><h3>Worship together</h3><p>Watch THOCI TV broadcasts and join scheduled online services.</p><a href="#live">Open THOCI Live →</a></article>
@@ -40,7 +40,12 @@
               <article><span>📢</span><h3>Official announcements</h3><p>Receive ministry updates from authorized church leaders.</p><button data-open-group="heir-general-announcements">View announcements →</button></article>
               <article><span>🤝</span><h3>Departments</h3><p>Find your fellowship in the ministry departments.</p><div>Women • Men • Youth • Choir • Workers</div></article>
             </div>
-            <div id="heirsProfile" class="heirs-profile" hidden><h3>My membership profile</h3><form id="heirsProfileForm" class="heirs-profile-form"><label>Full name<input name="display_name" required maxlength="100"></label><label>Country<input name="country" maxlength="80"></label><label>City<input name="city" maxlength="80"></label><label>Department<input name="department" maxlength="100" placeholder="e.g. Youth, Choir, Prayer"></label><label>Profile photo URL<input name="avatar_url" type="url" placeholder="https://…"></label><button class="heirs-primary">Save profile</button></form><div class="heirs-member-card"><small>HEIRS ONLINE CHURCH</small><b id="heirsMembershipNo">Membership number pending</b><span id="heirsMembershipRole">Member</span></div></div>
+            
+            <div id="heirsMembers" class="heirs-panel" hidden><div class="heirs-panel-head"><div><h3>Heirs member directory</h3><p>Find members and start a private conversation.</p></div><input id="heirsMemberSearch" type="search" placeholder="Search name, city, country or department"></div><div id="heirsMemberList" class="heirs-member-grid"></div></div>
+            <div id="heirsPrivateMessages" class="heirs-panel" hidden><div class="heirs-panel-head"><div><h3>Private messages</h3><p>One-to-one member conversations.</p></div><button id="heirsRefreshDM" type="button">Refresh</button></div><div class="heirs-dm-layout"><aside id="heirsConversationList" class="heirs-conversation-list">Select a member from the directory to start a conversation.</aside><section class="heirs-dm-chat"><div id="heirsDMTitle" class="heirs-chat-head">Choose a conversation</div><div id="heirsDMMessages" class="heirs-messages"></div><form id="heirsDMForm" class="heirs-compose"><input id="heirsDMInput" name="message" placeholder="Write a private message…" maxlength="4000" autocomplete="off"><label class="heirs-file-label" title="Attach a file">＋<input id="heirsDMFile" type="file" accept="image/jpeg,image/png,image/webp,audio/webm,audio/ogg,audio/mpeg,video/mp4,application/pdf" hidden></label><button class="heirs-primary" type="submit">Send</button></form><p id="heirsDMFeedback" class="heirs-small" aria-live="polite"></p></section></div></div>
+            <div id="heirsAttendance" class="heirs-panel" hidden><div class="heirs-panel-head"><div><h3>Church attendance</h3><p>Check in to online services and fellowship events.</p></div></div><div id="heirsAttendanceList"></div><form id="heirsAttendanceCreate" class="heirs-inline-form" hidden><input name="title" placeholder="Service or event title" required><select name="event_type"><option value="service">Service</option><option value="prayer">Prayer meeting</option><option value="conference">Conference</option><option value="bible_study">Bible study</option></select><input name="starts_at" type="datetime-local" required><input name="location" placeholder="Location or Online"><input name="meeting_url" type="url" placeholder="Meeting link (optional)"><button class="heirs-primary">Create attendance event</button></form><p id="heirsAttendanceFeedback" class="heirs-small"></p></div>
+            <div id="heirsAdmin" class="heirs-panel" hidden><div class="heirs-panel-head"><div><h3>Church leadership dashboard</h3><p>Manage member roles and fellowship group access.</p></div><button id="heirsAdminRefresh" type="button">Refresh</button></div><div id="heirsAdminStats" class="heirs-stats"></div><div id="heirsAdminMembers"></div></div>
+<div id="heirsProfile" class="heirs-profile" hidden><h3>My membership profile</h3><form id="heirsProfileForm" class="heirs-profile-form"><label>Full name<input name="display_name" required maxlength="100"></label><label>Country<input name="country" maxlength="80"></label><label>City<input name="city" maxlength="80"></label><label>Department<input name="department" maxlength="100" placeholder="e.g. Youth, Choir, Prayer"></label><label>Profile photo URL<input name="avatar_url" type="url" placeholder="https://…"></label><button class="heirs-primary">Save profile</button></form><div class="heirs-member-card"><small>HEIRS ONLINE CHURCH</small><b id="heirsMembershipNo">Membership number pending</b><span id="heirsMembershipRole">Member</span></div></div>
           </div>
           <div class="heirs-footnote">HEIRS ONLINE CHURCH is the global online congregation of The Heirs Of Christ International. Please protect your password and never share private information in public groups.</div>
         </div>
@@ -64,6 +69,14 @@
     });
     $("#heirsAuthForm",root).addEventListener("submit",authSubmit);
     $("#heirsMessageForm",root).addEventListener("submit",sendMessage);
+    $("#heirsGroupFile",root).addEventListener("change",e=>sendGroupAttachment(e.target.files[0]));
+    $("#heirsRecordVoice",root).addEventListener("click",toggleVoiceRecording);
+    $("#heirsMemberSearch",root).addEventListener("input",loadMembers);
+    $("#heirsRefreshDM",root).addEventListener("click",loadConversations);
+    $("#heirsDMForm",root).addEventListener("submit",sendDirectMessage);
+    $("#heirsDMFile",root).addEventListener("change",e=>sendDirectAttachment(e.target.files[0]));
+    $("#heirsAttendanceCreate",root).addEventListener("submit",createAttendanceEvent);
+    $("#heirsAdminRefresh",root).addEventListener("click",loadAdminDashboard);
     $("#heirsRefreshGroups",root).addEventListener("click",loadGroups);
     $("#heirsProfileForm",root).addEventListener("submit",saveProfile);
     root.querySelectorAll("[data-heirs-tab]").forEach(b=>b.addEventListener("click",()=>switchTab(b.dataset.heirsTab,root)));
@@ -91,10 +104,10 @@
     currentProfile=data;
     $("#heirsAccount",root).innerHTML='<span>Signed in as <b>'+esc(data?.display_name||user.email)+'</b></span><button id="heirsSignOut" class="heirs-link">Sign out</button>';
     $("#heirsSignOut",root).addEventListener("click",()=>window.db.auth.signOut());
-    fillProfile(root);await loadGroups();await loadBranches();
+    fillProfile(root);$("#heirsAdminTab",root).hidden=!["admin","general_overseer","pastor"].includes(data?.role);$("#heirsAttendanceCreate",root).hidden=!["admin","general_overseer","pastor"].includes(data?.role);await loadGroups();await loadBranches();await loadMembers();await loadConversations();await loadNotifications();await loadAttendance();if(["admin","general_overseer","pastor"].includes(data?.role))await loadAdminDashboard();
     const general=groups.find(g=>g.slug==="heirs-general-assembly");if(general)await openGroup(general);
   }
-  function leave(){currentUser=null;currentProfile=null;activeGroup=null;const root=document.getElementById("heirsOnlineChurch");if(!root)return;$("#heirsWorkspace",root).hidden=true;$("#heirsAuth",root).hidden=false;$("#heirsAccount",root).textContent="";}
+  function leave(){if(dmChannel)window.db.removeChannel(dmChannel);if(channel)window.db.removeChannel(channel);currentUser=null;currentProfile=null;activeGroup=null;activeConversation=null;const root=document.getElementById("heirsOnlineChurch");if(!root)return;$("#heirsWorkspace",root).hidden=true;$("#heirsAuth",root).hidden=false;$("#heirsAccount",root).textContent="";}
   function fillProfile(root){const f=$("#heirsProfileForm",root);if(!f||!currentProfile)return;for(const k of ["display_name","country","city","department","avatar_url"])f.elements[k].value=currentProfile[k]||"";$("#heirsMembershipNo",root).textContent=currentProfile.membership_number||"Membership number pending";$("#heirsMembershipRole",root).textContent=(currentProfile.role||"member").replaceAll("_"," ");}
   async function loadGroups(){
     if(!currentUser)return;const root=document.getElementById("heirsOnlineChurch"),list=$("#heirsGroupList",root);
@@ -130,7 +143,7 @@
       const chips=emojis.map(e=>{const count=mine.filter(r=>r.emoji===e).length;const selected=mine.some(r=>r.emoji===e&&r.user_id===currentUser.id);return '<button class="heirs-reaction '+(selected?"selected":"")+'" data-react-msg="'+m.id+'" data-react-emoji="'+e+'" aria-label="React '+e+'">'+e+(count?" "+count:"")+'</button>';}).join("");
       return '<article class="heirs-message '+(m.sender_id===currentUser.id?'mine':'')+'"><b>'+esc(m.heirs_profiles?.display_name||"Heirs member")+'</b><p>'+esc(m.body||"")+'</p><time>'+new Date(m.created_at).toLocaleString()+(m.edited_at?" · edited":"")+'</time><div class="heirs-reactions">'+chips+'</div></article>';
     }).join("")||'<div class="heirs-empty">No messages yet. Start a kind and encouraging conversation.</div>';
-    box.querySelectorAll("[data-react-msg]").forEach(btn=>btn.addEventListener("click",()=>toggleReaction(btn.dataset.reactMsg,btn.dataset.reactEmoji)));
+    box.querySelectorAll("[data-react-msg]").forEach(btn=>btn.addEventListener("click",()=>toggleReaction(btn.dataset.reactMsg,btn.dataset.reactEmoji)));\n    box.querySelectorAll("[data-storage-path]").forEach(a=>a.addEventListener("click",async e=>{e.preventDefault();const {data,error}=await window.db.storage.from("heirs-media").createSignedUrl(a.dataset.storagePath,300);if(error)$("#heirsChatFeedback",root).textContent=error.message;else window.open(data.signedUrl,"_blank","noopener");}));
     box.scrollTop=box.scrollHeight;
   }
   async function toggleReaction(messageId,emoji){
@@ -144,12 +157,111 @@
     const {error}=await window.db.from("heirs_messages").insert({group_id:activeGroup.id,sender_id:currentUser.id,message_type:"text",body});
     if(error){$("#heirsChatFeedback",root).textContent=error.message;return;}input.value="";await loadMessages();
   }
+
+  async function loadMembers(){
+    if(!currentUser)return;const root=document.getElementById("heirsOnlineChurch"),box=$("#heirsMemberList",root),q=$("#heirsMemberSearch",root).value.trim();
+    let req=window.db.from("heirs_profiles").select("user_id,display_name,avatar_url,country,city,department,role").neq("user_id",currentUser.id).order("display_name").limit(100);
+    if(q)req=req.or("display_name.ilike.%"+q+"%,country.ilike.%"+q+"%,city.ilike.%"+q+"%,department.ilike.%"+q+"%");
+    const {data,error}=await req;if(error){box.textContent=error.message;return;}
+    box.innerHTML=(data||[]).map(p=>'<article class="heirs-member-tile"><div class="heirs-avatar">'+(p.avatar_url?'<img src="'+esc(p.avatar_url)+'" alt="">':'✦')+'</div><div><b>'+esc(p.display_name)+'</b><small>'+esc([p.department,p.city,p.country].filter(Boolean).join(" • ")||"Heirs member")+'</small><span>'+esc((p.role||"member").replaceAll("_"," "))+'</span></div><button data-message-member="'+p.user_id+'">Message</button></article>').join("")||'<p class="heirs-empty">No members found.</p>';
+    box.querySelectorAll("[data-message-member]").forEach(b=>b.addEventListener("click",()=>startConversation(b.dataset.messageMember)));
+  }
+  async function startConversation(userId){
+    const {data,error}=await window.db.rpc("heirs_start_conversation",{target_user:userId});
+    if(error){$("#heirsDMFeedback",document.getElementById("heirsOnlineChurch")).textContent=error.message;return;}
+    activeConversation=data;switchTab("messages",document.getElementById("heirsOnlineChurch"));await loadConversations();await openConversation(data);
+  }
+  async function loadConversations(){
+    if(!currentUser)return;const root=document.getElementById("heirsOnlineChurch"),box=$("#heirsConversationList",root);
+    const {data:members,error}=await window.db.from("heirs_conversation_members").select("conversation_id,last_read_at,heirs_conversations(last_message_at)").eq("user_id",currentUser.id).order("joined_at",{ascending:false});
+    if(error){box.textContent=error.message;return;}
+    const rows=members||[];if(!rows.length){box.innerHTML='<p class="heirs-empty">Your private conversations will appear here. Visit the member directory to start one.</p>';return;}
+    const ids=rows.map(x=>x.conversation_id);
+    const {data:others}=await window.db.from("heirs_conversation_members").select("conversation_id,user_id,heirs_profiles(display_name,avatar_url)").in("conversation_id",ids).neq("user_id",currentUser.id);
+    box.innerHTML=rows.map(c=>{const other=(others||[]).find(o=>o.conversation_id===c.conversation_id);return '<button class="heirs-conversation '+(activeConversation===c.conversation_id?'selected':'')+'" data-conversation="'+c.conversation_id+'"><b>'+esc(other?.heirs_profiles?.display_name||"Heirs member")+'</b><small>'+new Date(c.heirs_conversations?.last_message_at||Date.now()).toLocaleString()+'</small></button>';}).join("");
+    box.querySelectorAll("[data-conversation]").forEach(b=>b.addEventListener("click",()=>openConversation(b.dataset.conversation)));
+  }
+  async function openConversation(id){
+    activeConversation=id;const root=document.getElementById("heirsOnlineChurch");
+    const {data:members}=await window.db.from("heirs_conversation_members").select("user_id,heirs_profiles(display_name)").eq("conversation_id",id).neq("user_id",currentUser.id);
+    $("#heirsDMTitle",root).textContent=members?.[0]?.heirs_profiles?.display_name||"Private conversation";
+    await loadDirectMessages();
+    if(dmChannel)window.db.removeChannel(dmChannel);
+    dmChannel=window.db.channel("heirs-dm-"+id).on("postgres_changes",{event:"*",schema:"public",table:"heirs_direct_messages",filter:"conversation_id=eq."+id},loadDirectMessages).subscribe();
+    await window.db.from("heirs_conversation_members").update({last_read_at:new Date().toISOString()}).eq("conversation_id",id).eq("user_id",currentUser.id);
+    await loadConversations();
+  }
+  async function loadDirectMessages(){
+    if(!activeConversation)return;const root=document.getElementById("heirsOnlineChurch"),box=$("#heirsDMMessages",root);
+    const {data,error}=await window.db.from("heirs_direct_messages").select("id,sender_id,body,attachment_path,attachment_name,attachment_type,created_at").eq("conversation_id",activeConversation).is("deleted_at",null).order("created_at").limit(150);
+    if(error){box.textContent=error.message;return;}
+    box.innerHTML=(data||[]).map(m=>'<article class="heirs-message '+(m.sender_id===currentUser.id?'mine':'')+'"><p>'+esc(m.body||"")+'</p>'+(m.attachment_path?'<a class="heirs-attachment" data-storage-path="'+esc(m.attachment_path)+'">📎 '+esc(m.attachment_name||"Attachment")+'</a>':'')+'<time>'+new Date(m.created_at).toLocaleString()+'</time></article>').join("")||'<p class="heirs-empty">Start a private conversation.</p>';
+    box.querySelectorAll("[data-storage-path]").forEach(a=>a.addEventListener("click",async e=>{e.preventDefault();const {data,error}=await window.db.storage.from("heirs-media").createSignedUrl(a.dataset.storagePath,300);if(error)$("#heirsDMFeedback",root).textContent=error.message;else window.open(data.signedUrl,"_blank","noopener");}));
+    box.scrollTop=box.scrollHeight;
+  }
+  async function uploadHeirsFile(file){
+    if(!file)return null;if(file.size>15*1024*1024)throw new Error("Files must be 15 MB or smaller.");
+    const path=currentUser.id+"/"+crypto.randomUUID()+"-"+file.name.replace(/[^a-zA-Z0-9._-]/g,"_");
+    const {error}=await window.db.storage.from("heirs-media").upload(path,file,{contentType:file.type,upsert:false});if(error)throw error;
+    return path;
+  }
+  async function sendDirectMessage(e){
+    e.preventDefault();if(!activeConversation)return;const root=document.getElementById("heirsOnlineChurch"),f=e.currentTarget,body=f.elements.message.value.trim();
+    if(!body){$("#heirsDMFeedback",root).textContent="Write a message or attach a file.";return;}
+    const {error}=await window.db.from("heirs_direct_messages").insert({conversation_id:activeConversation,sender_id:currentUser.id,body});
+    if(error)$("#heirsDMFeedback",root).textContent=error.message;else{f.reset();$("#heirsDMFeedback",root).textContent="Message sent.";await loadDirectMessages();}
+  }
+  async function sendDirectAttachment(file){
+    if(!file||!activeConversation)return;const root=document.getElementById("heirsOnlineChurch");try{const path=await uploadHeirsFile(file);const {error}=await window.db.from("heirs_direct_messages").insert({conversation_id:activeConversation,sender_id:currentUser.id,attachment_path:path,attachment_name:file.name,attachment_type:file.type});if(error)throw error;await loadDirectMessages();}catch(e){$("#heirsDMFeedback",root).textContent=e.message;}finally{$("#heirsDMFile",root).value="";}
+  }
+  async function sendGroupAttachment(file){
+    if(!file||!activeGroup)return;const root=document.getElementById("heirsOnlineChurch");try{const path=await uploadHeirsFile(file);const type=file.type.startsWith("image/")?"image":file.type.startsWith("audio/")?"audio":file.type.startsWith("video/")?"video":"file";const {error}=await window.db.from("heirs_messages").insert({group_id:activeGroup.id,sender_id:currentUser.id,message_type:type,body:null,attachment_url:path,attachment_name:file.name});if(error)throw error;await loadMessages();}catch(e){$("#heirsChatFeedback",root).textContent=e.message;}finally{$("#heirsGroupFile",root).value="";}
+  }
+  async function toggleVoiceRecording(){
+    const root=document.getElementById("heirsOnlineChurch"),btn=$("#heirsRecordVoice",root),status=$("#heirsVoiceStatus",root);
+    if(mediaRecorder&&mediaRecorder.state==="recording"){mediaRecorder.stop();btn.textContent="🎙 Record voice note";return;}
+    if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){status.textContent="Voice recording is not supported by this browser.";return;}
+    try{const stream=await navigator.mediaDevices.getUserMedia({audio:true});recordedChunks=[];mediaRecorder=new MediaRecorder(stream);mediaRecorder.ondataavailable=e=>{if(e.data.size)recordedChunks.push(e.data);};mediaRecorder.onstop=async()=>{stream.getTracks().forEach(t=>t.stop());const blob=new Blob(recordedChunks,{type:mediaRecorder.mimeType||"audio/webm"});const file=new File([blob],"voice-note.webm",{type:blob.type});try{const path=await uploadHeirsFile(file);const {error}=await window.db.from("heirs_messages").insert({group_id:activeGroup.id,sender_id:currentUser.id,message_type:"audio",attachment_url:path,attachment_name:"Voice note"});if(error)throw error;status.textContent="Voice note sent.";await loadMessages();}catch(e){status.textContent=e.message;}};mediaRecorder.start();btn.textContent="■ Stop and send";status.textContent="Recording…";}catch(e){status.textContent="Microphone permission was not granted: "+e.message;}
+  }
+  async function loadNotifications(){
+    if(!currentUser)return;const {data}=await window.db.from("heirs_notifications").select("id,title,body,created_at,is_read").eq("user_id",currentUser.id).eq("is_read",false).order("created_at",{ascending:false}).limit(20);
+    const root=document.getElementById("heirsOnlineChurch"),account=$("#heirsAccount",root);if(!account)return;
+    const count=(data||[]).length;let badge=$("#heirsNotificationBadge",account);if(!badge){badge=document.createElement("button");badge.id="heirsNotificationBadge";badge.className="heirs-notification-badge";badge.title="Unread notifications";account.prepend(badge);}
+    badge.textContent="🔔 "+count;badge.onclick=async()=>{const {data:all}=await window.db.from("heirs_notifications").select("id,title,body,created_at").eq("user_id",currentUser.id).order("created_at",{ascending:false}).limit(30);alert((all||[]).map(n=>new Date(n.created_at).toLocaleString()+" — "+n.title+"
+"+(n.body||"")).join("
+
+")||"No notifications.");await window.db.from("heirs_notifications").update({is_read:true}).eq("user_id",currentUser.id);await loadNotifications();};
+    if(window.heirsNotificationChannel)window.db.removeChannel(window.heirsNotificationChannel);
+    window.heirsNotificationChannel=window.db.channel("heirs-notifications-"+currentUser.id).on("postgres_changes",{event:"INSERT",schema:"public",table:"heirs_notifications",filter:"user_id=eq."+currentUser.id},loadNotifications).subscribe();
+  }
+  async function loadAttendance(){
+    if(!currentUser)return;const root=document.getElementById("heirsOnlineChurch"),box=$("#heirsAttendanceList",root);
+    const {data,error}=await window.db.from("heirs_attendance_events").select("id,title,event_type,starts_at,ends_at,location,meeting_url,is_open").order("starts_at",{ascending:false}).limit(30);
+    if(error){box.textContent=error.message;return;}
+    const ids=(data||[]).map(e=>e.id);let mine=[];
+    if(ids.length){const r=await window.db.from("heirs_attendance").select("event_id,checked_in_at").eq("user_id",currentUser.id).in("event_id",ids);mine=r.data||[];}
+    box.innerHTML=(data||[]).map(ev=>{const checked=mine.find(x=>x.event_id===ev.id);return '<article class="heirs-event"><div><b>'+esc(ev.title)+'</b><small>'+esc(ev.event_type)+' • '+new Date(ev.starts_at).toLocaleString()+' • '+esc(ev.location||"Online")+'</small></div>'+(checked?'<span class="heirs-joined">Checked in</span>':ev.is_open?'<button data-checkin="'+ev.id+'">Check in</button>':'<span>Closed</span>')+(ev.meeting_url?'<a href="'+esc(ev.meeting_url)+'" target="_blank" rel="noopener">Join meeting</a>':'')+'</article>';}).join("")||'<p class="heirs-empty">No attendance events have been scheduled yet.</p>';
+    box.querySelectorAll("[data-checkin]").forEach(b=>b.addEventListener("click",async()=>{const {error}=await window.db.from("heirs_attendance").insert({event_id:b.dataset.checkin,user_id:currentUser.id,attendance_method:"online"});$("#heirsAttendanceFeedback",root).textContent=error?error.message:"Your attendance has been recorded.";await loadAttendance();}));
+  }
+  async function createAttendanceEvent(e){
+    e.preventDefault();const root=document.getElementById("heirsOnlineChurch"),f=e.currentTarget,v=Object.fromEntries(new FormData(f).entries());v.starts_at=new Date(v.starts_at).toISOString();v.created_by=currentUser.id;
+    const {error}=await window.db.from("heirs_attendance_events").insert(v);$("#heirsAttendanceFeedback",root).textContent=error?error.message:"Attendance event created.";if(!error){f.reset();await loadAttendance();}
+  }
+  async function loadAdminDashboard(){
+    if(!currentUser||!["admin","general_overseer","pastor"].includes(currentProfile?.role))return;const root=document.getElementById("heirsOnlineChurch");
+    const [p,g,a]=await Promise.all([window.db.from("heirs_profiles").select("user_id,display_name,role,country,city,department,created_at").order("created_at",{ascending:false}).limit(300),window.db.from("heirs_groups").select("id,name,visibility,is_active"),window.db.from("heirs_attendance").select("event_id,user_id")]);
+    if(p.error){$("#heirsAdminMembers",root).textContent=p.error.message;return;}
+    $("#heirsAdminStats",root).innerHTML='<div><b>'+p.data.length+'</b><small>Members listed</small></div><div><b>'+(g.data||[]).length+'</b><small>Fellowship groups</small></div><div><b>'+(a.data||[]).length+'</b><small>Attendance records</small></div>';
+    const canAssign=currentProfile.role==="admin"||currentProfile.role==="general_overseer";
+    $("#heirsAdminMembers",root).innerHTML=(p.data||[]).map(m=>'<article class="heirs-admin-member"><div><b>'+esc(m.display_name)+'</b><small>'+esc([m.country,m.city,m.department].filter(Boolean).join(" • "))+'</small></div><select data-role-user="'+m.user_id+'" '+(!canAssign||m.user_id===currentUser.id?'disabled':'')+'>'+["member","moderator","pastor","branch_coordinator","admin","general_overseer"].map(r=>'<option value="'+r+'" '+(m.role===r?'selected':'')+'>'+r.replaceAll("_"," ")+'</option>').join("")+'</select></article>').join("");
+    $("#heirsAdminMembers",root).querySelectorAll("[data-role-user]").forEach(s=>s.addEventListener("change",async()=>{const {error}=await window.db.from("heirs_profiles").update({role:s.value}).eq("user_id",s.dataset.roleUser);$("#heirsAttendanceFeedback",root).textContent=error?error.message:"Member role updated.";await loadAdminDashboard();}));
+  }
   async function saveProfile(e){
     e.preventDefault();const root=document.getElementById("heirsOnlineChurch"),f=e.currentTarget,values=Object.fromEntries(["display_name","country","city","department","avatar_url"].map(k=>[k,f.elements[k].value.trim()||null]));
     const {data,error}=await window.db.from("heirs_profiles").update({...values,updated_at:new Date().toISOString()}).eq("user_id",currentUser.id).select("*").single();
     $("#heirsChatFeedback",root).textContent=error?error.message:"Your membership profile has been updated.";if(!error){currentProfile=data;$("#heirsAccount",root).querySelector("b").textContent=data.display_name;fillProfile(root);}
   }
   async function loadBranches(){const root=document.getElementById("heirsOnlineChurch");const {data}=await window.db.from("heirs_branches").select("name,city,country").eq("is_active",true).order("country");$("#heirsBranchList",root).textContent=(data||[]).map(b=>b.name+" — "+[b.city,b.country].filter(Boolean).join(", ")).join(" • ")||"International branches will appear here as they are established.";}
-  function switchTab(tab,root){root.querySelectorAll("[data-heirs-tab]").forEach(b=>b.classList.toggle("active",b.dataset.heirsTab===tab));$("#heirsFellowship",root).hidden=tab!=="fellowship";$("#heirsServices",root).hidden=tab!=="services";$("#heirsProfile",root).hidden=tab!=="profile";}
+  function switchTab(tab,root){root.querySelectorAll("[data-heirs-tab]").forEach(b=>b.classList.toggle("active",b.dataset.heirsTab===tab));$("#heirsFellowship",root).hidden=tab!=="fellowship";$("#heirsServices",root).hidden=tab!=="services";$("#heirsProfile",root).hidden=tab!=="profile";$("#heirsPrivateMessages",root).hidden=tab!=="messages";$("#heirsMembers",root).hidden=tab!=="members";$("#heirsAttendance",root).hidden=tab!=="attendance";$("#heirsAdmin",root).hidden=tab!=="admin";if(tab==="members")loadMembers();if(tab==="messages")loadConversations();if(tab==="attendance")loadAttendance();if(tab==="admin")loadAdminDashboard();}
   waitForDb();
 })();
