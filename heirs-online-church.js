@@ -56,15 +56,23 @@
   async function boot(){
     const root=mount();
     function showChurchPage(){
-      document.querySelectorAll(".page").forEach(p=>p.classList.toggle("active",p.id==="heirs-online-church"));
-      document.getElementById("public")?.classList.remove("hide");
+      const page=document.getElementById("heirs-online-church");
+      const publicRoot=document.getElementById("public");
+      if(publicRoot){publicRoot.classList.remove("hide");publicRoot.style.removeProperty("display");}
       document.getElementById("admin")?.classList.remove("active");
-      if(location.hash!=="#heirs-online-church")location.hash="heirs-online-church";
+      document.querySelectorAll("#public .page").forEach(p=>p.classList.toggle("active",p.id==="heirs-online-church"));
+      if(page){page.hidden=false;page.style.setProperty("display","block","important");}
+      if(location.hash!=="#heirs-online-church")history.replaceState(null,"",location.pathname+location.search+"#heirs-online-church");
       window.scrollTo(0,0);
     }
     document.addEventListener("click",e=>{
       const a=e.target.closest('a[href="#heirs-online-church"]');
-      if(a){e.preventDefault();showChurchPage();}
+      if(a){
+        e.preventDefault();
+        showChurchPage();
+        // The public JOIN button should take visitors straight to registration.
+        setTimeout(()=>{if(authForm.dataset.mode!=="signup")toggleSignup(true);},0);
+      }
     });
     if(location.hash==="#heirs-online-church")showChurchPage();
     const authForm=$("#heirsAuthForm",root), authToggle=$("#heirsAuthToggle",root), nameWrap=$("#heirsNameWrap",root);
