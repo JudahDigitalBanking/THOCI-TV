@@ -158,9 +158,11 @@
         const v=document.getElementById("thociContinuousMedia");attachHls(v,url);v.addEventListener("error",()=>status("Stream unavailable. Check the HLS source and internet connection."));
         v.play().then(()=>status("Adaptive HLS stream playing")).catch(()=>status("Tap Play once to start. Video quality adapts to your connection."));
       }else if(kind.type==="file"){
-        player().innerHTML='<video id="thociContinuousMedia" controls autoplay playsinline preload="auto" style="width:100%;height:100%;max-height:70vh;background:#000" src="'+esc(url)+'"></video>';
-        const v=document.getElementById("thociContinuousMedia");v.addEventListener("ended",next);v.addEventListener("error",()=>{status("Programme unavailable; advancing…");setTimeout(next,1200);});
-        v.muted=false;v.play().then(()=>status("Playing with sound • next video starts automatically")).catch(()=>{v.muted=true;v.play().then(()=>status("Autoplay started muted; tap the sound control to enable audio")).catch(()=>status("Your browser blocked autoplay. Tap the player once to start."));});
+        player().innerHTML='<video id="thociContinuousMedia" controls autoplay muted playsinline webkit-playsinline preload="auto" style="width:100%;height:100%;max-height:70vh;aspect-ratio:16/9;background:#000" src="'+esc(url)+'"></video><p style="color:white;text-align:center;margin:8px 0">If sound is off, tap the speaker icon on the video controls.</p>';
+        const v=document.getElementById("thociContinuousMedia");v.addEventListener("ended",next);v.addEventListener("error",()=>{status("This hosted video could not be fetched. Skipping to the next programme…");setTimeout(next,1800);});
+        v.addEventListener("playing",()=>status("THOCI TV advert is playing • tap the speaker icon for sound"),{once:true});
+        v.addEventListener("stalled",()=>status("Buffering the THOCI TV programme…"));
+        v.play().catch(()=>status("Tap the video Play button once to start the channel."));
       }else if(kind.type==="facebook"){
         const fb="https://www.facebook.com/plugins/video.php?href="+encodeURIComponent(url)+"&show_text=0&autoplay=1";
         player().innerHTML='<iframe title="'+esc(item.title)+'" src="'+fb+'" style="width:100%;aspect-ratio:16/9;border:0;background:#000" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe><p style="color:white;text-align:center"><button class="btn" id="thociExternalNext">Next programme</button></p>';
@@ -228,7 +230,9 @@
       for(let i=0;i<count;i++){if(movies[i])ordered.push(movies[i]);if(gospel[i])ordered.push(gospel[i]);if(sermons[i])ordered.push(sermons[i]);if(remaining[i])ordered.push(remaining[i]);}
       playlist=ordered.flatMap(item=>[item,{title:"THOCI — Raising Heirs • Taking Nations (Ministry Advert)",speaker:"The Heirs Of Christ International • THOCI TV",media_url:"",_kind:"promo",_after:item.title}]);
        const cinematicAdvert={title:"Apostle Professor Judah One Welcomes You – THOCI TV",speaker:"The Heirs Of Christ International • THOCI TV",media_url:"https://jqvwvayrjmwphgpdnrbm.supabase.co/storage/v1/object/public/thoci-media/video/9931714d-135b-4208-a29a-2845416a2ca8-THOCI_TV_Advert_Mobile.mp4",_kind:"video",playlist_category:"THOCI Advert"};
-       if(playlist.length>1)playlist.splice(2,0,cinematicAdvert);else playlist.push(cinematicAdvert);
+       // Start with the ministry's own hosted MP4 instead of relying on a third-party YouTube embed.
+       playlist=playlist.filter(x=>x.media_url!==cinematicAdvert.media_url);
+       playlist.unshift(cinematicAdvert);
       if(index>=playlist.length)index=0;
       renderQueue();
       if(playlist.length){started=true;show();}else status("Waiting for published videos and Gospel music.");
