@@ -383,5 +383,35 @@
   }
   async function loadBranches(){const root=document.getElementById("heirsOnlineChurch");const {data}=await window.db.from("heirs_branches").select("name,city,country").eq("is_active",true).order("country");$("#heirsBranchList",root).textContent=(data||[]).map(b=>b.name+" — "+[b.city,b.country].filter(Boolean).join(", ")).join(" • ")||"International branches will appear here as they are established.";}
   function switchTab(tab,root){root.querySelectorAll("[data-heirs-tab]").forEach(b=>b.classList.toggle("active",b.dataset.heirsTab===tab));$("#heirsFellowship",root).hidden=tab!=="fellowship";$("#heirsServices",root).hidden=tab!=="services";$("#heirsProfile",root).hidden=tab!=="profile";$("#heirsPrivateMessages",root).hidden=tab!=="messages";$("#heirsMembers",root).hidden=tab!=="members";$("#heirsAttendance",root).hidden=tab!=="attendance";$("#heirsAdmin",root).hidden=tab!=="admin";if(tab==="members")loadMembers();if(tab==="messages")loadConversations();if(tab==="attendance")loadAttendance();if(tab==="admin")loadAdminDashboard();}
+  // Mount the Online Church immediately, without waiting for Supabase/CDN.
+  // This guarantees the JOIN destination exists when the legacy THOCI routers run.
+  const earlyRoot=mount();
+  const earlyForm=$("#heirsAuthForm",earlyRoot);
+  const earlyName=$("#heirsNameWrap",earlyRoot);
+  const earlyToggle=$("#heirsAuthToggle",earlyRoot);
+  function earlyShowChurch(signup=true){
+    const page=document.getElementById("heirs-online-church");
+    const pub=document.getElementById("public");
+    pub?.classList.remove("hide");
+    document.getElementById("admin")?.classList.remove("active");
+    document.querySelectorAll("#public .page").forEach(p=>p.classList.toggle("active",p===page));
+    if(page){page.hidden=false;page.style.setProperty("display","block","important");}
+    if(signup && earlyForm && earlyName && earlyToggle){
+      earlyForm.dataset.mode="signup";
+      earlyName.hidden=false;earlyName.style.setProperty("display","grid","important");
+      earlyForm.elements.namedItem("name").required=true;
+      $("#heirsAuthTitle",earlyRoot).textContent="Create your account";
+      $("#heirsAuthSubmit",earlyRoot).textContent="Create account";
+      earlyToggle.textContent="Already a member? Sign in";
+      earlyForm.elements.namedItem("password").autocomplete="new-password";
+    }
+    if(location.hash!=="#heirs-online-church")history.replaceState(null,"",location.pathname+location.search+"#heirs-online-church");
+    window.scrollTo(0,0);
+  }
+  document.addEventListener("click",e=>{
+    const a=e.target.closest&&e.target.closest('a[href="#heirs-online-church"]');
+    if(a){e.preventDefault();earlyShowChurch(true);}
+  },true);
+  if(location.hash==="#heirs-online-church")earlyShowChurch(true);
   waitForDb();
 })();
