@@ -82,10 +82,36 @@
   }
   $("hymnSearch")?.addEventListener("input",renderHymns);
 
+  // Load the official leadership directory independently so delays or failures
+  // in other content categories cannot leave the public leadership page blank.
+  async function loadLeadership() {
+    const target=$("leadershipContent");
+    if(!target) return;
+    if(!window.db) {
+      target.innerHTML='<p class="empty">Connecting to the THOCI leadership directory…</p>';
+      return;
+    }
+    try {
+      const {data,error}=await window.db.from("thoci_content").select("id,title,summary,body,image_url,country,location,event_date,language,approved,published,created_at")
+        .eq("content_type","leadership").eq("published",true).eq("approved",true)
+        .order("created_at",{ascending:true}).limit(200);
+      if(error) throw error;
+      const leaders=(data||[]).slice().sort((a,b)=>leadershipIndex(a)-leadershipIndex(b));
+      target.innerHTML=leaders.length
+        ? leaders.map(x=>card(x,"leadership")).join("")
+        : '<p class="empty">The THOCI leadership directory is being updated. Please check again shortly.</p>';
+    } catch(error) {
+      console.error("THOCI leadership directory:",error);
+      target.innerHTML='<p class="empty">The leadership directory could not connect. Please refresh to try again.</p>';
+    }
+  }
+
   async function load() {
-    if (!window.db) return;
+    if (!window.db) { await loadLeadership(); return; }
+    await loadLeadership();
     const filter=$("contentLanguage")?.value || "";
     for (const [type,id] of Object.entries(mount)) {
+      if(type==="leadership") continue;
       const target=$(id); if(!target) continue;
       const {data,error}=await window.db.from("thoci_content").select("*")
         .eq("content_type",type).eq("published",true).eq("approved",true)
