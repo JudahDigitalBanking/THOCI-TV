@@ -90,7 +90,8 @@
       const {data,error}=await window.db.from("thoci_content").select("*")
         .eq("content_type",type).eq("published",true).eq("approved",true)
         .order("created_at",{ascending:false}).limit(type==="hymn"?500:100);
-      const chosen=(data||[]).filter(x=>!filter || type==="hymn" || (x.language||"English").toLowerCase()===filter.toLowerCase());
+      // Leadership is an official directory and must remain visible regardless of the language selected for articles and media.
+      const chosen=(data||[]).filter(x=>type==="leadership" || !filter || type==="hymn" || (x.language||"English").toLowerCase()===filter.toLowerCase());
       if(type==="leadership")chosen.sort((a,b)=>leadershipIndex(a)-leadershipIndex(b));
       if(type==="hymn") {
         chosen.sort((a,b)=>Number((a.title||"").match(/\d+/)?.[0]||999999)-Number((b.title||"").match(/\d+/)?.[0]||999999));
