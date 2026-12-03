@@ -87,22 +87,35 @@
   async function loadLeadership() {
     const target=$("leadershipContent");
     if(!target) return;
-    if(!window.db) {
-      target.innerHTML='<p class="empty">Connecting to the THOCI leadership directory…</p>';
-      return;
-    }
+    target.innerHTML='<p class="empty">Loading THOCI leadership…</p>';
     try {
-      const {data,error}=await window.db.from("thoci_content").select("id,title,summary,body,image_url,country,location,event_date,language,approved,published,created_at")
-        .eq("content_type","leadership").eq("published",true).eq("approved",true)
-        .order("created_at",{ascending:true}).limit(200);
-      if(error) throw error;
-      const leaders=(data||[]).slice().sort((a,b)=>leadershipIndex(a)-leadershipIndex(b));
+      // Use the public Supabase REST endpoint directly. The public directory must
+      // not depend on the Supabase JavaScript CDN/client being available.
+      const endpoint="https://jqvwvayrjmwphgpdnrbm.supabase.co/rest/v1/thoci_content";
+      const params=new URLSearchParams({
+        select:"id,title,summary,body,image_url,country,location,event_date,language,approved,published,created_at",
+        content_type:"eq.leadership",published:"eq.true",approved:"eq.true",
+        order:"created_at.asc",limit:"200"
+      });
+      const response=await fetch(endpoint+"?"+params.toString(),{
+        method:"GET",cache:"no-store",
+        headers:{
+          apikey:"sb_publishable_SH1gmg8dVbIFYZmiYeIDQA_ZLg8DnzP",
+          Accept:"application/json"
+        }
+      });
+      if(!response.ok) {
+        const detail=await response.text();
+        throw new Error("Directory request failed ("+response.status+"): "+detail.slice(0,240));
+      }
+      const data=await response.json();
+      const leaders=(Array.isArray(data)?data:[]).sort((a,b)=>leadershipIndex(a)-leadershipIndex(b));
       target.innerHTML=leaders.length
         ? leaders.map(x=>card(x,"leadership")).join("")
-        : '<p class="empty">The THOCI leadership directory is being updated. Please check again shortly.</p>';
+        : '<p class="empty">No published leadership profiles were returned. Please contact the THOCI TV administrator.</p>';
     } catch(error) {
       console.error("THOCI leadership directory:",error);
-      target.innerHTML='<p class="empty">The leadership directory could not connect. Please refresh to try again.</p>';
+      target.innerHTML='<p class="empty">Unable to load the leadership directory. Please check your connection and refresh.</p>';
     }
   }
 
