@@ -1,6 +1,7 @@
 /* THOCI TV app reach analytics — privacy-minimal first-party session counting. */
 (()=> {
  const endpoint="https://jqvwvayrjmwphgpdnrbm.supabase.co/functions/v1/thoci-audience";
+ if(!window.db&&window.supabase?.createClient)window.db=window.supabase.createClient("https://jqvwvayrjmwphgpdnrbm.supabase.co","sb_publishable_SH1gmg8dVbIFYZmiYeIDQA_ZLg8DnzP");
  const key="sb_publishable_SH1gmg8dVbIFYZmiYeIDQA_ZLg8DnzP";
  const visitorKey="thoci-app-visitor-v1";
  const visitorId=localStorage.getItem(visitorKey)||crypto.randomUUID();
