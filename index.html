@@ -575,7 +575,7 @@ if("serviceWorker" in navigator){
 <script>
 const SUPABASE_URL="https://jqvwvayrjmwphgpdnrbm.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY="sb_publishable_SH1gmg8dVbIFYZmiYeIDQA_ZLg8DnzP";
-const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);window.db=db;
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storage:window.localStorage}});window.db=db;
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const tables={videos:"thoci_videos",audios:"thoci_audios",events:"thoci_events"};
 let currentUser=null,isAdmin=false;
