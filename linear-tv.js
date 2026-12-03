@@ -15,7 +15,6 @@ function buildChannels(rows){
  const tabs=$("thociChannelTabs"),cards=$("thociChannelCards");
  tabs.innerHTML=channels.map((c,i)=>'<button type="button" class="btn '+(i===0?"blue":"ghost")+'" data-channel="'+i+'" style="white-space:nowrap">'+esc(c.name)+'</button>').join("");
  cards.innerHTML=channels.map((c,i)=>'<article class="card"><div class="thumb"><span>▶ THOCI TV</span></div><div class="card-body"><small>CHANNEL '+String(i+1).padStart(2,"0")+'</small><h3>'+esc(c.name)+'</h3><p>'+c.videos.length+' programmes in this playlist</p><button class="btn blue" type="button" data-channel="'+i+'">Watch channel →</button></div></article>').join("");
- tabs.querySelectorAll("[data-channel],").forEach(()=>{});
  tabs.querySelectorAll("[data-channel]").forEach(b=>b.addEventListener("click",()=>selectChannel(Number(b.dataset.channel))));
  cards.querySelectorAll("[data-channel]").forEach(b=>b.addEventListener("click",()=>{selectChannel(Number(b.dataset.channel));location.hash="#channels"}));
  if(channels.length)selectChannel(0);else status("No published videos are available yet. Upload and publish MP4 or supported YouTube/TikTok programmes in the THOCI TV dashboard.");
