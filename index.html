@@ -758,12 +758,9 @@ document.addEventListener('DOMContentLoaded',()=>{
      const tracks=await createLocalTracks({audio:true,video:{facingMode:cameraFacing,aspectRatio:{ideal:16/9},resolution:{width:1280,height:720},frameRate:24}});
      localTracks=tracks;videoTrack=tracks.find(t=>t.kind==="video")||null;audioTrack=tracks.find(t=>t.kind==="audio")||null;
      if(!videoTrack)throw new Error("No camera track was created. Check your phone camera permissions.");
-     const cameraSettings=videoTrack.mediaStreamTrack?.getSettings?.()||{};
-     if(cameraSettings.width&&cameraSettings.height&&cameraSettings.height>cameraSettings.width){
-       for(const track of tracks){try{track.stop()}catch{}}
-       localTracks=[];videoTrack=null;audioTrack=null;
-       throw new Error("Your camera is still producing portrait video. Keep Auto-rotate on, turn the phone sideways, then try again. THOCI TV has stopped this portrait capture.");
-     }
+     // Android may report the camera sensor's native portrait dimensions
+     // even when the browser rotates the video track for landscape display.
+     // Do not reject a valid camera track based on those raw sensor dimensions.
      const preview=$("thociLivePreview");if(preview){videoTrack.attach(preview);preview.muted=true;await preview.play().catch(()=>{});}
      studioStatus("Camera ready. Connecting securely to THOCI TV broadcast network…");
      const credentials=await getToken("publisher");
