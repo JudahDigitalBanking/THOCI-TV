@@ -1,37 +1,55 @@
-# THOCI TV — GOtv-style broadcast foundation
+# THOCI TV — free phone broadcast and 24/7 channel status
 
-## What is in place
-- The existing THOCI TV app and its member, media, ministry and administration features remain in place.
-- `media-library.js` recognises HLS `.m3u8` stream URLs in the continuous-channel playlist.
-- HLS playback uses native browser support where available and hls.js elsewhere.
-- The player enables adaptive rendition selection and attempts recovery from recoverable network/media errors.
-- The existing curated playlist remains as a fallback.
+## What is implemented in the app
+- THOCI TV website with published video/audio catalogue, a viewer-side continuous playlist, programme guide and administrator scheduling.
+- Android/iPhone phone-camera live studio using LiveKit WebRTC. An authorised THOCI administrator can publish camera and microphone to the THOCI live room while the browser stays open.
+- Public live viewer can join the same THOCI room from the THOCI TV live page.
+- LiveKit recording workflow can save a live programme to Supabase Storage and publish it into the THOCI video catalogue when the required LiveKit and S3-compatible storage credentials are configured.
+- Social simulcast relay supports sending the same LiveKit room to Facebook and YouTube RTMPS outputs when the respective server URLs and stream keys are configured as Supabase Edge Function Secrets.
+- The phone-studio shortcut scrolls to the integrated live studio. No second, misleading camera recorder is presented.
 
-## What this does not yet provide
-The app is not yet a true 24/7 television broadcast. A browser playlist only plays while a viewer's device and page remain active. It cannot keep a channel on air when nobody is watching, and it cannot guarantee uninterrupted playback.
+## How phone live broadcasting works
+1. Sign in to THOCI TV with an authorised administrator account.
+2. Open Admin → Broadcast Control Room → Phone Live Studio.
+3. Enter the programme title and tap **START LIVE**.
+4. Allow camera and microphone permissions. Keep the page open and the phone powered.
+5. Viewers open THOCI TV → Live and tap **Join live broadcast**.
+6. Tap **END BROADCAST** when finished. If cloud recording is configured, the recording is finalised and published to the video library.
 
-## Production architecture for THOCI TV 1
-1. **Ingest:** authorised live camera/studio feed via RTMP or SRT.
-2. **Playout:** a continuously running, supervised scheduler that mixes live input, pre-recorded sermons, worship, ministry adverts and programme continuity.
-3. **Encoding:** FFmpeg or a managed encoder creates multiple H.264/AAC renditions (for example 1080p, 720p, 480p and 360p) with aligned GOP/keyframes.
-4. **Packaging:** HLS master playlist and short media segments, with an optional low-latency profile if the provider supports it.
-5. **Origin and CDN:** durable media origin plus CDN delivery; never use the static website host as the video-segment origin.
-6. **Player:** this app's HLS playback path; add programme metadata/EPG and reconnect/health status.
-7. **Operations:** stream heartbeat, encoder restart policy, schedule monitoring, stream health alerts and a manual emergency slate.
+The live studio requires these Supabase Edge Function Secrets:
+- `LIVEKIT_URL`
+- `LIVEKIT_API_KEY`
+- `LIVEKIT_API_SECRET`
 
-## Launch sequence
-- Phase 1: connect one verified THOCI TV 1 HLS master-playlist URL and test on Android, iPhone/Safari and desktop.
-- Phase 2: operate a single 24/7 playout channel using THOCI-owned or licensed content.
-- Phase 3: add the electronic programme guide, catch-up/VOD and additional THOCI channels only after the first channel is stable.
+These are server-side secrets; never place them in public JavaScript or send them in chat.
 
-## Required before going on air
-- A streaming-provider account or a separately hosted ingest/encoder/origin/CDN stack.
-- A verified stream URL ending in `.m3u8` (typically a master playlist).
-- Confirmation that THOCI has the rights to every programme, music track and film broadcast.
-- A budget/usage limit for video processing, storage and bandwidth.
+## Facebook and YouTube simulcast
+The `thoci-facebook-relay` Edge Function now supports both destinations in one LiveKit egress session. Configure the following Supabase Edge Function Secrets only after generating the stream keys inside THOCI's own official social accounts:
+- `FACEBOOK_RTMPS_URL`
+- `FACEBOOK_STREAM_KEY`
+- `YOUTUBE_RTMPS_URL`
+- `YOUTUBE_STREAM_KEY`
 
-## Cost and reliability
-The app can remain free to viewers. Professional always-on playout, encoding and CDN bandwidth are not guaranteed to be free. Costs depend heavily on audience size, video quality, viewing hours and provider. Do not enable paid resources or incur usage charges without the owner's explicit approval. Adaptive bitrate streaming reduces buffering but cannot eliminate problems caused by weak mobile networks or device limitations.
+At least one complete destination pair is required for social simulcast. Keys must be kept private and should be rotated if exposed. Social platform account eligibility, live-streaming permissions and stream-key restrictions still apply.
 
-## Stream configuration
-When the production HLS endpoint is ready, add it as a published video item in the existing THOCI media catalogue using its HTTPS master-playlist URL. The player detects `.m3u8` and opens the adaptive HLS playback path. Do not put provider secrets or signed credentials in public JavaScript; use short-lived playback tokens or provider access controls where required.
+## Recording storage
+The recording function additionally requires:
+- `THOCI_RECORDING_S3_ACCESS_KEY`
+- `THOCI_RECORDING_S3_SECRET`
+- `THOCI_RECORDING_S3_REGION`
+- `THOCI_RECORDING_S3_ENDPOINT`
+- Optional `THOCI_RECORDING_BUCKET` (defaults to `thoci-media`)
+- `SUPABASE_SERVICE_ROLE_KEY`
+
+Recording storage is not assumed to be free or unlimited. Do not configure a paid storage service without the owner's approval.
+
+## What is not a true 24/7 broadcast
+The channel playlist in the browser is a viewer-side playlist. It loops while the viewer's browser/device is active, but it is not a channel playout engine. A phone LiveKit broadcast also ends when the broadcaster disconnects or the phone/browser stops.
+
+A true 24/7 channel needs a separate continuously running scheduler/encoder, video origin and delivery bandwidth. The existing Render static website cannot run this workload. The current free Render web service also cannot be treated as an always-on broadcast encoder. No free, unlimited, reliable 24/7 video-origin/CDN service is provisioned. This project therefore does not claim that THOCI TV is transmitting 24 hours a day when no one is watching.
+
+## Content and rights
+Only publish THOCI-owned, public-domain, or properly licensed sermons, worship music, films and programmes. Publicly viewable links do not automatically grant rebroadcast rights. The existing video catalogue may embed third-party players; that is not the same as rebroadcasting those works as a THOCI channel.
+
+## Free-only operating boundary
+The app changes and open-source integration code do not require a new paid subscription. LiveKit hosting, cloud recording, storage and video delivery depend on configured services and their usage limits. No paid service or new paid resource has been activated by these changes.
