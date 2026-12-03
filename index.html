@@ -751,7 +751,16 @@ document.addEventListener('DOMContentLoaded',()=>{
  async function startStudio(){
    const button=$("thociStartPhoneLive");if(button)button.disabled=true;
    try{
-     if(!isLandscapeViewport())throw new Error("Please turn your phone sideways into LANDSCAPE mode and enable Auto-rotate before starting the broadcast. No portrait broadcast was started.");
+     if(!isLandscapeViewport()){
+       // Try the Android browser's landscape lock from the START LIVE tap.
+       try{
+         if(!document.fullscreenElement && document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen();
+         if(screen.orientation?.lock) await screen.orientation.lock("landscape");
+       }catch(orientationError){console.info("Landscape lock unavailable; manual rotation may be required.",orientationError);}
+       await new Promise(resolve=>setTimeout(resolve,900));
+       updateLandscapeGuide();
+     }
+     if(!isLandscapeViewport())throw new Error("Your screen is still in portrait mode. Swipe down from the top twice, tap the Portrait/Auto-rotate tile until it says Auto-rotate, then turn your phone sideways and tap START LIVE again.");
      if(!navigator.mediaDevices?.getUserMedia)throw new Error("Camera access is unavailable. Open THOCI TV in Chrome on a secure HTTPS connection.");
      const {Room,RoomEvent,createLocalTracks}=await loadSDK();
      studioStatus("Requesting landscape camera and microphone permission…");
