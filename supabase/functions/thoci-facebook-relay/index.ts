@@ -47,6 +47,7 @@ Deno.serve(async(req:Request)=>{
   if(action==="status")return json({ok:true,livekitConfigured:true,destinations:targets.map(x=>x.name),facebookConfigured:targets.some(x=>x.name==="Facebook"),youtubeConfigured:targets.some(x=>x.name==="YouTube")});
   const token=await adminToken(key,secret);
   if(action==="start"){
+   if(Deno.env.get("THOCI_ENABLE_EGRESS_ON_FREE_PLAN")!=="true")return json({error:"Social simulcast is safely disabled. The owner must first verify the LiveKit free Build plan and its usage caps, then explicitly set THOCI_ENABLE_EGRESS_ON_FREE_PLAN=true in Supabase Edge Function Secrets."},403);
    if(!targets.length)return json({error:"THOCI TV phone live can work without social simulcast, but no Facebook or YouTube RTMPS destination is connected. Add the destination URL and stream key as Supabase Edge Function Secrets."},503);
    const outputs=targets.map(x=>x.url.replace(/\/$/,"")+"/"+x.key.replace(/^\//,""));
    const result=await egress("StartRoomCompositeEgress",token,{room_name:"thoci-tv-main",layout:"speaker",stream_outputs:outputs});
