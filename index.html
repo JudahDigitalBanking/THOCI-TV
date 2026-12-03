@@ -674,7 +674,7 @@ function showShareNotice(message){
 (async()=>{const {data}=await db.auth.getSession();if(data.session){const {data:ok,error:roleError}=await db.rpc("is_thoci_admin");if(!roleError&&ok===true){currentUser=data.session.user;isAdmin=true;if(location.hash!=="#admin")history.replaceState(null,"",location.pathname+location.search+"#admin");$("#public").classList.add("hide");$("#admin").classList.add("active");$("#admin").style.display="block";$("#adminLogin").classList.add("hide");$("#adminPanel").classList.remove("hide");$("#adminPanel").style.display="block";$("#adminStatus").textContent="Restoring administrator session…";go();window.thociNavigate?.();await renderAdmin();$("#adminStatus").textContent="Dashboard ready • Signed in as "+esc(currentUser.email);window.thociRenderVisitorAdmin?.();window.thociRenderLeadershipAdmin?.();window.thociRenderBookOrders?.();window.thociRenderPartnerApplications?.()}else await db.auth.signOut()}await loadPublic()})();
 go();
 </script>
-<script src="./international-platform.js"></script>
+<script src="./international-platform.js?v=20261203-leadership-fix-2"></script>
 <script src="./media-library.js?v=8"></script><script src="./newsletter-slides.js"></script>
 <script>
 document.addEventListener('DOMContentLoaded',()=>{
