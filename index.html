@@ -378,7 +378,8 @@
 <div class="notice show" style="margin:10px 0">Free-use protection: Facebook/YouTube simulcast and cloud recording stay blocked until the owner verifies the LiveKit free Build plan and sets <code>THOCI_ENABLE_EGRESS_ON_FREE_PLAN=true</code> in Supabase Edge Function Secrets. Required server-side settings: <code>LIVEKIT_URL</code>, <code>LIVEKIT_API_KEY</code>, <code>LIVEKIT_API_SECRET</code>; for social simulcast add <code>FACEBOOK_RTMPS_URL</code>/<code>FACEBOOK_STREAM_KEY</code> and/or <code>YOUTUBE_RTMPS_URL</code>/<code>YOUTUBE_STREAM_KEY</code>. Never paste stream keys into this page or public chat.</div>
 <div class="form">
 <input id="thociLiveTitle" maxlength="120" placeholder="Live programme title (e.g. Sunday Revelation Service)" value="THOCI TV Live Broadcast">
-<label class="muted">Camera preview</label>
+<div id="thociLandscapeGuide" role="status" style="margin:12px 0;padding:14px;border:2px solid #d6a93a;border-radius:12px;background:#fff8e8;color:#49350c;font-weight:700"><div style="font-size:16px">↻ Turn your phone sideways (landscape) before going LIVE</div><div id="thociOrientationMessage" style="font-size:13px;font-weight:500;margin-top:5px">THOCI TV checks your camera orientation before broadcasting. Enable Auto-rotate on your phone.</div></div>
+ <label class="muted">Camera preview</label>
 <video id="thociLivePreview" autoplay muted playsinline style="width:100%;max-height:420px;aspect-ratio:16/9;object-fit:cover;background:#061638;border-radius:12px"></video>
 <div style="display:flex;gap:9px;flex-wrap:wrap">
 <button class="btn blue" type="button" id="thociStartPhoneLive">● START LIVE</button>
@@ -736,15 +737,33 @@ document.addEventListener('DOMContentLoaded',()=>{
      if(button)button.textContent="Connected to live TV";
    }catch(err){viewerStatus(err.message||"Could not connect to the live broadcast.");if(button){button.disabled=false;button.textContent="Try joining again"}}
  }
+ function isLandscapeViewport(){return window.matchMedia("(orientation: landscape)").matches || (window.innerWidth>window.innerHeight);}
+ function updateLandscapeGuide(){
+   const message=$("thociOrientationMessage"),guide=$("thociLandscapeGuide");
+   const landscape=isLandscapeViewport();
+   if(message)message.textContent=landscape?"Landscape orientation detected. Your broadcast will be captured in widescreen.":"Your phone is currently vertical. Enable Auto-rotate, turn your phone sideways, then tap START LIVE.";
+   if(guide){guide.style.background=landscape?"#eaf5ee":"#fff8e8";guide.style.borderColor=landscape?"#26834a":"#d6a93a";guide.style.color=landscape?"#17643a":"#49350c";}
+   return landscape;
+ }
+ window.addEventListener("orientationchange",updateLandscapeGuide);
+ window.addEventListener("resize",updateLandscapeGuide);
+ updateLandscapeGuide();
  async function startStudio(){
    const button=$("thociStartPhoneLive");if(button)button.disabled=true;
    try{
+     if(!isLandscapeViewport())throw new Error("Please turn your phone sideways into LANDSCAPE mode and enable Auto-rotate before starting the broadcast. No portrait broadcast was started.");
      if(!navigator.mediaDevices?.getUserMedia)throw new Error("Camera access is unavailable. Open THOCI TV in Chrome on a secure HTTPS connection.");
      const {Room,RoomEvent,createLocalTracks}=await loadSDK();
-     studioStatus("Requesting permission to use your phone camera and microphone…");
-     const tracks=await createLocalTracks({audio:true,video:{facingMode:cameraFacing,resolution:{width:1280,height:720},frameRate:24}});
+     studioStatus("Requesting landscape camera and microphone permission…");
+     const tracks=await createLocalTracks({audio:true,video:{facingMode:cameraFacing,aspectRatio:{ideal:16/9},resolution:{width:1280,height:720},frameRate:24}});
      localTracks=tracks;videoTrack=tracks.find(t=>t.kind==="video")||null;audioTrack=tracks.find(t=>t.kind==="audio")||null;
      if(!videoTrack)throw new Error("No camera track was created. Check your phone camera permissions.");
+     const cameraSettings=videoTrack.mediaStreamTrack?.getSettings?.()||{};
+     if(cameraSettings.width&&cameraSettings.height&&cameraSettings.height>cameraSettings.width){
+       for(const track of tracks){try{track.stop()}catch{}}
+       localTracks=[];videoTrack=null;audioTrack=null;
+       throw new Error("Your camera is still producing portrait video. Keep Auto-rotate on, turn the phone sideways, then try again. THOCI TV has stopped this portrait capture.");
+     }
      const preview=$("thociLivePreview");if(preview){videoTrack.attach(preview);preview.muted=true;await preview.play().catch(()=>{});}
      studioStatus("Camera ready. Connecting securely to THOCI TV broadcast network…");
      const credentials=await getToken("publisher");
