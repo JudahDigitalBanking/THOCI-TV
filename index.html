@@ -783,8 +783,8 @@ document.addEventListener('DOMContentLoaded',()=>{
      // Keep landscape as a recommendation, not a prerequisite for going live.
      if(!navigator.mediaDevices?.getUserMedia)throw new Error("Camera access is unavailable. Open THOCI TV in Chrome on a secure HTTPS connection.");
      const {Room,RoomEvent,createLocalTracks}=await loadSDK();
-     studioStatus("Requesting landscape camera and microphone permission…");
-     const tracks=await createLocalTracks({audio:true,video:{facingMode:cameraFacing,aspectRatio:{ideal:16/9},resolution:{width:1280,height:720},frameRate:24}});
+     studioStatus("Requesting permission to use your phone camera and microphone…");
+     const tracks=await createLocalTracks({audio:true,video:{facingMode:cameraFacing,resolution:{width:1280,height:720},frameRate:24}});
      localTracks=tracks;videoTrack=tracks.find(t=>t.kind==="video")||null;audioTrack=tracks.find(t=>t.kind==="audio")||null;
      if(!videoTrack)throw new Error("No camera track was created. Check your phone camera permissions.");
      // Android may report the camera sensor's native portrait dimensions
