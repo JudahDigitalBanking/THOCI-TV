@@ -389,5 +389,128 @@ app.post("/api/newsletter/send", async (req, res) => {
 });
 
 
+
+const THOCI_AD_PACKAGES = {
+  basic_7_day: { title: "Basic Advert — 7 Days", amount: 10000, days: 7 },
+  standard_30_day: { title: "Standard Advert — 30 Days", amount: 25000, days: 30 },
+  premium_30_day: { title: "Premium Advert — 30 Days", amount: 50000, days: 30 },
+  video_30_day: { title: "Video Commercial — 30 Days", amount: 75000, days: 30 },
+  programme_sponsorship: { title: "Programme Sponsorship — Quote Required", amount: 1, days: 30 }
+};
+const adEmailValid = value => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(value || ""));
+const safeHttpsUrl = value => !value || /^https:\/\//i.test(String(value));
+app.get("/api/advertising/packages", (_,res) => res.json({ok:true,packages:Object.entries(THOCI_AD_PACKAGES).map(([code,p])=>({code,...p,quote_required:code==="programme_sponsorship"}))}));
+app.post("/api/advertising/apply", async (req,res) => {
+  try {
+    if(!db || !PAYSTACK_KEY) return res.status(503).json({error:"Advertising application and secure payment are temporarily unavailable. Please contact THOCI TV."});
+    const v=req.body||{}, pkg=THOCI_AD_PACKAGES[String(v.package_code||"")];
+    const name=String(v.advertiser_name||"").trim(), email=String(v.advertiser_email||"").trim().toLowerCase();
+    const phone=String(v.advertiser_phone||"").trim(), business=String(v.business_name||"").trim();
+    const creative=String(v.creative_type||"image"), headline=String(v.headline||"").trim(), description=String(v.description||"").trim();
+    const creativeUrl=String(v.creative_url||"").trim(), destination=String(v.destination_url||"").trim();
+    if(!pkg || name.length<2 || name.length>120 || !adEmailValid(email) || email.length>254 || phone.length<7 || phone.length>40 ||
+      !["image","video","text"].includes(creative) || headline.length<3 || headline.length>140 ||
+      description.length>2000 || !safeHttpsUrl(creativeUrl) || !safeHttpsUrl(destination) ||
+      (creative!=="text" && !creativeUrl)) return res.status(400).json({error:"Please complete the required fields and use secure HTTPS links for your advert media and destination."});
+    if(pkg.amount===1) return res.status(400).json({error:"Programme sponsorship is arranged by quotation. Please contact THOCI TV."});
+    const {data:campaign,error}=await db.from("thoci_advertising_campaigns").insert({
+      advertiser_name:name,advertiser_email:email,advertiser_phone:phone,business_name:business||null,
+      package_code:v.package_code,package_title:pkg.title,amount_ngn:pkg.amount,creative_type:creative,
+      creative_url:creativeUrl||null,headline,description,destination_url:destination||null,
+      payment_status:"pending_verification",status:"awaiting_payment"
+    }).select("id,amount_ngn,package_title").single();
+    if(error) throw error;
+    const callback=PUBLIC_SITE_URL+"/advertise.html?campaign="+encodeURIComponent(campaign.id);
+    const response=await fetch("https://api.paystack.co/transaction/initialize",{method:"POST",
+      headers:{Authorization:"Bearer "+PAYSTACK_KEY,"Content-Type":"application/json"},
+      body:JSON.stringify({email,amount:String(pkg.amount*100),currency:"NGN",callback_url:callback,
+        metadata:{campaign_id:campaign.id,purpose:"THOCI TV advertising campaign",package_code:v.package_code,business_name:business||name}})});
+    const result=await response.json();
+    if(!response.ok||!result?.status||!result?.data?.authorization_url||!result?.data?.reference){
+      await db.from("thoci_advertising_campaigns").update({payment_status:"failed"}).eq("id",campaign.id);
+      return res.status(502).json({error:"Paystack could not start payment. Your application is saved; please retry or contact THOCI TV."});
+    }
+    const {error:updateError}=await db.from("thoci_advertising_campaigns").update({payment_reference:result.data.reference}).eq("id",campaign.id);
+    if(updateError) throw updateError;
+    return res.status(201).json({ok:true,campaign_id:campaign.id,authorization_url:result.data.authorization_url,reference:result.data.reference,amount_ngn:pkg.amount});
+  } catch(e){console.error("advertising application",e);res.status(500).json({error:"We could not process this advert application. Please try again."});}
+});
+app.post("/api/advertising/verify",async(req,res)=>{
+  try{
+    if(!db||!PAYSTACK_KEY)return res.status(503).json({error:"Payment verification is unavailable."});
+    const id=String(req.body?.campaign_id||""),reference=String(req.body?.reference||"");
+    if(!/^[0-9a-f-]{36}$/i.test(id)||reference.length<5)return res.status(400).json({error:"A valid campaign and Paystack reference are required."});
+    const {data:campaign,error}=await db.from("thoci_advertising_campaigns").select("id,amount_ngn,payment_status,payment_reference,advertiser_email").eq("id",id).single();
+    if(error||!campaign)return res.status(404).json({error:"Advertising application not found."});
+    if(campaign.payment_status==="paid"&&campaign.payment_reference===reference)return res.json({ok:true,status:"pending_review",message:"Payment is already verified. Your advert is awaiting THOCI approval."});
+    if(campaign.payment_reference!==reference)return res.status(400).json({error:"This payment reference does not match the advertising application."});
+    const vr=await fetch("https://api.paystack.co/transaction/verify/"+encodeURIComponent(reference),{headers:{Authorization:"Bearer "+PAYSTACK_KEY}});
+    const result=await vr.json(),tx=result?.data,meta=typeof tx?.metadata==="string"?(()=>{try{return JSON.parse(tx.metadata)}catch{return {}}})():(tx?.metadata||{});
+    if(!vr.ok||!result?.status||tx?.status!=="success"||tx?.currency!=="NGN"||
+      Number(tx?.amount)!==Math.round(Number(campaign.amount_ngn)*100)||String(tx?.reference||"")!==reference||
+      String(meta?.campaign_id||"")!==id||String(tx?.customer?.email||"").toLowerCase()!==campaign.advertiser_email){
+      return res.status(402).json({error:"A successful payment matching this exact advert, amount, currency and email could not be verified."});
+    }
+    const {error:updateError}=await db.from("thoci_advertising_campaigns").update({payment_status:"paid",paid_at:tx.paid_at||new Date().toISOString(),status:"pending_review"}).eq("id",id).eq("payment_status","pending_verification");
+    if(updateError)throw updateError;
+    return res.json({ok:true,status:"pending_review",message:"Payment verified. Your advert is now awaiting THOCI moderation and approval."});
+  }catch(e){console.error("advertising verification",e);res.status(500).json({error:"Could not verify this advert payment."});}
+});
+app.get("/api/advertising/status/:id",async(req,res)=>{
+  try{
+    if(!db)return res.status(503).json({error:"Service unavailable."});
+    const id=String(req.params.id||"");
+    if(!/^[0-9a-f-]{36}$/i.test(id))return res.status(400).json({error:"Invalid campaign reference."});
+    const {data,error}=await db.from("thoci_advertising_campaigns").select("id,package_title,payment_status,status,starts_at,ends_at,created_at").eq("id",id).single();
+    if(error||!data)return res.status(404).json({error:"Campaign not found."});
+    res.json({ok:true,campaign:data});
+  }catch(e){res.status(500).json({error:"Could not load campaign status."});}
+});
+app.get("/api/advertising/active",async(_,res)=>{
+  try{
+    if(!db)return res.status(503).json({error:"Advertising is unavailable."});
+    const now=new Date().toISOString();
+    const {data,error}=await db.from("thoci_advertising_campaigns").select("id,headline,description,creative_type,creative_url,destination_url,package_title")
+      .eq("status","approved").eq("payment_status","paid").lte("starts_at",now).gt("ends_at",now).limit(12);
+    if(error)throw error;
+    res.json({ok:true,ads:data||[]});
+  }catch(e){console.error("active adverts",e);res.status(500).json({error:"Could not load adverts."});}
+});
+app.post("/api/advertising/track/:id/:event",async(req,res)=>{
+  try{
+    if(!db)return res.status(503).json({error:"Unavailable."});
+    const id=String(req.params.id||""),event=req.params.event;
+    if(!/^[0-9a-f-]{36}$/i.test(id)||!["impression","click"].includes(event))return res.status(400).json({error:"Invalid tracking event."});
+    const col=event==="impression"?"impression_count":"click_count";
+    const {data,error}=await db.from("thoci_advertising_campaigns").select("id,"+col+",status,ends_at").eq("id",id).eq("status","approved").single();
+    if(error||!data||!data.ends_at||new Date(data.ends_at)<=new Date())return res.status(404).json({error:"Advert is not active."});
+    const {error:updateError}=await db.from("thoci_advertising_campaigns").update({[col]:Number(data[col]||0)+1}).eq("id",id).eq("status","approved");
+    if(updateError)throw updateError;
+    res.json({ok:true});
+  }catch(e){res.status(500).json({error:"Could not record advert statistic."});}
+});
+app.get("/api/advertising/admin",async(req,res)=>{
+  try{
+    if(!(await requireThociAdmin(req)))return res.status(403).json({error:"Authorised THOCI administrator access required."});
+    const {data,error}=await db.from("thoci_advertising_campaigns").select("*").order("created_at",{ascending:false}).limit(500);
+    if(error)throw error;res.json({ok:true,campaigns:data||[]});
+  }catch(e){console.error("advertising admin list",e);res.status(500).json({error:"Could not load advertising applications."});}
+});
+app.patch("/api/advertising/admin/:id",async(req,res)=>{
+  try{
+    if(!(await requireThociAdmin(req)))return res.status(403).json({error:"Authorised THOCI administrator access required."});
+    const id=String(req.params.id||""),status=String(req.body?.status||"");
+    if(!/^[0-9a-f-]{36}$/i.test(id)||!["approved","rejected","suspended"].includes(status))return res.status(400).json({error:"Invalid campaign or moderation action."});
+    const {data:existing,error:readError}=await db.from("thoci_advertising_campaigns").select("id,payment_status,package_code").eq("id",id).single();
+    if(readError||!existing)return res.status(404).json({error:"Campaign not found."});
+    if(status==="approved"&&existing.payment_status!=="paid")return res.status(409).json({error:"Only verified paid campaigns can be approved."});
+    const start=new Date(),days=THOCI_AD_PACKAGES[existing.package_code]?.days||30;
+    const changes={status,admin_notes:String(req.body?.admin_notes||"").slice(0,2000),updated_at:new Date().toISOString()};
+    if(status==="approved"){changes.starts_at=start.toISOString();changes.ends_at=new Date(start.getTime()+days*86400000).toISOString();}
+    const {data,error}=await db.from("thoci_advertising_campaigns").update(changes).eq("id",id).select("id,status,starts_at,ends_at").single();
+    if(error)throw error;res.json({ok:true,campaign:data});
+  }catch(e){console.error("advertising moderation",e);res.status(500).json({error:"Could not update advert moderation status."});}
+});
+
 const port = process.env.PORT || 10000;
 app.listen(port, "0.0.0.0", () => console.log("THOCI Office API listening on " + port));
