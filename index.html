@@ -29,11 +29,29 @@
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 
 
-/* THOCI TV fullscreen channel mode */
-#thociLiveRemote video{object-fit:contain!important}
-#thociLiveRemote:fullscreen{width:100vw!important;height:100dvh!important;max-height:none!important;min-height:0!important;aspect-ratio:auto!important;margin:0!important;border-radius:0!important;background:#000!important}
-#thociLiveRemote:fullscreen video{object-fit:contain!important}
-@media(max-width:600px){#thociLiveRemote{width:100vw!important;margin-left:calc(50% - 50vw)!important;margin-right:calc(50% - 50vw)!important;height:56.25vw!important;min-height:220px!important;max-height:none!important}#thociLiveRemote:fullscreen{height:100dvh!important;width:100vw!important}}
+/* THOCI TV: responsive full-screen broadcast player */
+#thociLiveRemote video{object-fit:cover!important;object-position:center center!important}
+#thociLiveRemote:fullscreen,
+#thociLiveRemote:-webkit-full-screen{
+  position:fixed!important;inset:0!important;display:block!important;
+  width:100vw!important;height:100dvh!important;max-width:none!important;max-height:none!important;
+  min-height:0!important;aspect-ratio:auto!important;margin:0!important;padding:0!important;
+  border:0!important;border-radius:0!important;background:#000!important;overflow:hidden!important;
+}
+#thociLiveRemote:fullscreen video,
+#thociLiveRemote:-webkit-full-screen video{
+  position:absolute!important;inset:0!important;width:100%!important;height:100%!important;
+  min-width:100%!important;min-height:100%!important;max-width:none!important;max-height:none!important;
+  object-fit:cover!important;object-position:center center!important;
+}
+#thociLiveRemote:fullscreen #thociLiveWelcomeSlate,
+#thociLiveRemote:-webkit-full-screen #thociLiveWelcomeSlate{padding:clamp(18px,5vw,64px)!important}
+#thociLiveRemote:fullscreen #thociLiveBrandOverlay,
+#thociLiveRemote:-webkit-full-screen #thociLiveBrandOverlay{top:clamp(12px,2vw,28px)!important;left:clamp(12px,2vw,28px)!important;right:clamp(12px,2vw,28px)!important}
+@media(max-width:600px){
+ #thociLiveRemote{width:calc(100% + 24px)!important;margin-left:-12px!important;margin-right:-12px!important;height:56.25vw!important;min-height:220px!important;max-height:70vh!important;border-radius:0!important}
+ #thociLiveRemote:fullscreen,#thociLiveRemote:-webkit-full-screen{width:100vw!important;height:100dvh!important;max-height:none!important}
+}
 /* Live viewer reliability: explicit dimensions, full-frame video and persistent overlays */
 #thociPhoneLiveViewer{padding:clamp(12px,2.5vw,24px)!important}
 #thociLiveRemote{
