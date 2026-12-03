@@ -21,6 +21,7 @@
     {match:"elder olugboyega owobamirin", label:"International Patronage • Grand Patron"},
     {match:"pastor abidemi david", label:"International Departmental Leadership • Youth President"},
     {match:"pastor foluke odewole", label:"International Departmental Leadership • Children’s Ministry"},
+    {match:"prophetess deborah durojaye", label:"International Departmental Leadership • Sunday School Director"},
     {match:"prophetess diane mack", label:"International Territorial Leadership • National Overseer, USA"}
   ];
   function leadershipIndex(x) {
