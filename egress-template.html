@@ -32,7 +32,7 @@ function showVideo(track){
  feed.autoplay=true;feed.muted=true;feed.playsInline=true;
  feed.play().catch(()=>{});
  const hideIntro=()=>{intro.style.transition="opacity .7s ease";intro.style.opacity="0";setTimeout(()=>intro.style.display="none",750)};
- if(feed.readyState>=2)hideIntro();else feed.addEventListener("playing",hideIntro,{once:true});
+ if(feed.readyState>=2)setTimeout(hideIntro,6500);else feed.addEventListener("playing",()=>setTimeout(hideIntro,6500),{once:true});
 }
 function attachAudio(track){
  if(track.kind!=="audio")return;
@@ -57,13 +57,9 @@ room.on(RoomEvent.TrackUnsubscribed,track=>track.detach());
 room.on(RoomEvent.ParticipantConnected,participant=>subscribePublished(participant));
 room.on(RoomEvent.Disconnected,()=>console.log("END_RECORDING"));
 await room.connect(url,token);
+// Start the recording while the branded welcome slate is visible. The intro
+// remains on screen briefly after the live camera arrives, then fades away.
+await new Promise(r=>setTimeout(r,900));
+signalStart();
 for(const participant of room.remoteParticipants.values())await subscribePublished(participant);
-// Give LiveKit a short window to deliver the camera track; never keep the intro
-// over a live stream once its first video frame is actually playing.
-const waitForVideo=async()=>{
- const started=Date.now();
- while(!videoReady&&Date.now()-started<20000)await new Promise(r=>setTimeout(r,250));
- if(!recordingStarted)signalStart();
-};
-await waitForVideo();
 </script></body></html>
