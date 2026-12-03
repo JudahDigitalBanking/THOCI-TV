@@ -2,8 +2,8 @@ import fs from "node:fs";
 import vm from "node:vm";
 
 const html = fs.readFileSync("index.html", "utf8");
-const ids = new Set([...html.matchAll(/\\bid=["']([^"']+)["']/g)].map(match => match[1]));
-const anchors = [...html.matchAll(/\\bhref=["']#([^"']+)["']/g)].map(match => match[1]);
+const ids = new Set([...html.matchAll(/\bid=["']([^"']+)["']/g)].map(match => match[1]));
+const anchors = [...html.matchAll(/\bhref=["']#([^"']+)["']/g)].map(match => match[1]);
 const missing = [...new Set(anchors.filter(anchor => !ids.has(anchor)))];
 
 if (missing.length) {
@@ -30,7 +30,7 @@ for (const file of browserScripts) {
   const source = fs.readFileSync(file, "utf8");
   new vm.Script(source, { filename: file });
 }
-for (const [index, match] of [...html.matchAll(/<script\\b[^>]*>([\\s\\S]*?)<\\/script>/gi)].entries()) {
+for (const [index, match] of [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)].entries()) {
   if (match[1].trim()) new vm.Script(match[1], { filename: "index.html:inline-script-" + index });
 }
 console.log("THOCI static validation passed: navigation anchors, 24/7 TV/Online Church sections, and browser scripts.");
