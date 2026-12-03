@@ -741,7 +741,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  function updateLandscapeGuide(){
    const message=$("thociOrientationMessage"),guide=$("thociLandscapeGuide");
    const landscape=isLandscapeViewport();
-   if(message)message.textContent=landscape?"Landscape orientation detected. Your broadcast will be captured in widescreen.":"Your phone is currently vertical. Enable Auto-rotate, turn your phone sideways, then tap START LIVE.";
+   if(message)message.textContent=landscape?"Camera broadcast is ready. Landscape orientation is recommended for widescreen viewing.":"Landscape is recommended for a widescreen broadcast, but you can start live in either orientation.";
    if(guide){guide.style.background=landscape?"#eaf5ee":"#fff8e8";guide.style.borderColor=landscape?"#26834a":"#d6a93a";guide.style.color=landscape?"#17643a":"#49350c";}
    return landscape;
  }
@@ -751,16 +751,9 @@ document.addEventListener('DOMContentLoaded',()=>{
  async function startStudio(){
    const button=$("thociStartPhoneLive");if(button)button.disabled=true;
    try{
-     if(!isLandscapeViewport()){
-       // Try the Android browser's landscape lock from the START LIVE tap.
-       try{
-         if(!document.fullscreenElement && document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen();
-         if(screen.orientation?.lock) await screen.orientation.lock("landscape");
-       }catch(orientationError){console.info("Landscape lock unavailable; manual rotation may be required.",orientationError);}
-       await new Promise(resolve=>setTimeout(resolve,900));
-       updateLandscapeGuide();
-     }
-     if(!isLandscapeViewport())throw new Error("Your screen is still in portrait mode. Swipe down from the top twice, tap the Portrait/Auto-rotate tile until it says Auto-rotate, then turn your phone sideways and tap START LIVE again.");
+     // Do not block camera startup based on screen orientation. Android browsers
+     // may report viewport orientation differently from the camera sensor.
+     // Keep landscape as a recommendation, not a prerequisite for going live.
      if(!navigator.mediaDevices?.getUserMedia)throw new Error("Camera access is unavailable. Open THOCI TV in Chrome on a secure HTTPS connection.");
      const {Room,RoomEvent,createLocalTracks}=await loadSDK();
      studioStatus("Requesting landscape camera and microphone permission…");
