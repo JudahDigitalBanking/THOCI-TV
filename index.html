@@ -378,7 +378,7 @@
 <div class="notice show" style="margin:10px 0">Free-use protection: Facebook/YouTube simulcast and cloud recording stay blocked until the owner verifies the LiveKit free Build plan and sets <code>THOCI_ENABLE_EGRESS_ON_FREE_PLAN=true</code> in Supabase Edge Function Secrets. Required server-side settings: <code>LIVEKIT_URL</code>, <code>LIVEKIT_API_KEY</code>, <code>LIVEKIT_API_SECRET</code>; for social simulcast add <code>FACEBOOK_RTMPS_URL</code>/<code>FACEBOOK_STREAM_KEY</code> and/or <code>YOUTUBE_RTMPS_URL</code>/<code>YOUTUBE_STREAM_KEY</code>. Never paste stream keys into this page or public chat.</div>
 <div class="form">
 <input id="thociLiveTitle" maxlength="120" placeholder="Live programme title (e.g. Sunday Revelation Service)" value="THOCI TV Live Broadcast">
-<div id="thociLandscapeGuide" role="status" style="margin:12px 0;padding:14px;border:2px solid #d6a93a;border-radius:12px;background:#fff8e8;color:#49350c;font-weight:700"><div style="font-size:16px">↻ Turn your phone sideways (landscape) before going LIVE</div><div id="thociOrientationMessage" style="font-size:13px;font-weight:500;margin-top:5px">THOCI TV checks your camera orientation before broadcasting. Enable Auto-rotate on your phone.</div></div>
+
  <label class="muted">Camera preview</label>
 <video id="thociLivePreview" autoplay muted playsinline style="width:100%;max-height:420px;aspect-ratio:16/9;object-fit:cover;background:#061638;border-radius:12px"></video>
 <div style="display:flex;gap:9px;flex-wrap:wrap">
@@ -764,17 +764,8 @@ document.addEventListener('DOMContentLoaded',()=>{
      if(button)button.textContent="Connected to live TV";
    }catch(err){viewerStatus(err.message||"Could not connect to the live broadcast.");if(button){button.disabled=false;button.textContent="Try joining again"}}
  }
- function isLandscapeViewport(){return window.matchMedia("(orientation: landscape)").matches || (window.innerWidth>window.innerHeight);}
- function updateLandscapeGuide(){
-   const message=$("thociOrientationMessage"),guide=$("thociLandscapeGuide");
-   const landscape=isLandscapeViewport();
-   if(message)message.textContent=landscape?"Camera broadcast is ready. Landscape orientation is recommended for widescreen viewing.":"Landscape is recommended for a widescreen broadcast, but you can start live in either orientation.";
-   if(guide){guide.style.background=landscape?"#eaf5ee":"#fff8e8";guide.style.borderColor=landscape?"#26834a":"#d6a93a";guide.style.color=landscape?"#17643a":"#49350c";}
-   return landscape;
- }
- window.addEventListener("orientationchange",updateLandscapeGuide);
- window.addEventListener("resize",updateLandscapeGuide);
- updateLandscapeGuide();
+ // No orientation prompt or gate: the phone may broadcast in either orientation.
+ // The TV player and recording layout remain widescreen; device/browser handles rotation.
  async function startStudio(){
    const button=$("thociStartPhoneLive");if(button)button.disabled=true;
    try{
