@@ -77,6 +77,49 @@
  #thociLiveRemote{width:100%!important;margin-left:0!important;margin-right:0!important;height:auto!important;min-height:0!important;max-height:none!important;border-radius:0!important}
  #thociLiveRemote video{object-fit:contain!important}
 }
+
+/* THOCI TV broadcast: full-width television presentation */
+#thociPhoneLiveViewer{
+  width:100%!important;max-width:none!important;margin:22px 0!important;
+  padding:0!important;border:0!important;border-radius:0!important;
+  background:#020817!important;overflow:visible!important;
+}
+#thociPhoneLiveViewer>.eyebrow,
+#thociPhoneLiveViewer>h2,
+#thociPhoneLiveViewer>#thociLiveViewerStatus,
+#thociPhoneLiveViewer>#thociJoinLive,
+#thociPhoneLiveViewer>#thociFullscreenLive{margin-left:clamp(14px,3vw,36px)!important}
+#thociLiveRemote{
+  width:min(100%,1600px)!important;max-width:1600px!important;
+  aspect-ratio:16/9!important;height:auto!important;min-height:0!important;max-height:none!important;
+  margin:16px auto 0!important;border-radius:0!important;background:#000!important;
+  overflow:hidden!important;position:relative!important;
+}
+#thociLiveRemote video{
+  position:absolute!important;inset:0!important;width:100%!important;height:100%!important;
+  min-width:100%!important;min-height:100%!important;max-width:none!important;max-height:none!important;
+  object-fit:cover!important;object-position:center center!important;background:#000!important;
+}
+#thociLiveBrandOverlay{top:clamp(10px,2vw,24px)!important;left:clamp(10px,2vw,24px)!important;right:clamp(10px,2vw,24px)!important}
+#thociLiveBrandOverlay>img{width:clamp(38px,5vw,64px)!important;height:clamp(38px,5vw,64px)!important}
+#thociLiveBrandOverlay>div{font-size:clamp(12px,1.5vw,17px)!important;padding:8px 12px!important}
+#thociLiveWelcomeSlate{padding:clamp(18px,4vw,56px)!important}
+#thociLiveRemote:fullscreen,#thociLiveRemote:-webkit-full-screen{
+ width:100vw!important;height:100dvh!important;max-width:none!important;max-height:none!important;
+ aspect-ratio:auto!important;margin:0!important;border-radius:0!important;background:#000!important;
+}
+#thociLiveRemote:fullscreen video,#thociLiveRemote:-webkit-full-screen video{
+ object-fit:contain!important;width:100%!important;height:100%!important;
+}
+@media(max-width:700px){
+ #thociPhoneLiveViewer{width:100vw!important;max-width:100vw!important;margin:18px 0 0 calc(50% - 50vw)!important}
+ #thociLiveRemote{width:100vw!important;max-width:100vw!important;margin:12px 0 0!important;aspect-ratio:16/9!important}
+ #thociLivePhoneViewer{padding:0!important}
+ #thociLiveBrandOverlay{top:8px!important;left:8px!important;right:8px!important}
+ #thociLiveBrandOverlay>div{font-size:11px!important;padding:5px 7px!important}
+ #thociLiveBrandOverlay>img{width:36px!important;height:36px!important}
+}
+
 </style>
 <link rel="stylesheet" href="./heirs-online-church.css?v=46"></head>
 <body>
@@ -103,7 +146,7 @@
 <article class="card"><div class="thumb">◎</div><div class="card-body"><h3>Join Heirs Online Church</h3><p>Register your interest and let our ministry team help you connect with the global fellowship.</p><a class="text-btn" href="#online">JOIN HEIRS ONLINE CHURCH →</a></div></article>
 </div></div><div class="section"><div class="panel" style="display:flex;gap:20px;align-items:center;justify-content:space-between;flex-wrap:wrap"><div><div class="tag">Free mobile app</div><h3>Take THOCI TV with you</h3><p class="muted">Install THOCI TV on your phone for quick access. The installed app checks for updates and refreshes to the latest version automatically when you reconnect.</p></div><button class="btn blue" type="button" id="installAppHome">Install THOCI TV free</button></div></div></section>
 <section class="page" id="mountzion"><div class="section"><div class="tag">Nigerian Christian cinema</div><h2 style="font:42px Georgia;color:var(--navy)">Mount Zion Ministries Movies</h2><p class="muted">Watch Christian films and drama from Mount Zion through the ministry’s official YouTube channels. Films remain hosted by their publishers and are not copied or re-uploaded by THOCI TV.</p><div class="panel" style="padding:12px;background:#071735"><iframe title="Mount Zion Christian Movies — official channel uploads" src="https://www.youtube-nocookie.com/embed/videoseries?list=UUGyPHwlkRV_Ai7aLRXpXJow" style="width:100%;aspect-ratio:16/9;border:0" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen loading="lazy"></iframe></div><div class="grid" style="margin-top:18px"><article class="card"><div class="card-body"><h3>Mount Zion Films</h3><p>Official Mount Zion Films production channel.</p><a class="text-btn" href="https://www.youtube.com/@MOUNTZIONFILMS" target="_blank" rel="noopener noreferrer">Visit official channel →</a></div></article><article class="card"><div class="card-body"><h3>Damilola Mike-Bamiloye</h3><p>Christian movies, faith-based stories and drama.</p><a class="text-btn" href="https://www.youtube.com/@damilolamike-bamiloye" target="_blank" rel="noopener noreferrer">Visit official channel →</a></div></article></div><p class="muted">Some videos may be unavailable for embedding in certain countries or devices. If a title cannot play here, use the official channel links.</p></div></section>
-<section class="page" id="newsletter"><div class="section"><div class="tag">News and ministry updates</div><h2 style="font:42px Georgia;color:var(--navy)">THOCI Newsletter</h2><p class="muted">Read ministry announcements, teachings, events and updates from Apostle Judah One and The Heirs Of Christ International.</p><div id="newsletterArchive" class="newsletter-archive" style="margin-top:25px"></div></div></section><section class="page" id="live"><div class="section"><div class="tag">THOCI television</div><h2 style="font:42px Georgia;color:var(--navy)">THOCI 24/7 Live TV Channel</h2><p class="muted">The channel supports continuous live streaming and scheduled broadcasts. Current status: no authorised live stream source is connected yet. Connect the ministry’s HTTPS HLS or provider embed URL in Admin → Broadcast Control Room to take the channel on air.</p><section class="panel" id="thociPhoneLiveViewer" style="margin:22px 0;background:#071735;color:#fff;border-color:#203b69">
+<section class="page" id="newsletter"><div class="section"><div class="tag">News and ministry updates</div><h2 style="font:42px Georgia;color:var(--navy)">THOCI Newsletter</h2><p class="muted">Read ministry announcements, teachings, events and updates from Apostle Judah One and The Heirs Of Christ International.</p><div id="newsletterArchive" class="newsletter-archive" style="margin-top:25px"></div></div></section><section class="page" id="live"><div class="section"><div class="tag">THOCI television</div><h2 style="font:42px Georgia;color:var(--navy)">THOCI 24/7 Live TV Channel</h2><p class="muted">Watch THOCI live broadcasts in a full-width, widescreen television player. Join the live broadcast and use Full screen TV for an immersive landscape viewing experience.</p><section class="panel" id="thociPhoneLiveViewer" style="margin:22px 0;background:#071735;color:#fff;border-color:#203b69">
 <div class="eyebrow">THOCI TV • PHONE CAMERA LIVE</div><h2 style="font:30px Georgia;color:#fff;margin:8px 0">Watch the live ministry broadcast</h2>
 <p id="thociLiveViewerStatus" style="color:#d1dced">When the ministry starts a phone-camera broadcast, it will appear here.</p>
 <button class="btn" id="thociJoinLive" type="button">▶ Join live broadcast</button>
