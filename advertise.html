@@ -22,7 +22,8 @@
 </form><div id="message" class="status" role="status"></div></section>
 <section class="panel" id="statusPanel" hidden><h2>Application status</h2><div id="statusText"></div></section>
 <section class="panel" id="adminPanel"><h2>THOCI Advertising Administration</h2><p class="note">Restricted to authorised THOCI administrators.</p><div id="adminLogin"><form id="adminLoginForm"><label>Email<input name="email" type="email" required></label><label>Password<input name="password" type="password" required></label><div class="full"><button class="btn">Administrator sign in</button></div></form></div><div id="adminArea" hidden><button class="btn" id="refreshAds" type="button">Refresh applications</button> <button class="btn" id="adminLogout" type="button">Sign out</button><div id="adminList" style="margin-top:16px"></div></div><div id="adminMessage" class="status" role="status"></div></section></main><footer class="foot">The Heirs Of Christ International · THOCI TV · Raising Heirs • Taking Nations<br>Questions? WhatsApp +234 810 158 9945</footer>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
 const SUPABASE_URL="https://jqvwvayrjmwphgpdnrbm.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY="sb_publishable_SH1gmg8dVbIFYZmiYeIDQA_ZLg8DnzP";
 const authDb=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
