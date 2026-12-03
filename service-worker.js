@@ -1,5 +1,11 @@
-const CACHE_NAME = "thoci-tv-shell-v62";
-const APP_SHELL = ["./", "./index.html", "./manifest.webmanifest", "./international-platform.js", "./media-library.js", "./newsletter-slides.js", "./heirs-online-church.js", "./heirs-online-church.css", "./global-data-saver.js"];
+const CACHE_NAME = "thoci-tv-shell-v63";
+const APP_SHELL = [
+  "./", "./index.html", "./manifest.webmanifest",
+  "./international-platform.js", "./media-library.js", "./newsletter-slides.js",
+  "./linear-tv.js?v=2", "./heirs-online-church.js?v=59",
+  "./heirs-online-church.css?v=46", "./data-saver.js?v=4",
+  "./global-data-saver.js?v=1", "./free-phone-studio.js"
+];
 self.addEventListener("message", event => {
   if (event.data?.type === "SKIP_WAITING") self.skipWaiting();
 });
@@ -24,8 +30,8 @@ async function addChurchAssets(response) {
   const html = await response.text();
   if (html.includes("heirs-online-church.js")) return new Response(html, {status:response.status,statusText:response.statusText,headers:response.headers});
   const enhanced = html
-    .replace("</head>", '<link rel="stylesheet" href="./heirs-online-church.css?v=1"></head>')
-    .replace("</body>", '<script defer src="./heirs-online-church.js?v=1"></script></body>');
+    .replace("</head>", '<link rel="stylesheet" href="./heirs-online-church.css?v=46"></head>')
+    .replace("</body>", '<script defer src="./heirs-online-church.js?v=59"></script></body>');
   const headers = new Headers(response.headers);
   headers.delete("content-length");
   headers.delete("content-encoding");
@@ -49,6 +55,21 @@ self.addEventListener("fetch", event => {
       } catch (_) {
         const cached=(await caches.match("./index.html")) || (await caches.match("./"));
         return await addChurchAssets(cached);
+      }
+    })());
+    return;
+  }
+  // Always check the network first for application scripts and styles so a
+  // successful deployment cannot leave users running stale JavaScript.
+  if (/\\.(?:js|css)$/i.test(url.pathname)) {
+    event.respondWith((async () => {
+      const cache = await caches.open(CACHE_NAME);
+      try {
+        const fresh = await fetch(request, {cache:"no-store"});
+        if (fresh && fresh.ok) await cache.put(request, fresh.clone());
+        return fresh;
+      } catch (_) {
+        return (await cache.match(request)) || Response.error();
       }
     })());
     return;
