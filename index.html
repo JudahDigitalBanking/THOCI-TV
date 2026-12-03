@@ -535,7 +535,10 @@ if("serviceWorker" in navigator){
       navigator.serviceWorker.addEventListener("controllerchange",()=>{
         if(refreshing)return;
         refreshing=true;
-        location.reload();
+        // Do not force-reload the restricted admin area: an update-triggered
+        // reload can interrupt the freshly authenticated dashboard before its
+        // saved session and administrator role have been restored.
+        if(location.hash!=="#admin")location.reload();
       });
     }catch(err){console.warn("THOCI TV automatic updates unavailable:",err)}
   });
