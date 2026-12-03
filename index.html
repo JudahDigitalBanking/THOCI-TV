@@ -809,7 +809,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  let audienceVisitor=localStorage.getItem(visitorKey);if(!audienceVisitor){audienceVisitor=uuid();localStorage.setItem(visitorKey,audienceVisitor)}
  let audienceSession=sessionStorage.getItem(sessionKey);if(!audienceSession){audienceSession=uuid();sessionStorage.setItem(sessionKey,audienceSession)}
  async function audiencePing(action="heartbeat"){
-  try{await fetch(audienceUrl,{method:"POST",headers:{"Content-Type":"application/json","apikey":supabaseKey},body:JSON.stringify({action,visitor_id:audienceVisitor,session_id:audienceSession})})}catch(e){console.warn("Audience heartbeat unavailable",e)}
+  try{await fetch(audienceUrl,{method:"POST",headers:{"Content-Type":"application/json","apikey":supabaseKey},body:JSON.stringify({action,visitor_id:audienceVisitor,session_id:audienceSession,watch_seconds:Math.max(0,Math.floor((Date.now()-audienceStartedAt)/1000))})})}catch(e){console.warn("Audience heartbeat unavailable",e)}
  }
  function startAudienceTracking(){if(audienceTimer)return;audienceStartedAt=Date.now();audiencePing();audienceTimer=setInterval(()=>audiencePing(),30000)}
  function stopAudienceTracking(){if(audienceTimer){clearInterval(audienceTimer);audienceTimer=null}audiencePing("end")}
@@ -826,7 +826,7 @@ document.addEventListener('DOMContentLoaded',()=>{
    if(updated)updated.textContent="Updated "+new Date(data.updated_at).toLocaleString();
   }catch(e){if(updated)updated.textContent=e.message;console.warn("THOCI audience stats:",e)}
  }
- const audiencePanelObserver=new MutationObserver(()=>{const panel=$("adminPanel");if(panel&&!panel.classList.contains("hide"))refreshAudienceStats()});
+ let audienceStatsTimer=null; const audiencePanelObserver=new MutationObserver(()=>{const panel=$("adminPanel"),visible=panel&&!panel.classList.contains("hide");if(visible){refreshAudienceStats();if(!audienceStatsTimer)audienceStatsTimer=setInterval(refreshAudienceStats,30000)}else if(audienceStatsTimer){clearInterval(audienceStatsTimer);audienceStatsTimer=null}});
  const adminNode=$("adminPanel");if(adminNode)audiencePanelObserver.observe(adminNode,{attributes:true,attributeFilter:["class"]});
  document.addEventListener("click",e=>{if(e.target?.id==="thociAudienceRefresh")refreshAudienceStats()});
 
