@@ -26,8 +26,8 @@
   function updateButton() {
     const button = document.getElementById("thociGlobalDataSaver");
     if (!button) return;
-    button.textContent = enabled ? "▣ Data Saver: ON" : "Data Saver: OFF";
-    button.title = enabled ? "Low-data mode is active. Tap to use standard data." : "Standard data mode is active. Tap to save data.";
+    button.textContent = enabled ? "▣ Saver ON" : "Saver OFF";
+    button.title = enabled ? "Data Saver is ON. Tap to turn it OFF." : "Data Saver is OFF. Tap to turn it ON.";
     button.setAttribute("aria-pressed", String(enabled));
   }
   function renderControl() {
@@ -36,7 +36,7 @@
     button.id = "thociGlobalDataSaver";
     button.type = "button";
     button.setAttribute("aria-label", "Toggle THOCI TV data saver");
-    button.style.cssText = "position:fixed;right:12px;bottom:14px;z-index:99990;border:1px solid #d8ad4b;border-radius:999px;padding:10px 14px;background:#071b49;color:#fff;font:700 12px system-ui;box-shadow:0 4px 18px #0003";
+    button.style.cssText = "position:fixed;right:7px;bottom:8px;z-index:99990;border:1px solid #d8ad4b;border-radius:999px;padding:4px 7px;background:#071b49;color:#fff;font:600 9px/1.2 system-ui;box-shadow:0 2px 7px #0002;min-height:0;min-width:0;letter-spacing:0;opacity:.92";
     button.addEventListener("click", () => {
       enabled = !enabled;
       localStorage.setItem(KEY, enabled ? "on" : "off");
