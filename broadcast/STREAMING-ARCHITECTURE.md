@@ -30,7 +30,7 @@ The `thoci-facebook-relay` Edge Function now supports both destinations in one L
 - `YOUTUBE_RTMPS_URL`
 - `YOUTUBE_STREAM_KEY`
 
-At least one complete destination pair is required for social simulcast. Keys must be kept private and should be rotated if exposed. Social platform account eligibility, live-streaming permissions and stream-key restrictions still apply.
+At least one complete destination pair is required for social simulcast. Keys must be kept private and should be rotated if exposed. Social platform account eligibility, live-streaming permissions and stream-key restrictions still apply. For no-surprise billing protection, both social egress and cloud recording are blocked unless the owner explicitly sets `THOCI_ENABLE_EGRESS_ON_FREE_PLAN=true` after verifying the account is on LiveKit's free Build plan and understands its hard caps. The flag is not set by this code change.
 
 ## Recording storage
 The recording function additionally requires:
@@ -52,4 +52,4 @@ A true 24/7 channel needs a separate continuously running scheduler/encoder, vid
 Only publish THOCI-owned, public-domain, or properly licensed sermons, worship music, films and programmes. Publicly viewable links do not automatically grant rebroadcast rights. The existing video catalogue may embed third-party players; that is not the same as rebroadcasting those works as a THOCI channel.
 
 ## Free-only operating boundary
-The app changes and open-source integration code do not require a new paid subscription. LiveKit hosting, cloud recording, storage and video delivery depend on configured services and their usage limits. No paid service or new paid resource has been activated by these changes.
+The app changes and open-source integration code do not require a new paid subscription. LiveKit Cloud's free Build plan has hard usage caps; once its included allowance is exhausted, new requests fail rather than converting automatically to overage charges. Paid plans can incur metered overages. Verify the actual project plan and usage in the LiveKit dashboard before enabling egress. The owner must explicitly enable `THOCI_ENABLE_EGRESS_ON_FREE_PLAN=true` only after confirming the free plan; this code does not set that flag. Supabase Storage and any separately provisioned service also have their own limits. No paid service or new paid resource has been activated by these changes.
