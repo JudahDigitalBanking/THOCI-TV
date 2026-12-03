@@ -294,6 +294,7 @@
 <div class="admin-box" id="thociPhoneLiveStudio" style="grid-column:1/-1">
 <h3>📱 Go LIVE from your phone camera</h3>
 <p class="muted">Use your Android or iPhone camera and microphone to broadcast directly to THOCI TV viewers. When the ministry's Facebook and YouTube stream keys are securely configured, the same broadcast can simulcast to those channels. Keep this page open and your phone powered while live.</p>
+<div class="notice show" style="margin:10px 0">Free-use protection: Facebook/YouTube simulcast and cloud recording stay blocked until the owner verifies the LiveKit free Build plan and sets <code>THOCI_ENABLE_EGRESS_ON_FREE_PLAN=true</code> in Supabase Edge Function Secrets. Required server-side settings: <code>LIVEKIT_URL</code>, <code>LIVEKIT_API_KEY</code>, <code>LIVEKIT_API_SECRET</code>; for social simulcast add <code>FACEBOOK_RTMPS_URL</code>/<code>FACEBOOK_STREAM_KEY</code> and/or <code>YOUTUBE_RTMPS_URL</code>/<code>YOUTUBE_STREAM_KEY</code>. Never paste stream keys into this page or public chat.</div>
 <div class="form">
 <input id="thociLiveTitle" maxlength="120" placeholder="Live programme title (e.g. Sunday Revelation Service)" value="THOCI TV Live Broadcast">
 <label class="muted">Camera preview</label>
