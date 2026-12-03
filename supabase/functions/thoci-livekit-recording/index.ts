@@ -37,6 +37,7 @@ Deno.serve(async(req:Request)=>{
   if(!key||!secret)return json({error:"LiveKit recording credentials are missing."},503);
   if(!s3Key||!s3Secret||!region||!endpoint)return json({error:"Recording storage is not configured. Add the THOCI Supabase Storage S3 credentials and endpoint in Edge Function Secrets."},503);
   const body=await req.json(),action=body?.action;
+  if(action==="start"&&Deno.env.get("THOCI_ENABLE_EGRESS_ON_FREE_PLAN")!=="true")return json({error:"Cloud recording is safely disabled. Verify the LiveKit free Build plan, free egress allowance and storage quota, then explicitly set THOCI_ENABLE_EGRESS_ON_FREE_PLAN=true in Supabase Edge Function Secrets."},403);
   const token=await livekitAdminToken(key,secret);
   if(action==="start"){
    const title=String(body.title||"THOCI TV Live Broadcast").trim().slice(0,120)||"THOCI TV Live Broadcast";
