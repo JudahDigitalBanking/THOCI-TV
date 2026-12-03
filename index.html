@@ -452,7 +452,7 @@
 </div>
 <dialog id="bookPurchaseDialog" style="border:0;border-radius:18px;padding:25px;width:min(94vw,520px);box-shadow:0 25px 90px #0005"><form id="bookPurchaseForm" class="form"><div class="adminbar"><h3 id="bookPurchaseTitle" style="margin:0;color:#071b49">Secure bookstore purchase</h3><button id="closeBookPurchase" type="button" class="btn ghost">Close</button></div><input type="hidden" name="item_id"><input type="hidden" name="item_title"><input type="hidden" name="amount"><p class="muted">Enter your details. You will be redirected to Paystack to complete payment securely.</p><input name="name" placeholder="Full name" required><input name="email" type="email" placeholder="Email address" required><input name="contact" placeholder="WhatsApp / phone number"><p class="muted">Amount: <b id="bookPurchaseAmount"></b></p><button class="btn blue" type="submit">Continue to Paystack</button><div id="bookPurchaseNotice" class="notice" aria-live="polite"></div><div class="panel" style="margin-top:14px"><p class="muted">Prefer the THOCI Paystack Shop? You can also pay through the ministry payment page. For purchases made through this shop link, send your payment reference number and book title to the bookstore team on WhatsApp for manual confirmation.</p><a class="btn ghost" href="https://paystack.shop/pay/f0gxig1kal" target="_blank" rel="noopener noreferrer">Open THOCI Paystack Shop →</a><a class="btn blue" style="display:inline-flex;margin-top:10px" href="https://wa.me/2348060533524?text=Hello%20THOCI%20Bookstore%2C%20I%20have%20made%20payment.%20My%20payment%20reference%20number%20is%3A%20%5BENTER%20REFERENCE%20NUMBER%5D.%20Book%20title%3A%20%5BENTER%20BOOK%20TITLE%5D.%20Name%3A%20%5BENTER%20NAME%5D." target="_blank" rel="noopener noreferrer">Send payment reference on WhatsApp →</a><p class="muted" style="margin-top:8px">WhatsApp: +234 806 053 3524. Include your payment reference number and the title of the book/resource purchased.</p></div></form></dialog>
 <section class="page" id="admin"><div class="admin-wrap"><div id="adminLogin" class="panel" style="max-width:450px;margin:40px auto"><div class="tag">Restricted area</div><h2 style="font:32px Georgia;color:var(--navy)">THOCI TV Admin</h2><p class="muted">Secure administrator sign-in. Only accounts authorised by the THOCI database can enter this dashboard.</p><form class="form" id="loginForm"><input type="email" id="adminEmail" placeholder="Administrator email" autocomplete="username" required><input type="password" id="adminPassword" placeholder="Password" autocomplete="current-password" required><button class="btn blue">Sign in securely</button><button class="text-btn" type="button" id="forgotPassword">Forgot password? Send a recovery email</button><div id="loginError" style="color:#b33" aria-live="polite"></div></form><form class="form hide" id="resetPasswordForm" style="margin-top:18px"><h3>Set a new password</h3><input type="password" id="newAdminPassword" minlength="8" autocomplete="new-password" placeholder="New password (at least 8 characters)" required><input type="password" id="confirmAdminPassword" minlength="8" autocomplete="new-password" placeholder="Confirm new password" required><button class="btn blue">Update password</button><div id="resetPasswordNotice" class="notice" aria-live="polite"></div></form></div>
-<div id="adminPanel" class="hide"><div class="adminbar"><div><div class="tag">Content management</div><h2 style="font:36px Georgia;color:var(--navy);margin:5px 0">THOCI TV Dashboard</h2><p class="muted">Content and submissions are shared through the secured THOCI database.</p></div><div><span class="muted" id="adminStatus"></span> <button class="btn ghost" id="logout">Log out</button></div></div>
+<div id="adminPanel" class="hide"><section class="admin-box" id="thociAudiencePanel" style="margin:18px 0"><h3>📺 THOCI TV Audience Measurement</h3><p class="muted">Live viewers are refreshed every 30 seconds. Audience totals count people who connected to the live player; one browser profile is counted once in unique-viewer totals.</p><div id="thociAudienceStats" class="grid" style="grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px"><div class="panel"><small>WATCHING NOW</small><h2>—</h2></div><div class="panel"><small>PEAK AUDIENCE</small><h2>—</h2></div><div class="panel"><small>UNIQUE VIEWERS (24H)</small><h2>—</h2></div><div class="panel"><small>UNIQUE VIEWERS (7 DAYS)</small><h2>—</h2></div><div class="panel"><small>UNIQUE VIEWERS (30 DAYS)</small><h2>—</h2></div><div class="panel"><small>ALL-TIME UNIQUE VIEWERS</small><h2>—</h2></div><div class="panel"><small>ALL-TIME SESSIONS</small><h2>—</h2></div><div class="panel"><small>TOTAL WATCH TIME</small><h2>—</h2></div></div><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px"><button class="btn blue" type="button" id="thociAudienceRefresh">Refresh audience figures</button><span class="muted" id="thociAudienceUpdated" aria-live="polite">Waiting for first refresh…</span></div></section><div class="adminbar"><div><div class="tag">Content management</div><h2 style="font:36px Georgia;color:var(--navy);margin:5px 0">THOCI TV Dashboard</h2><p class="muted">Content and submissions are shared through the secured THOCI database.</p></div><div><span class="muted" id="adminStatus"></span> <button class="btn ghost" id="logout">Log out</button></div></div>
 <section class="admin-box" id="visitorAdminPanel" style="grid-column:1/-1;margin:18px 0"><h3>International Visitors — Management Centre</h3><p class="muted">Review registrations from every country, confirm visits, schedule online or in-person sessions, add secure meeting links, and email visitors directly.</p><div id="visitorStats" class="grid" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px"></div><div style="display:flex;gap:10px;flex-wrap:wrap;margin:14px 0"><button class="btn blue" type="button" id="refreshVisitors">Refresh registrations</button><button class="btn ghost" type="button" id="exportVisitors">Export CSV</button></div><div id="visitorAdminNotice" class="notice" aria-live="polite"></div><div id="visitorAdminList"></div></section><section class="admin-box" id="memberCommunications" style="grid-column:1/-1;margin:18px 0">
 <h3>Member Communications Centre</h3>
 <p class="muted">Send an email announcement to all registered members or target approved and pending membership applications. Each recipient receives an individual email.</p>
@@ -802,6 +802,34 @@ document.addEventListener('DOMContentLoaded',()=>{
  const supabaseKey="sb_publishable_SH1gmg8dVbIFYZmiYeIDQA_ZLg8DnzP";
  let sdk=null,studioRoom=null,viewerRoom=null,localTracks=[],videoTrack=null,audioTrack=null,muted=false,cameraFacing="environment",activeRecording=null,activeFacebookRelay=null,socialSetupMessage="";
  const roomName="thoci-tv-main";
+ const audienceUrl="https://jqvwvayrjmwphgpdnrbm.supabase.co/functions/v1/thoci-audience";
+ const visitorKey="thoci-tv-audience-visitor-v1",sessionKey="thoci-tv-audience-session-v1";
+ let audienceTimer=null,audienceStartedAt=0;
+ const uuid=()=>crypto.randomUUID();
+ let audienceVisitor=localStorage.getItem(visitorKey);if(!audienceVisitor){audienceVisitor=uuid();localStorage.setItem(visitorKey,audienceVisitor)}
+ let audienceSession=sessionStorage.getItem(sessionKey);if(!audienceSession){audienceSession=uuid();sessionStorage.setItem(sessionKey,audienceSession)}
+ async function audiencePing(action="heartbeat"){
+  try{await fetch(audienceUrl,{method:"POST",headers:{"Content-Type":"application/json","apikey":supabaseKey},body:JSON.stringify({action,visitor_id:audienceVisitor,session_id:audienceSession})})}catch(e){console.warn("Audience heartbeat unavailable",e)}
+ }
+ function startAudienceTracking(){if(audienceTimer)return;audienceStartedAt=Date.now();audiencePing();audienceTimer=setInterval(()=>audiencePing(),30000)}
+ function stopAudienceTracking(){if(audienceTimer){clearInterval(audienceTimer);audienceTimer=null}audiencePing("end")}
+ async function refreshAudienceStats(){
+  const box=$("thociAudienceStats"),updated=$("thociAudienceUpdated");if(!box)return;
+  try{
+   const session=await window.db?.auth.getSession(),accessToken=session?.data?.session?.access_token||"";
+   if(!accessToken)throw new Error("Sign in as an administrator to view audience figures.");
+   const response=await fetch(audienceUrl,{method:"POST",headers:{"Content-Type":"application/json","apikey":supabaseKey,"Authorization":"Bearer "+accessToken},body:JSON.stringify({action:"stats"})});
+   const data=await response.json();if(!response.ok)throw new Error(data.error||"Could not load audience figures.");
+   const n=x=>Number(x||0).toLocaleString(),duration=x=>{x=Number(x||0);const h=Math.floor(x/3600),m=Math.floor(x%3600/60);return h?h+"h "+m+"m":m+"m"};
+   const values=[["WATCHING NOW",n(data.watching_now)],["PEAK AUDIENCE",n(data.peak_audience)],["UNIQUE VIEWERS (24H)",n(data.unique_24h)],["UNIQUE VIEWERS (7 DAYS)",n(data.unique_7d)],["UNIQUE VIEWERS (30 DAYS)",n(data.unique_30d)],["ALL-TIME UNIQUE VIEWERS",n(data.unique_total)],["ALL-TIME SESSIONS",n(data.total_sessions)],["TOTAL WATCH TIME",duration(data.watch_seconds_total)]];
+   box.innerHTML=values.map(([label,value])=>'<div class="panel"><small style="font-weight:800;color:#68748a">'+label+'</small><h2 style="font:30px Georgia;color:#071b49;margin:8px 0">'+value+'</h2></div>').join("");
+   if(updated)updated.textContent="Updated "+new Date(data.updated_at).toLocaleString();
+  }catch(e){if(updated)updated.textContent=e.message;console.warn("THOCI audience stats:",e)}
+ }
+ const audiencePanelObserver=new MutationObserver(()=>{const panel=$("adminPanel");if(panel&&!panel.classList.contains("hide"))refreshAudienceStats()});
+ const adminNode=$("adminPanel");if(adminNode)audiencePanelObserver.observe(adminNode,{attributes:true,attributeFilter:["class"]});
+ document.addEventListener("click",e=>{if(e.target?.id==="thociAudienceRefresh")refreshAudienceStats()});
+
  const studioStatus=(message,error=false)=>{const el=$("thociLiveStudioStatus");if(el){el.textContent=message;el.style.background=error?"#fff0ef":"#eaf5ee";el.style.color=error?"#9d2424":"#17643a"}};
  const viewerStatus=message=>{const el=$("thociLiveViewerStatus");if(el)el.textContent=message};
  async function recordingRequest(action,details={}){
@@ -852,6 +880,7 @@ document.addEventListener('DOMContentLoaded',()=>{
        if(track.kind==="video")el.play?.().catch(()=>{viewerStatus("Live video is connected. Tap the video to start playback if your browser blocks autoplay.")});
      });
      viewerRoom.on(RoomEvent.Disconnected,()=>{
+       stopAudienceTracking();
        if(slate){slate.style.display="flex";slate.style.opacity="1"}
        if(branding){branding.style.display="flex";branding.style.opacity="1"}
        viewerStatus("The live broadcast has ended or the connection was lost.");
@@ -859,6 +888,7 @@ document.addEventListener('DOMContentLoaded',()=>{
      });
      viewerStatus("Connecting to THOCI TV live broadcast…");
      await viewerRoom.connect(credentials.serverUrl,credentials.token);
+     startAudienceTracking();
      viewerStatus("Connected. Waiting for Apostle Professor Judah One or the THOCI broadcast team to go on air…");
      if(button)button.textContent="Connected to live TV";
    }catch(err){viewerStatus(err.message||"Could not connect to the live broadcast.");if(button){button.disabled=false;button.textContent="Try joining again"}}
@@ -1017,7 +1047,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  $("thociMutePhoneMic")?.addEventListener("click",toggleMic);
  $("thociJoinLive")?.addEventListener("click",joinViewer);
  $("thociFullscreenLive")?.addEventListener("click",async()=>{const box=$("thociLiveRemote");if(!box)return;try{if(!document.fullscreenElement){await box.requestFullscreen();try{await screen.orientation?.lock?.("landscape")}catch{}}else await document.exitFullscreen()}catch{viewerStatus("Full-screen mode is not available here. Use the video player's full-screen control.")}});
- window.addEventListener("pagehide",()=>{try{studioRoom?.disconnect();viewerRoom?.disconnect();localTracks.forEach(t=>t.stop())}catch{}});
+ window.addEventListener("pagehide",()=>{try{stopAudienceTracking();studioRoom?.disconnect();viewerRoom?.disconnect();localTracks.forEach(t=>t.stop())}catch{}});
 })();
 </script>
 <script>
