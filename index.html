@@ -618,7 +618,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  const tokenUrl="https://jqvwvayrjmwphgpdnrbm.supabase.co/functions/v1/thoci-livekit-token";
  const recordingUrl="https://jqvwvayrjmwphgpdnrbm.supabase.co/functions/v1/thoci-livekit-recording";
  const supabaseKey="sb_publishable_SH1gmg8dVbIFYZmiYeIDQA_ZLg8DnzP";
- let sdk=null,studioRoom=null,viewerRoom=null,localTracks=[],videoTrack=null,audioTrack=null,muted=false,cameraFacing="environment",activeRecording=null,activeFacebookRelay=null;
+ let sdk=null,studioRoom=null,viewerRoom=null,localTracks=[],videoTrack=null,audioTrack=null,muted=false,cameraFacing="environment",activeRecording=null,activeFacebookRelay=null,socialSetupMessage="";
  const roomName="thoci-tv-main";
  const studioStatus=(message,error=false)=>{const el=$("thociLiveStudioStatus");if(el){el.textContent=message;el.style.background=error?"#fff0ef":"#eaf5ee";el.style.color=error?"#9d2424":"#17643a"}};
  const viewerStatus=message=>{const el=$("thociLiveViewerStatus");if(el)el.textContent=message};
@@ -672,11 +672,11 @@ document.addEventListener('DOMContentLoaded',()=>{
      for(const track of localTracks)await studioRoom.localParticipant.publishTrack(track);
      const title=$("thociLiveTitle")?.value?.trim()||"THOCI TV Live Broadcast";
      try{
-       try{activeFacebookRelay=await facebookRelayRequest("start");const outlets=(activeFacebookRelay.destinations||[]).join(" + ")||"social channels";studioStatus("🔴 LIVE on THOCI TV + "+outlets+" • "+title);}catch(socialError){activeFacebookRelay=null;console.warn("Social simulcast is not active:",socialError.message);}activeRecording=await recordingRequest("start",{title});
-       studioStatus("🔴 YOU ARE LIVE AND RECORDING: "+title+". The finished MP4 will be saved and published to THOCI TV playlists automatically.");
+       try{activeFacebookRelay=await facebookRelayRequest("start");const outlets=(activeFacebookRelay.destinations||[]).join(" + ")||"social channels";socialSetupMessage="Social simulcast connected to "+outlets+".";}catch(socialError){activeFacebookRelay=null;socialSetupMessage="Social simulcast is not connected: "+socialError.message;console.warn(socialSetupMessage);}activeRecording=await recordingRequest("start",{title});
+       studioStatus("🔴 LIVE on THOCI TV. "+socialSetupMessage+" Cloud recording is active; the finished MP4 will be published to THOCI TV playlists automatically.");
      }catch(recordError){
        activeRecording=null;
-       studioStatus("🔴 YOU ARE LIVE, but cloud recording did not start: "+recordError.message+". Your broadcast is still live; recording needs storage setup.",true);
+       studioStatus("🔴 LIVE on THOCI TV. "+socialSetupMessage+" Cloud recording did not start: "+recordError.message+". The live session remains active.",true);
      }
      $("thociStopPhoneLive").disabled=false;$("thociSwitchPhoneCamera").disabled=false;$("thociMutePhoneMic").disabled=!audioTrack;
      if(button)button.textContent="LIVE NOW";
