@@ -46,7 +46,7 @@
       '</select><p id="thociQualityHint" aria-live="polite"></p>' +
       '<small>Lower quality uses less data. Bitrate control applies to supported HLS streams with quality variants.</small>';
     const style = document.createElement("style");
-    style.textContent = '#thociDataSaverPanel{display:flex!important;visibility:visible!important;position:relative;z-index:5;flex-wrap:wrap;align-items:center;gap:10px;margin:14px 0;padding:14px;border:1px solid #cbd5e1;border-radius:12px;background:#f8fafc;color:#17233b;font:14px Arial,sans-serif}#thociDataSaverPanel label{font-weight:700}#thociDataSaverPanel select{min-width:155px;padding:9px;border:1px solid #94a3b8;border-radius:8px;background:white;color:#17233b}#thociDataSaverPanel p{width:100%;margin:0;color:#334155}#thociDataSaverPanel small{width:100%;color:#475569}';
+    style.textContent = '#thociDataSaverPanel{display:flex!important;visibility:visible!important;position:relative;z-index:5;flex-wrap:wrap;align-items:center;gap:7px;margin:9px 0;padding:8px 10px;font-size:12px;border:1px solid #cbd5e1;border-radius:12px;background:#f8fafc;color:#17233b;font:14px Arial,sans-serif}#thociDataSaverPanel label{font-weight:700}#thociDataSaverPanel select{min-width:125px;padding:6px 8px;font-size:12px;border:1px solid #94a3b8;border-radius:8px;background:white;color:#17233b}#thociDataSaverPanel p{width:100%;margin:0;font-size:11px;color:#334155}#thociDataSaverPanel small{width:100%;color:#475569;font-size:10px;}';
     document.head.appendChild(style);
     anchor.appendChild(panel);
     const select = panel.querySelector("select");
