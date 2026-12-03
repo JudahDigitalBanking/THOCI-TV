@@ -923,5 +923,44 @@ document.addEventListener('DOMContentLoaded',()=>{
  window.addEventListener("pagehide",()=>{try{studioRoom?.disconnect();viewerRoom?.disconnect();localTracks.forEach(t=>t.stop())}catch{}});
 })();
 </script>
+<script>
+/* Independent public leadership-directory renderer. */
+(async function thociPublicLeadershipDirectory(){
+  const target=document.getElementById("leadershipContent");
+  if(!target) return;
+  const key="sb_publishable_SH1gmg8dVbIFYZmiYeIDQA_ZLg8DnzP";
+  const endpoint="https://jqvwvayrjmwphgpdnrbm.supabase.co/rest/v1/thoci_content";
+  const hierarchy=[
+    "apostle professor judah one","prophetess aduragbemi judah",
+    "reverend mother olufunke owobamirin","pastor samuel olaniyi",
+    "elder olugboyega owobamirin","pastor abidemi david",
+    "pastor foluke odewole","prophetess diane mack"
+  ];
+  const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const role=x=>x.summary||"THOCI Ministry Leadership";
+  target.innerHTML='<p class="empty">Loading official THOCI leadership profiles…</p>';
+  try{
+    const q=new URLSearchParams({select:"id,title,summary,body,image_url,country,location",content_type:"eq.leadership",published:"eq.true",approved:"eq.true",limit:"100"});
+    const res=await fetch(endpoint+"?"+q.toString(),{cache:"no-store",headers:{apikey:key,Accept:"application/json"}});
+    if(!res.ok) throw new Error("Directory service returned HTTP "+res.status);
+    const rows=await res.json();
+    rows.sort((a,b)=>{
+      const ai=hierarchy.findIndex(n=>(a.title||"").toLowerCase().includes(n));
+      const bi=hierarchy.findIndex(n=>(b.title||"").toLowerCase().includes(n));
+      return (ai<0?999:ai)-(bi<0?999:bi);
+    });
+    if(!rows.length){target.innerHTML='<p class="empty">No approved and published leadership profiles are currently available.</p>';return;}
+    target.innerHTML=rows.map(x=>'<article class="card">'+
+      (x.image_url&&/^https:\/\//i.test(x.image_url)?'<img src="'+esc(x.image_url)+'" alt="'+esc(x.title)+'" loading="lazy" style="width:100%;aspect-ratio:4/5;object-fit:cover">':'')+
+      '<div class="card-body"><small>THOCI INTERNATIONAL LEADERSHIP</small><h3>'+esc(x.title)+'</h3><p><strong>'+esc(role(x))+'</strong></p>'+
+      (x.country||x.location?'<p>'+esc([x.location,x.country].filter(Boolean).join(" • "))+'</p>':'')+
+      (x.body?'<p style="white-space:pre-wrap">'+esc(x.body)+'</p>':'')+
+      '</div></article>').join("");
+  }catch(err){
+    console.error("THOCI public leadership directory failed:",err);
+    target.innerHTML='<p class="empty">The leadership directory could not connect. Please refresh shortly or contact the THOCI TV administrator.</p>';
+  }
+})();
+</script>
 <script src="./free-phone-studio.js" defer></script>
 </body></html>
