@@ -31,7 +31,7 @@ function updateHeader(v){
  $("thociNowTitle").textContent=v?.title||"No programme selected";
  $("thociNowPresenter").textContent=v?.speaker||"";
 }
-function play(i){
+async function play(i){
  if(!items.length)return;index=(i+items.length)%items.length;
  const v=items[index],s=source(v.media_url),box=$("thociLinearPlayer");if(!box)return;
  updateHeader(v);paintQueue();
