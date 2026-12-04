@@ -16,3 +16,5 @@ The Android release workflow is triggered after this setup commit and can also b
 
 
 Release signing uses the dedicated key-password secret when configured; if the key and keystore share a password, the keystore password is used as the fallback.
+
+The workflow reads the key alias directly from the permanent keystore, so the alias is not hard-coded.
