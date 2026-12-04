@@ -1,8 +1,28 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
     <path android:fillColor="#071B49" android:pathData="M0,0h108v108h-108z"/>
-    <path android:fillColor="#D4AF37" android:pathData="M18,26h72v50h-72z"/>
-    <path android:fillColor="#071B49" android:pathData="M23,31h62v40h-62z"/>
-    <path android:fillColor="#FFFFFF" android:pathData="M40,39l29,12 -29,12z"/>
-    <path android:fillColor="#D4AF37" android:pathData="M45,80h18v4h-18zM52,75h4v8h-4z"/>
+    <!-- Gold globe ring -->
+    <path android:fillColor="#00000000" android:strokeColor="#E8BD59"
+        android:strokeWidth="3.2"
+        android:pathData="M54,8a44,44 0,1 0,0 88a44,44 0,1 0,0 -88"/>
+    <path android:fillColor="#00000000" android:strokeColor="#A98237"
+        android:strokeWidth="1.2"
+        android:pathData="M54,11c-14,11 -21,25 -21,41s7,30 21,45M54,11c14,11 21,25 21,41s-7,30 -21,45M12,54h84"/>
+    <!-- Cross -->
+    <path android:fillColor="#F5D98A"
+        android:pathData="M51,17h6v13h11v6h-11v20h-6v-20h-11v-6h11z"/>
+    <!-- Open Bible -->
+    <path android:fillColor="#FFF8E8" android:strokeColor="#E8BD59"
+        android:strokeWidth="2"
+        android:pathData="M54,60c-10,-7 -20,-8 -29,-3v23c10,-5 19,-4 29,3c10,-7 19,-8 29,-3v-23c-9,-5 -19,-4 -29,3z"/>
+    <path android:fillColor="#00000000" android:strokeColor="#B47E2C"
+        android:strokeWidth="1.8" android:pathData="M54,60v23"/>
+    <!-- Television play badge -->
+    <path android:fillColor="#C72D35" android:strokeColor="#E8BD59"
+        android:strokeWidth="2"
+        android:pathData="M67,69h24a5,5 0,0 1,5 5v13a5,5 0,0 1,-5 5h-24a5,5 0,0 1,-5 -5v-13a5,5 0,0 1,5 -5z"/>
+    <path android:fillColor="#FFFFFF" android:pathData="M75,73l12,7.5 -12,7.5z"/>
 </vector>
