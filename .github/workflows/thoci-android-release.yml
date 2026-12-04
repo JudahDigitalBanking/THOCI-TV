@@ -56,11 +56,13 @@ jobs:
         env:
           STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
+          set -euo pipefail
           test -n "$STORE_PASSWORD" || { echo "Missing ANDROID_KEYSTORE_PASSWORD"; exit 1; }
-          KEY_ALIAS="$(keytool -list -v -keystore "$RUNNER_TEMP/thoci-tv-release.jks" -storepass "$STORE_PASSWORD" 2>/dev/null | awk -F': ' '/Alias name:/{print $2; exit}')"
-          test -n "$KEY_ALIAS" || { echo "Could not find a key alias in the permanent keystore. Check the keystore password and file."; exit 1; }
-          FINGERPRINT="$(keytool -list -v -keystore "$RUNNER_TEMP/thoci-tv-release.jks" -alias "$KEY_ALIAS" -storepass "$STORE_PASSWORD" 2>/dev/null | awk -F': ' '/SHA256:/{print $2; exit}')"
-          test -n "$FINGERPRINT" || { echo "Could not read keystore SHA-256 fingerprint."; exit 1; }
+          KEY_ALIAS="thoci-tv-release"
+          echo "Checking the documented permanent signing alias: $KEY_ALIAS"
+          keytool -list -keystore "$RUNNER_TEMP/thoci-tv-release.jks" -alias "$KEY_ALIAS" -storepass "$STORE_PASSWORD" >/dev/null
+          FINGERPRINT="$(keytool -list -v -keystore "$RUNNER_TEMP/thoci-tv-release.jks" -alias "$KEY_ALIAS" -storepass "$STORE_PASSWORD" | awk -F': ' '/SHA256:/{print $2; exit}')"
+          test -n "$FINGERPRINT" || { echo "Could not read keystore SHA-256 fingerprint for alias $KEY_ALIAS."; exit 1; }
           echo "key_alias=$KEY_ALIAS" >> "$GITHUB_OUTPUT"
           mkdir -p .well-known
           cat > .well-known/assetlinks.json <<EOF
