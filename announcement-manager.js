@@ -181,7 +181,7 @@
       }
     });
 
-    document.addEventListener("thoci-admin-ready", () => { void refreshAdmin(); });
+    window.addEventListener("thoci-admin-ready", () => { void refreshAdmin(); });
     void refreshPublic();
     if (location.hash === "#admin" && byId("adminPanel") &&
         !byId("adminPanel").classList.contains("hide")) void refreshAdmin();
