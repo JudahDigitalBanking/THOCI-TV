@@ -105,6 +105,7 @@ jobs:
           KEY_ALIAS: ${{ steps.association.outputs.key_alias }}
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
+          KEY_PASSWORD="${KEY_PASSWORD:-$STORE_PASSWORD}"
           gradle --no-daemon :app:assembleRelease :app:bundleRelease \
             -PthociKeystoreFile="$RUNNER_TEMP/thoci-tv-release.jks" \
             -PthociKeystorePassword="$STORE_PASSWORD" \
