@@ -2,11 +2,6 @@ name: Build and sign THOCI TV for Android
 
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - "android/**"
-      - ".github/workflows/thoci-android-release.yml"
 
 permissions:
   contents: write
@@ -41,7 +36,6 @@ jobs:
           test -s "$RUNNER_TEMP/thoci-tv-release.jks"
 
       - name: Generate Android signing association for the website
-        id: association
         env:
           STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
@@ -50,7 +44,7 @@ jobs:
           test -n "$STORE_PASSWORD" || { echo "Missing ANDROID_KEYSTORE_PASSWORD"; exit 1; }
           test -n "$KEY_ALIAS" || { echo "Missing ANDROID_KEY_ALIAS"; exit 1; }
           test -n "$KEY_PASSWORD" || { echo "Missing ANDROID_KEY_PASSWORD"; exit 1; }
-          FINGERPRINT="$(keytool -list -v -keystore "$RUNNER_TEMP/thoci-tv-release.jks" -alias "$KEY_ALIAS" -storepass "$STORE_PASSWORD" -keypass "$KEY_PASSWORD" | awk -F': ' '/SHA256:/{print $2; exit}' | tr -d ':')"
+          FINGERPRINT="$(keytool -list -v -keystore "$RUNNER_TEMP/thoci-tv-release.jks" -alias "$KEY_ALIAS" -storepass "$STORE_PASSWORD" -keypass "$KEY_PASSWORD" | awk -F': ' '/SHA256:/{print $2; exit}')"
           test -n "$FINGERPRINT" || { echo "Could not read keystore SHA-256 fingerprint"; exit 1; }
           mkdir -p .well-known
           cat > .well-known/assetlinks.json <<EOF
@@ -60,7 +54,7 @@ jobs:
               "target": {
                 "namespace": "android_app",
                 "package_name": "org.thoci.tv",
-                "sha256_cert_fingerprints": ["$(echo "$FINGERPRINT" | sed 's/../&:/g' | sed 's/:$//')"]
+                "sha256_cert_fingerprints": ["$FINGERPRINT"]
               }
             }
           ]
@@ -70,7 +64,7 @@ jobs:
         run: |
           if ! git diff --quiet -- .well-known/assetlinks.json; then
             git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git config user.email "41898282+users.noreply.github.com"
             git add .well-known/assetlinks.json
             git commit -m "chore: publish THOCI TV Android app association"
             git push
@@ -83,21 +77,16 @@ jobs:
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           gradle --no-daemon :app:assembleRelease :app:bundleRelease \
-            -Pandroid.injected.signing.store.file="$RUNNER_TEMP/thoci-tv-release.jks" \
-            -Pandroid.injected.signing.store.password="$STORE_PASSWORD" \
-            -Pandroid.injected.signing.key.alias="$KEY_ALIAS" \
-            -Pandroid.injected.signing.key.password="$KEY_PASSWORD"
+            -PthociKeystoreFile="$RUNNER_TEMP/thoci-tv-release.jks" \
+            -PthociKeystorePassword="$STORE_PASSWORD" \
+            -PthociKeyAlias="$KEY_ALIAS" \
+            -PthociKeyPassword="$KEY_PASSWORD"
 
       - name: Verify APK signature
         run: |
-          APK="android/app/build/outputs/apk/release/app-release-unsigned.apk"
-          SIGNED_APK="android/app/build/outputs/apk/release/app-release.apk"
-          if [ -f "$APK" ]; then
-            echo "Gradle produced an unsigned APK; signing configuration is not yet applied."
-            exit 1
-          fi
-          test -s "$SIGNED_APK"
-          apksigner verify --verbose "$SIGNED_APK"
+          APK="android/app/build/outputs/apk/release/app-release.apk"
+          test -s "$APK"
+          apksigner verify --verbose "$APK"
 
       - name: Upload signed Android files
         uses: actions/upload-artifact@v4
