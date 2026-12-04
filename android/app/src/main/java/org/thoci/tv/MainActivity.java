@@ -38,7 +38,16 @@ public final class MainActivity extends Activity {
         settings.setSupportMultipleWindows(false);
         settings.setAllowFileAccess(false);
         settings.setAllowContentAccess(true);
-        webView.setWebViewClient(new WebViewClient());
+        webView.setWebViewClient(new WebViewClient() {
+            @Override public boolean shouldOverrideUrlLoading(WebView view, String url) {
+                Uri uri = Uri.parse(url);
+                if ("https".equalsIgnoreCase(uri.getScheme()) &&
+                    "thoci-tv.onrender.com".equalsIgnoreCase(uri.getHost())) return false;
+                // Keep the JavaScript media bridge confined to the trusted THOCI TV origin.
+                try { startActivity(new Intent(Intent.ACTION_VIEW, uri)); } catch (Exception ignored) {}
+                return true;
+            }
+        });
         webView.setWebChromeClient(new ThociWebChromeClient());
         webView.addJavascriptInterface(new ThociBridge(), "ThociNativePlayer");
         root.addView(webView, new FrameLayout.LayoutParams(
@@ -143,18 +152,20 @@ public final class MainActivity extends Activity {
             i.putExtra(ThociPlaybackService.EXTRA_TITLE, title);
             i.putExtra(ThociPlaybackService.EXTRA_ARTIST, artist);
             i.putExtra(ThociPlaybackService.EXTRA_POSITION, (long)Math.max(0, position * 1000));
-            startServiceCompat(i);
+            // PREPARE is called while the TV screen is visible. Start as a normal
+            // service; the media session promotes itself when playback begins.
+            startService(i);
         }
         @JavascriptInterface public void playBackground() {
             startServiceCompat(new Intent(MainActivity.this, ThociPlaybackService.class)
                 .setAction(ThociPlaybackService.ACTION_PLAY));
         }
         @JavascriptInterface public void pauseBackground() {
-            startServiceCompat(new Intent(MainActivity.this, ThociPlaybackService.class)
+            startService(new Intent(MainActivity.this, ThociPlaybackService.class)
                 .setAction(ThociPlaybackService.ACTION_PAUSE));
         }
         @JavascriptInterface public void stopBackground() {
-            startServiceCompat(new Intent(MainActivity.this, ThociPlaybackService.class)
+            startService(new Intent(MainActivity.this, ThociPlaybackService.class)
                 .setAction(ThociPlaybackService.ACTION_STOP));
         }
         @JavascriptInterface public long getPosition() {
