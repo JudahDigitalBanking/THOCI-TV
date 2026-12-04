@@ -9,6 +9,7 @@ function source(url){
  try{const u=new URL(url);if(/\.m3u8$/i.test(u.pathname))return{kind:"hls",url};if(/\.m4a$|\.mp3$|\.aac$|\.ogg$|\.wav$/i.test(u.pathname))return{kind:"audio",url};if(/\.mp4$|\.webm$|\.m4v$|\.mov$/i.test(u.pathname))return{kind:"video",url};if(u.hostname.includes("youtube.com")||u.hostname==="youtu.be"){const list=u.searchParams.get("list");if(list)return{kind:"youtube_playlist",list};let id=u.hostname==="youtu.be"?u.pathname.slice(1):u.searchParams.get("v");if(!id&&u.pathname.includes("/embed/"))id=u.pathname.split("/embed/")[1];return id?{kind:"youtube",id}:null}if(u.hostname.includes("tiktok.com")){const m=u.pathname.match(/video\/(\d+)/);return m?{kind:"tiktok",id:m[1]}:null}return null}catch{return null}
 }
 function status(msg,bad=false){const el=$("thociChannelStatus");if(el){el.textContent=msg;el.style.background=bad?"#fff0ef":"#eaf5ee";el.style.color=bad?"#9d2424":"#17643a"}}
+function advanceAfterEnd(){if(scheduledItemId){status("This scheduled programme has finished playback. THOCI TV will check for the next scheduled programme automatically.");return;}play(index+1)}
 // Only administrator-published THOCI media is included. Do not inject unverified third-party URLs or assume public viewing grants rebroadcast rights.
 const CURATED=[];
 function buildChannels(rows){
@@ -39,7 +40,7 @@ async function play(i){
  if(!s){box.innerHTML='<div style="padding:25px;text-align:center;color:white"><h3>Programme source unavailable</h3><p>This video URL is not a supported TV playback source.</p><button class="btn" id="thociSkipUnsupported">Next programme</button></div>'; $("thociSkipUnsupported").onclick=()=>play(index+1);return}
  if(s.kind==="audio"){
    box.innerHTML='<div style="height:100%;min-height:240px;display:grid;place-items:center;text-align:center;padding:28px;background:radial-gradient(circle,#214d8b,#071735);color:white"><div><div style="font-size:54px">♫</div><h2 style="font:30px Georgia;margin:12px 0">THOCI Gospel Music</h2><p>'+esc(v.title)+'</p><audio id="thociLinearAudio" controls autoplay style="width:min(100%,520px)" src="'+esc(s.url)+'"></audio><p style="font-size:12px;opacity:.8">Free CC0 instrumental • WSOS™</p></div></div>';
-   const ado=$("thociLinearAudio");ado.addEventListener("ended",()=>play(index+1));ado.addEventListener("error",()=>status("This audio track could not be loaded. Moving to the next track.",true));ado.play().catch(()=>status("Tap Play to start the gospel music; your browser may block autoplay."));
+   const ado=$("thociLinearAudio");ado.addEventListener("ended",advanceAfterEnd);ado.addEventListener("error",()=>status("This audio track could not be loaded. Moving to the next track.",true));ado.play().catch(()=>status("Tap Play to start the gospel music; your browser may block autoplay."));
  }else if(s.kind==="video"){
    box.innerHTML='<video id="thociLinearVideo" controls autoplay playsinline style="width:100%;height:100%;object-fit:contain;background:#000" src="'+esc(s.url)+'"></video>';
    const vdo=$("thociLinearVideo");vdo.muted=true;vdo.addEventListener("ended",()=>play(index+1));vdo.addEventListener("error",()=>status("A programme could not be played. Moving to the next item.",true));vdo.play().catch(()=>status("Tap Play on the programme player. Some browsers block autoplay until you interact."));
@@ -92,9 +93,9 @@ async function init(){
  const rows=await res.json();
  const usable=rows.filter(v=>source(v.media_url));
  buildChannels(usable);
+ status("Loaded "+usable.length+" published programmes. Checking the live programme schedule…");
  await applyScheduledProgramme();
- if(scheduleTimer)clearInterval(scheduleTimer);scheduleTimer=setInterval(applyScheduledProgramme,20000);
- status("Loaded "+usable.length+" published programmes. The current scheduled programme will be selected automatically when available.");
+ if(scheduleTimer)clearInterval(scheduleTimer);scheduleTimer=setInterval(applyScheduledProgramme,15000);
  }catch(e){console.error("THOCI linear TV:",e);status("TV channels could not load. Please refresh or contact the THOCI TV administrator.",true)}
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();
