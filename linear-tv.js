@@ -31,7 +31,7 @@ function paintQueue(){
 let resumePlaybackOnReturn=false;
 function bindMobileResume(media){
  media.addEventListener("play",()=>{resumePlaybackOnReturn=true;});
- media.addEventListener("pause",()=>{if(!document.hidden)resumePlaybackOnReturn=false;});
+ // Do not clear playback intent on pause: Android WebView can pause media while the app is backgrounded before visibilitychange fires.
  media.addEventListener("ended",()=>{resumePlaybackOnReturn=false;});
 }
 async function resumeTvPlayback(){
