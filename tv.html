@@ -50,8 +50,9 @@ function handoffNativePlayback(){
   const el=$('screen')?.querySelector('video,audio');
   if(!el||el.ended||!nativeBridge()||!nativePreparedUrl||el.paused)return;
   try{
+    const url=el.currentSrc||el.src||nativePreparedUrl;
     nativeBackgroundActive=true;
-    window.ThociNativePlayer.playBackground();
+    window.ThociNativePlayer.handoff(url,items[index]?.title||'THOCI TV',items[index]?.speaker||'The Heirs Of Christ International',el.currentTime||0);
     el.pause();
     status('THOCI TV is continuing in Android background playback.');
   }catch(e){nativeBackgroundActive=false;console.debug('THOCI native handoff:',e);}
@@ -80,8 +81,16 @@ async function resumeNativePlayback(){
     }
   }finally{nativeResumeBusy=false;}
 }
+let nativeResumeRetryTimer=null;
 function retryNativeResume(){
-  [0,250,700,1400].forEach(delay=>setTimeout(()=>{if(!document.hidden)resumeNativePlayback();},delay));
+  [0,250,700,1400,2200,3200,4500,6000].forEach(delay=>setTimeout(()=>{if(!document.hidden)resumeNativePlayback();},delay));
+  if(nativeResumeRetryTimer)clearInterval(nativeResumeRetryTimer);
+  let attempts=0;
+  nativeResumeRetryTimer=setInterval(()=>{
+    attempts++;
+    if(!document.hidden)resumeNativePlayback();
+    if(attempts>=16){clearInterval(nativeResumeRetryTimer);nativeResumeRetryTimer=null;}
+  },500);
 }
 const qualityKey='thoci-tv-data-quality',qualityCaps={ '144p':140000,'240p':280000,'360p':520000,'480p':900000,'720p':1800000 };
 let quality=localStorage.getItem(qualityKey)||'144p';if(!Object.prototype.hasOwnProperty.call(qualityCaps,quality)&&quality!=='auto')quality='144p';
