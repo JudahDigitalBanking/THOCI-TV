@@ -39,7 +39,7 @@
       .select("value").eq("key", "announcements").maybeSingle();
     if (error) {
       console.warn("THOCI announcement read failed:", error.message);
-      return [];
+      throw error;
     }
     return Array.isArray(data && data.value) ? data.value : [];
   }
@@ -51,7 +51,13 @@
   }
 
   async function refreshPublic() {
-    draw(await readItems());
+    try {
+      draw(await readItems());
+    } catch (error) {
+      // Keep the last successfully displayed announcement during a temporary
+      // network or database error instead of hiding the banner.
+      console.warn("THOCI public announcement refresh deferred:", error.message);
+    }
   }
 
   function showNotice(message) {
@@ -79,7 +85,13 @@
       list.textContent = "Sign in with an authorised THOCI TV administrator account to manage announcements.";
       return;
     }
-    const items = await readItems();
+    let items;
+    try {
+      items = await readItems();
+    } catch (error) {
+      list.textContent = "Announcements could not be loaded. Please try again.";
+      return;
+    }
     if (!items.length) {
       list.innerHTML = '<p class="muted">No announcements have been created yet.</p>';
       return;
@@ -183,6 +195,13 @@
 
     window.addEventListener("thoci-admin-ready", () => { void refreshAdmin(); });
     void refreshPublic();
+    // Keep public TVs and browser tabs in sync when an administrator changes
+    // an announcement, without touching or reloading any other page content.
+    window.setInterval(refreshPublic, 30000);
+    window.addEventListener("focus", refreshPublic);
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) void refreshPublic();
+    });
     if (location.hash === "#admin" && byId("adminPanel") &&
         !byId("adminPanel").classList.contains("hide")) void refreshAdmin();
   }
