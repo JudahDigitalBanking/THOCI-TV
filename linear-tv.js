@@ -132,16 +132,8 @@ document.addEventListener("visibilitychange",()=>{
    }
   }
  }else{
-  if(nativeBridge()&&nativeBackgroundActive){
-   const media=currentMedia();
-   try{
-    const position=window.ThociNativePlayer.getPosition();
-    window.ThociNativePlayer.stopBackground();
-    nativeBackgroundActive=false;
-    nativePreparedUrl="";
-    if(media&&Number.isFinite(position)&&position>=0)media.currentTime=position/1000;
-   }catch(e){console.debug("THOCI native foreground handback:",e);}
-  }
+  // Keep the native player alive until the WebView successfully resumes.
+  // resumeTvPlayback() now performs the position sync and safe handback.
   retryResumeWhenForeground();
  }
 });
