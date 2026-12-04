@@ -1270,8 +1270,8 @@ document.addEventListener('DOMContentLoaded',()=>{
   }catch(e){console.warn("Daily prophetic word service is temporarily unavailable:",e)}
  }
  function editor(){
-  if(!window.isAdmin||document.getElementById("dailyPropheticAdmin"))return;
-  const host=document.getElementById("adminPanel");if(!host)return;
+   if(document.getElementById("dailyPropheticAdmin")){void adminArchive();return;}
+   const host=document.getElementById("adminPanel");if(!host)return;
   const box=document.createElement("section");box.className="admin-box";box.id="dailyPropheticAdmin";box.style.margin="20px 0";
   box.innerHTML='<h3>✦ Daily Prophetic Word Manager</h3><p class="muted">Publish a daily word, update its date, and optionally upload the ministry portrait. Published entries appear on the public page and archive.</p><form id="dailyPropheticForm" class="form"><input id="dpTitle" required maxlength="180" placeholder="Prophetic word title"><input id="dpDate" type="date" required><textarea id="dpBody" required style="min-height:220px" placeholder="Write the complete prophetic word"></textarea><label class="muted">Optional portrait image<input id="dpPhoto" type="file" accept="image/*" style="display:block;margin-top:7px"></label><label><input id="dpPublish" type="checkbox" checked style="width:auto"> Publish immediately</label><button class="btn blue" type="submit">Save prophetic word</button><div id="dpNotice" class="notice" aria-live="polite"></div></form><div id="dpAdminArchive" style="margin-top:18px"></div>';
   host.prepend(box);
@@ -1305,6 +1305,6 @@ document.addEventListener('DOMContentLoaded',()=>{
  const shareText=()=>active.title+"\n\n"+active.body+"\n\nApostle Professor Judah One • THOCI TV";
  document.getElementById("dailyPropheticWhatsApp")?.addEventListener("click",()=>window.open("https://wa.me/?text="+encodeURIComponent(shareText()+"\nhttps://thoci.aclclouds.online/#daily-prophetic"),"_blank","noopener"));
  document.getElementById("dailyPropheticFacebook")?.addEventListener("click",()=>window.open("https://www.facebook.com/sharer/sharer.php?u="+encodeURIComponent("https://thoci.aclclouds.online/#daily-prophetic"),"_blank","noopener"));
- window.thociInitPropheticEditor=editor;const observer=new MutationObserver(()=>editor());window.addEventListener("thoci-admin-ready",editor);document.addEventListener("DOMContentLoaded",()=>{load();const panel=document.getElementById("adminPanel");if(panel)observer.observe(panel,{childList:true,subtree:true});editor()});window.addEventListener("hashchange",editor);
+ window.thociInitPropheticEditor=()=>{editor();void adminArchive()};const observer=new MutationObserver(()=>editor());window.addEventListener("thoci-admin-ready",()=>{editor();void adminArchive()});const init=()=>{load();const panel=document.getElementById("adminPanel");if(panel)observer.observe(panel,{childList:true,subtree:true});editor()};if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init,{once:true});else init();window.addEventListener("hashchange",editor);
 })();
 </script></body></html>
