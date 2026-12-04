@@ -1,0 +1,10 @@
+<resources>
+    <color name="thoci_navy">#071B49</color>
+    <style name="THOCITVTheme" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:colorAccent">#D4AF37</item>
+        <item name="android:statusBarColor">@color/thoci_navy</item>
+        <item name="android:navigationBarColor">@color/thoci_navy</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+</resources>
