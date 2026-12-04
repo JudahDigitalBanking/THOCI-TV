@@ -147,7 +147,7 @@
 <header class="header"><nav class="nav">
 <a class="brand" href="#home"><img class="brand-mark" src="https://jqvwvayrjmwphgpdnrbm.supabase.co/storage/v1/object/public/thoci-media/homepage-slides/e51c9464-35dc-44fc-b167-c2dddf423eb9-85958.png" alt="THOCI TV crest"><span>THOCI TV<small>THE HEIRS OF CHRIST INTERNATIONAL TELEVISION</small></span></a>
 <button class="menu" id="menu" aria-label="Open menu">☰</button>
-<div class="links" id="links"><a href="#home">Home</a><a href="#live">Live TV</a><a href="#channels">TV Channels</a><a href="#watch">Watch</a><a href="#listen">Listen</a><a href="#hymns">Gospel Hymns</a><a href="#programmes">Programmes</a><a href="#ivp">International Visitors</a><a href="#prayer">Prayer & Testimonies</a><a href="#testimonies">Testimony Archive</a><a href="#office">Apostle Judah One Office</a><a href="./online-church.html">HEIRS ONLINE CHURCH</a><a href="#about">About</a><a href="#history">Our History</a><a href="#leadership">Leadership</a><a href="#prophetic">2027 Prophetic Word</a><a href="#crusades">Crusades</a><a href="#humanitarian">Humanitarian</a><a href="#blog">Blog</a><a href="#bookstore">Bookstore</a><a href="#newsletter">Newsletter</a><a href="#adverts">Featured Adverts</a><a href="#partners">Partners</a><select id="contentLanguage" aria-label="Filter content language" style="border:1px solid #dce1ea;border-radius:9px;padding:7px;background:#fff;color:#233"><option value="">All languages</option><option>English</option><option>Yoruba</option><option>French</option><option>Spanish</option><option>Portuguese</option><option>Arabic</option><option>Swahili</option></select></div>
+<div class="links" id="links"><a href="#home">Home</a><a href="#live">Live TV</a><a href="#channels">TV Channels</a><a href="#watch">Watch</a><a href="#listen">Listen</a><a href="#hymns">Gospel Hymns</a><a href="#programmes">Programmes</a><a href="#ivp">International Visitors</a><a href="#prayer">Prayer & Testimonies</a><a href="#testimonies">Testimony Archive</a><a href="#office">Apostle Judah One Office</a><a href="./online-church.html">HEIRS ONLINE CHURCH</a><a href="#about">About</a><a href="#history">Our History</a><a href="#leadership">Leadership</a><a href="#prophetic">2027 Prophetic Word</a><a href="#daily-prophetic">Prophetic Word with Judah One</a><a href="#crusades">Crusades</a><a href="#humanitarian">Humanitarian</a><a href="#blog">Blog</a><a href="#bookstore">Bookstore</a><a href="#newsletter">Newsletter</a><a href="#adverts">Featured Adverts</a><a href="#partners">Partners</a><select id="contentLanguage" aria-label="Filter content language" style="border:1px solid #dce1ea;border-radius:9px;padding:7px;background:#fff;color:#233"><option value="">All languages</option><option>English</option><option>Yoruba</option><option>French</option><option>Spanish</option><option>Portuguese</option><option>Arabic</option><option>Swahili</option></select></div>
 <div style="display:flex;gap:8px;align-items:center"><button class="btn ghost" id="shareApp" type="button" aria-label="Share THOCI TV">↗ Share</button><a class="btn ghost" href="#giving">Give</a><button class="btn" id="installApp" type="button">Install free app</button><a class="btn blue" href="#live">▶ Watch Live</a></div>
 </nav></header>
 <main>
@@ -319,6 +319,28 @@
 }
 </style></div></section>
 <section class="page" id="leadership"><div class="section"><div class="tag">Apostolic leadership</div><h2 style="font:42px Georgia;color:var(--navy)">THOCI Leadership</h2><p class="muted">Meet the leaders and ministry servants of The Heirs Of Christ International.</p><div id="leadershipContent" class="grid"></div></div></section>
+<section class="page" id="daily-prophetic">
+<div class="section" style="max-width:1050px">
+ <div class="tag">Daily prophetic encouragement • THOCI TV</div>
+ <h1 style="font:clamp(38px,6vw,58px)/1.08 Georgia;color:var(--navy);margin:10px 0">PROPHETIC WORD WITH JUDAH ONE</h1>
+ <p class="muted">A daily word of encouragement from The Heirs Of Christ International.</p>
+ <article class="card" style="overflow:hidden;margin:24px 0">
+  <div id="dailyPropheticPhoto" style="display:none;background:#eef2f8;text-align:center;padding:18px"><img id="dailyPropheticPortrait" alt="Apostle Professor Judah One" style="max-height:330px;max-width:100%;object-fit:contain;border-radius:14px"></div>
+  <div class="card-body" style="padding:clamp(20px,4vw,38px)">
+   <small id="dailyPropheticDate">TODAY'S WORD</small>
+   <h2 id="dailyPropheticTitle" style="font:clamp(26px,4vw,38px) Georgia;color:var(--navy)">A Word for Today</h2>
+   <div id="dailyPropheticBody" style="font:18px/1.9 Georgia,serif;white-space:pre-wrap;color:#34415a"></div>
+   <p style="font-weight:800;color:#a77b24;margin:24px 0 4px">Apostle Professor Judah One</p>
+   <p class="muted" style="margin:0">Founder & General Overseer • The Heirs Of Christ International</p>
+   <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:22px">
+    <button class="btn blue" id="dailyPropheticWhatsApp" type="button">Share on WhatsApp</button>
+    <button class="btn ghost" id="dailyPropheticFacebook" type="button">Share on Facebook</button>
+   </div>
+  </div>
+ </article>
+ <div class="section-head"><div><div class="tag">Grow through the word</div><h2>Previous Prophetic Words</h2></div></div>
+ <div id="dailyPropheticArchive" class="grid"></div>
+</div></section>
 <section class="page" id="prophetic">
 <div class="section" style="max-width:1050px">
  <div class="tag">THOCI 2027 prophetic emphasis • A teaching for the year</div>
@@ -1218,4 +1240,70 @@ document.addEventListener('DOMContentLoaded',()=>{
 </script>
 <script src="./free-phone-studio.js" defer></script>
 <a href="./advertise.html" aria-label="THOCI TV Media and Advertising Services" style="position:fixed;left:16px;bottom:18px;z-index:9998;background:#d8ad4b;color:#071b49;border-radius:999px;padding:12px 17px;font-weight:850;box-shadow:0 8px 25px #071b4940;border:1px solid #fff">Advertise on THOCI TV</a>
-<script defer src="./app-analytics.js?v=1"></script></body></html>
+<script defer src="./app-analytics.js?v=1"></script><script>
+/* Daily Prophetic Word — public archive and administrator publishing tools. */
+(function(){
+ const fallback={title:"PROPHETIC WORD FOR TODAY",body:"Thus said the Lord;\nI am with you as you rise to meet the day. My hand is on your shoulder, steadying the steps you fear to take. I have gone ahead of every uncertainty that clouds your mind, clearing a path of quiet confidence. You are held in My everlasting love, and My peace is settling the hurry around you. Trust in Me when the world whispers doubt, for My truth will anchor your heart. I am pouring fresh courage into your spirit, a gentle fire that does not burn but illuminates. Your purpose is not hidden; I have placed it within the ordinary moments you live. Walk forward knowing I am the God of armies calling you to claim the promise that belongs to you. My favor rests upon your every breath, and My grace will guide you.\n\nShalom!",image_url:""};
+ const esc=s=>String(s??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+ const dateLabel=v=>new Date(v||Date.now()).toLocaleDateString("en-NG",{weekday:"long",day:"numeric",month:"long",year:"numeric",timeZone:"Africa/Lagos"});
+ let active=fallback;
+ function paint(x){
+  active=x||fallback;
+  const title=document.getElementById("dailyPropheticTitle"),body=document.getElementById("dailyPropheticBody"),date=document.getElementById("dailyPropheticDate"),photo=document.getElementById("dailyPropheticPhoto"),img=document.getElementById("dailyPropheticPortrait");
+  if(!title||!body)return;
+  title.textContent=active.title||fallback.title;body.textContent=active.body||fallback.body;date.textContent=dateLabel(active.word_date||active.created_at);
+  if(active.image_url&&/^https:\/\//i.test(active.image_url)){img.src=active.image_url;photo.style.display="block"}else{img.removeAttribute("src");photo.style.display="none"}
+ }
+ async function load(){
+  paint(fallback);
+  if(!window.db)return;
+  try{
+   const {data,error}=await window.db.from("thoci_content").select("id,title,body,summary,image_url,created_at,word_date").eq("content_type","prophetic_word").eq("published",true).eq("approved",true).order("created_at",{ascending:false}).limit(60);
+   if(error)throw error;
+   if(data?.length){
+    const today=new Date().toLocaleDateString("en-CA",{timeZone:"Africa/Lagos"});
+    const current=data.find(x=>x.word_date===today)||data[0];paint(current);
+    const archive=document.getElementById("dailyPropheticArchive");
+    if(archive)archive.innerHTML=data.filter(x=>x.id!==current.id).map(x=>'<article class="card"><div class="card-body"><small>'+esc(dateLabel(x.word_date||x.created_at))+'</small><h3>'+esc(x.title)+'</h3><p>'+esc((x.body||"").slice(0,150))+'…</p><button class="text-btn" type="button" data-prophetic-open="'+esc(x.id)+'">Read this word →</button></div></article>').join("")||'<p class="empty">Your previous prophetic words will appear here.</p>';
+    window.thociPropheticRows=data;
+   }
+  }catch(e){console.warn("Daily prophetic word service is temporarily unavailable:",e)}
+ }
+ function editor(){
+  if(!window.isAdmin||document.getElementById("dailyPropheticAdmin"))return;
+  const host=document.getElementById("adminPanel");if(!host)return;
+  const box=document.createElement("section");box.className="admin-box";box.id="dailyPropheticAdmin";box.style.margin="20px 0";
+  box.innerHTML='<h3>✦ Daily Prophetic Word Manager</h3><p class="muted">Publish a daily word, update its date, and optionally upload the ministry portrait. Published entries appear on the public page and archive.</p><form id="dailyPropheticForm" class="form"><input id="dpTitle" required maxlength="180" placeholder="Prophetic word title"><input id="dpDate" type="date" required><textarea id="dpBody" required style="min-height:220px" placeholder="Write the complete prophetic word"></textarea><label class="muted">Optional portrait image<input id="dpPhoto" type="file" accept="image/*" style="display:block;margin-top:7px"></label><label><input id="dpPublish" type="checkbox" checked style="width:auto"> Publish immediately</label><button class="btn blue" type="submit">Save prophetic word</button><div id="dpNotice" class="notice" aria-live="polite"></div></form><div id="dpAdminArchive" style="margin-top:18px"></div>';
+  host.append(box);
+  const date=document.getElementById("dpDate");date.value=new Date().toLocaleDateString("en-CA",{timeZone:"Africa/Lagos"});
+  document.getElementById("dailyPropheticForm").addEventListener("submit",async e=>{
+   e.preventDefault();const notice=document.getElementById("dpNotice"),button=e.currentTarget.querySelector("button[type=submit]");button.disabled=true;notice.classList.remove("show");
+   try{
+    if(!window.db||!window.isAdmin)throw Error("Please sign in with an authorised THOCI administrator account.");
+    let image_url="";
+    const file=document.getElementById("dpPhoto").files[0];
+    if(file){if(file.size>8*1024*1024)throw Error("Please choose an image smaller than 8 MB.");const ext=(file.name.split(".").pop()||"jpg").toLowerCase().replace(/[^a-z0-9]/g,"");const path="prophetic-words/"+Date.now()+"-"+crypto.randomUUID()+"."+ext;const up=await window.db.storage.from("thoci-media").upload(path,file,{upsert:false,contentType:file.type});if(up.error)throw up.error;image_url=window.db.storage.from("thoci-media").getPublicUrl(path).data.publicUrl;}
+    const row={content_type:"prophetic_word",title:document.getElementById("dpTitle").value.trim(),slug:"prophetic-word-"+Date.now(),body:document.getElementById("dpBody").value.trim(),summary:"Daily prophetic word from Apostle Professor Judah One",image_url:image_url||null,word_date:date.value,published:document.getElementById("dpPublish").checked,approved:document.getElementById("dpPublish").checked};
+    const {error}=await window.db.from("thoci_content").insert(row);if(error)throw error;
+    notice.textContent="Prophetic word saved successfully.";notice.classList.add("show");e.currentTarget.reset();date.value=new Date().toLocaleDateString("en-CA",{timeZone:"Africa/Lagos"});await load();await adminArchive();
+   }catch(err){notice.textContent="Could not save: "+(err.message||"Please check your access and try again.");notice.classList.add("show");}
+   finally{button.disabled=false;}
+  });
+  void adminArchive();
+ }
+ async function adminArchive(){
+  const host=document.getElementById("dpAdminArchive");if(!host||!window.isAdmin||!window.db)return;
+  const {data,error}=await window.db.from("thoci_content").select("id,title,word_date,published").eq("content_type","prophetic_word").order("created_at",{ascending:false}).limit(60);
+  if(error){host.textContent="Could not load the archive: "+error.message;return}
+  host.innerHTML=(data||[]).map(x=>'<div class="item"><span><b>'+esc(x.title)+'</b><br>'+esc(x.word_date||"Date not set")+' • '+(x.published?"Published":"Draft")+'</span><button type="button" data-prophetic-publish="'+esc(x.id)+'" data-state="'+x.published+'">'+(x.published?"Unpublish":"Publish")+'</button></div>').join("")||'<p class="empty">No words published yet.</p>';
+ }
+ document.addEventListener("click",async e=>{
+  const open=e.target.closest("[data-prophetic-open]");if(open){const x=(window.thociPropheticRows||[]).find(r=>r.id===open.dataset.propheticOpen);if(x){paint(x);window.scrollTo({top:0,behavior:"smooth"})}}
+  const toggle=e.target.closest("[data-prophetic-publish]");if(toggle&&window.isAdmin&&window.db){const next=toggle.dataset.state!=="true";const {error}=await window.db.from("thoci_content").update({published:next,approved:next}).eq("id",toggle.dataset.propheticPublish);if(error)alert("Update failed: "+error.message);else{await adminArchive();await load()}}
+ });
+ const shareText=()=>active.title+"\n\n"+active.body+"\n\nApostle Professor Judah One • THOCI TV";
+ document.getElementById("dailyPropheticWhatsApp")?.addEventListener("click",()=>window.open("https://wa.me/?text="+encodeURIComponent(shareText()+"\nhttps://thoci.aclclouds.online/#daily-prophetic"),"_blank","noopener"));
+ document.getElementById("dailyPropheticFacebook")?.addEventListener("click",()=>window.open("https://www.facebook.com/sharer/sharer.php?u="+encodeURIComponent("https://thoci.aclclouds.online/#daily-prophetic"),"_blank","noopener"));
+ const observer=new MutationObserver(()=>editor());document.addEventListener("DOMContentLoaded",()=>{load();const panel=document.getElementById("adminPanel");if(panel)observer.observe(panel,{childList:true,subtree:true});editor()});window.addEventListener("hashchange",editor);
+})();
+</script></body></html>
