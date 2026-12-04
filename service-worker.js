@@ -1,4 +1,4 @@
-const CACHE_NAME = "thoci-tv-shell-v64";
+const CACHE_NAME = "thoci-tv-shell-v65";
 const APP_SHELL = [
   "./", "./index.html", "./manifest.webmanifest",
   "./international-platform.js", "./media-library.js", "./newsletter-slides.js",
@@ -61,7 +61,7 @@ self.addEventListener("fetch", event => {
   }
   // Always check the network first for application scripts and styles so a
   // successful deployment cannot leave users running stale JavaScript.
-  if (/\\.(?:js|css)$/i.test(url.pathname)) {
+  if (/\.(?:js|css)$/i.test(url.pathname)) {
     event.respondWith((async () => {
       const cache = await caches.open(CACHE_NAME);
       try {
