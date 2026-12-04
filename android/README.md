@@ -13,3 +13,6 @@ Do not replace or regenerate the permanent keystore after publishing. Future app
 
 
 The Android release workflow is triggered after this setup commit and can also be started manually from GitHub Actions.
+
+
+Release signing uses the dedicated key-password secret when configured; if the key and keystore share a password, the keystore password is used as the fallback.
