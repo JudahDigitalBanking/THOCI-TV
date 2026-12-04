@@ -47,32 +47,42 @@ function bindNativeMedia(el){
   });
   el.addEventListener('ended',()=>{resumePlaybackOnReturn=false;nativePreparedUrl='';});
 }
+let resumeAttemptBusy=false;
 async function resumeTelevisionPlayback(){
-  if(document.hidden||!resumePlaybackOnReturn)return;
+  if(document.hidden||!resumePlaybackOnReturn||resumeAttemptBusy)return;
   const el=currentNativeMedia();
   if(!el||el.ended)return;
-  if(nativeBridge()&&nativeBackgroundActive){
-    let position=-1;
-    try{position=window.ThociNativePlayer.getPosition();window.ThociNativePlayer.pauseBackground();}catch(e){console.debug('THOCI TV native position:',e);}
-    if(Number.isFinite(position)&&position>=0)try{el.currentTime=position/1000;}catch(_){}
-    try{
-      await el.play();
-      try{window.ThociNativePlayer.stopBackground();}catch(_){}
-      nativeBackgroundActive=false;nativePreparedUrl='';
-      try{window.ThociNativePlayer.setWebMediaPlaying(true);}catch(_){}
-      status('THOCI TV playback resumed.');
-    }catch(e){
-      try{window.ThociNativePlayer.playBackground();}catch(_){}
-      status('TV playback is reconnecting. Tap Play if it does not resume.',true);
+  resumeAttemptBusy=true;
+  try{
+    if(nativeBridge()&&nativeBackgroundActive){
+      let position=-1;
+      try{position=window.ThociNativePlayer.getPosition();window.ThociNativePlayer.pauseBackground();}catch(e){console.debug('THOCI TV native position:',e);}
+      if(Number.isFinite(position)&&position>=0)try{el.currentTime=position/1000;}catch(_){}
+      try{
+        await el.play();
+        try{window.ThociNativePlayer.stopBackground();}catch(_){}
+        nativeBackgroundActive=false;nativePreparedUrl='';
+        try{window.ThociNativePlayer.setWebMediaPlaying(true);}catch(_){}
+        status('THOCI TV playback resumed.');
+      }catch(e){
+        try{window.ThociNativePlayer.playBackground();}catch(_){}
+        status('TV playback is reconnecting. Trying again…',true);
+      }
+    }else if(el.paused){
+      try{await el.play();status('THOCI TV playback resumed.');}
+      catch(e){status('Android paused TV playback. Trying to resume again…',true);}
     }
-  }else if(el.paused){
-    try{await el.play();status('THOCI TV playback resumed.');}
-    catch(e){status('Android paused TV playback. Tap Play once to continue.',true);}
-  }
+  }finally{resumeAttemptBusy=false;}
 }
+let resumeRetryTimer=null;
 function retryTelevisionResume(){
-  if(document.hidden)return;
-  [0,300,900,1800].forEach(ms=>setTimeout(()=>{if(!document.hidden)resumeTelevisionPlayback();},ms));
+  if(resumeRetryTimer)clearInterval(resumeRetryTimer);
+  let attempts=0;
+  resumeRetryTimer=setInterval(()=>{
+    attempts++;
+    if(!document.hidden)resumeTelevisionPlayback();
+    if(attempts>=24){clearInterval(resumeRetryTimer);resumeRetryTimer=null;}
+  },250);
 }
 document.addEventListener('visibilitychange',()=>{
   const el=currentNativeMedia();
@@ -86,7 +96,11 @@ document.addEventListener('visibilitychange',()=>{
     }
   }else retryTelevisionResume();
 });
-window.thociNativeOnResume=()=>{if(resumePlaybackOnReturn&&nativePreparedUrl){nativeBackgroundActive=true;retryTelevisionResume();}};
+window.thociNativeOnResume=()=>{
+  if(!resumePlaybackOnReturn)return;
+  if(nativePreparedUrl)nativeBackgroundActive=true;
+  retryTelevisionResume();
+};
 window.addEventListener('pageshow',retryTelevisionResume);
 window.addEventListener('focus',retryTelevisionResume);
 
