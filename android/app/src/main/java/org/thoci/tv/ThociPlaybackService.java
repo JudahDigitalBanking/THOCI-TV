@@ -15,6 +15,7 @@ import androidx.media3.session.MediaSessionService;
 public final class ThociPlaybackService extends MediaSessionService {
     public static final String ACTION_PREPARE = "org.thoci.tv.PREPARE";
     public static final String ACTION_PLAY = "org.thoci.tv.PLAY";
+    public static final String ACTION_HANDOFF = "org.thoci.tv.HANDOFF";
     public static final String ACTION_PAUSE = "org.thoci.tv.PAUSE";
     public static final String ACTION_STOP = "org.thoci.tv.STOP";
     public static final String EXTRA_URL = "url";
@@ -59,6 +60,30 @@ public final class ThociPlaybackService extends MediaSessionService {
                 player.setMediaItem(item, position);
                 player.prepare();
                 player.pause();
+                break;
+            }
+            case ACTION_HANDOFF: {
+                String url = intent.getStringExtra(EXTRA_URL);
+                if (url == null || url.isEmpty()) break;
+                String title = intent.getStringExtra(EXTRA_TITLE);
+                String artist = intent.getStringExtra(EXTRA_ARTIST);
+                long position = intent.getLongExtra(EXTRA_POSITION, 0L);
+                MediaItem current = player.getCurrentMediaItem();
+                boolean sameMedia = current != null && current.localConfiguration != null
+                    && url.equals(current.localConfiguration.uri.toString());
+                if (!sameMedia) {
+                    MediaMetadata metadata = new MediaMetadata.Builder()
+                        .setTitle(title == null ? "THOCI TV" : title)
+                        .setArtist(artist == null ? "The Heirs Of Christ International" : artist)
+                        .setAlbumTitle("THOCI TV • Raising Heirs, Taking Nations")
+                        .build();
+                    MediaItem item = new MediaItem.Builder().setUri(url).setMediaMetadata(metadata).build();
+                    player.setMediaItem(item, position);
+                    player.prepare();
+                } else if (Math.abs(player.getCurrentPosition() - position) > 2500L) {
+                    player.seekTo(position);
+                }
+                player.play();
                 break;
             }
             case ACTION_PLAY: player.play(); break;
