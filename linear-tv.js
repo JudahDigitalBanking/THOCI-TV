@@ -29,30 +29,75 @@ function paintQueue(){
  q.querySelectorAll("[data-play-index]").forEach(b=>b.addEventListener("click",()=>play(Number(b.dataset.playIndex))));
 }
 let resumePlaybackOnReturn=false;
+let mediaSessionActionsBound=false;
+function currentMedia(){
+ return $("thociLinearVideo")||$("thociLinearAudio")||$("thociLinearHls");
+}
+function updateMediaSession(media){
+ if(!("mediaSession" in navigator))return;
+ try{
+  if("MediaMetadata" in window){
+   navigator.mediaSession.metadata=new MediaMetadata({
+    title:items[index]?.title||"THOCI TV",
+    artist:items[index]?.speaker||"The Heirs Of Christ International",
+    album:activeChannel?.name||"THOCI TV • Raising Heirs, Taking Nations"
+   });
+  }
+  navigator.mediaSession.playbackState=media&&!media.paused?"playing":"paused";
+  if(!mediaSessionActionsBound){
+   const actions={
+    play:()=>{const m=currentMedia();if(m)m.play().catch(()=>status("Tap Play in THOCI TV to resume.",true));},
+    pause:()=>{const m=currentMedia();if(m)m.pause();},
+    nexttrack:()=>play(index+1),
+    previoustrack:()=>play(index-1),
+    seekbackward:details=>{const m=currentMedia();if(m&&Number.isFinite(m.duration))m.currentTime=Math.max(0,m.currentTime-(details.seekOffset||10));},
+    seekforward:details=>{const m=currentMedia();if(m&&Number.isFinite(m.duration))m.currentTime=Math.min(m.duration,m.currentTime+(details.seekOffset||10));}
+   };
+   Object.entries(actions).forEach(([name,handler])=>{try{navigator.mediaSession.setActionHandler(name,handler);}catch(_){}});
+   mediaSessionActionsBound=true;
+  }
+ }catch(error){console.debug("THOCI TV media session unavailable:",error);}
+}
 function bindMobileResume(media){
- media.addEventListener("play",()=>{resumePlaybackOnReturn=true;});
- // Do not clear playback intent on pause: Android WebView can pause media while the app is backgrounded before visibilitychange fires.
- media.addEventListener("ended",()=>{resumePlaybackOnReturn=false;});
+ media.addEventListener("play",()=>{resumePlaybackOnReturn=true;updateMediaSession(media);});
+ media.addEventListener("pause",()=>{if("mediaSession" in navigator)try{navigator.mediaSession.playbackState="paused";}catch(_){}});
+ media.addEventListener("ended",()=>{resumePlaybackOnReturn=false;if("mediaSession" in navigator)try{navigator.mediaSession.playbackState="none";}catch(_){}});
+ media.addEventListener("loadedmetadata",()=>updateMediaSession(media));
+ media.addEventListener("timeupdate",()=>{
+  if(!("mediaSession" in navigator)||!Number.isFinite(media.duration)||!media.duration)return;
+  try{navigator.mediaSession.setPositionState({duration:media.duration,playbackRate:media.playbackRate,position:Math.min(media.currentTime,media.duration)});}catch(_){}
+ });
+ updateMediaSession(media);
 }
 async function resumeTvPlayback(){
  if(document.hidden||!resumePlaybackOnReturn)return;
- const media=$("thociLinearVideo")||$("thociLinearAudio")||$("thociLinearHls");
+ const media=currentMedia();
  if(!media)return;
  if(media.ended){resumePlaybackOnReturn=false;advanceAfterEnd();return;}
- if(media.paused){
-  try{await media.play();status("THOCI TV playback resumed.");}
-  catch(error){status("Playback is paused by Android. Tap Play once to resume the programme.",true);}
+ if(!media.paused)return;
+ try{
+  await media.play();
+  status("THOCI TV playback resumed.");
+ }catch(error){
+  status("Android has paused playback. Tap Play once to continue THOCI TV.",true);
  }
+ updateMediaSession(media);
+}
+function retryResumeWhenForeground(){
+ if(document.hidden)return;
+ [0,300,900,1800].forEach(delay=>window.setTimeout(()=>{
+  if(!document.hidden)resumeTvPlayback();
+ },delay));
 }
 document.addEventListener("visibilitychange",()=>{
  if(document.hidden){
-  const media=$("thociLinearVideo")||$("thociLinearAudio")||$("thociLinearHls");
-  if(media&&!media.paused&&!media.ended)resumePlaybackOnReturn=true;
- }else resumeTvPlayback();
+  const media=currentMedia();
+  if(media&&!media.ended)resumePlaybackOnReturn=true;
+ }else retryResumeWhenForeground();
 });
-window.addEventListener("pageshow",resumeTvPlayback);
-window.addEventListener("focus",resumeTvPlayback);
-window.addEventListener("online",resumeTvPlayback);
+window.addEventListener("pageshow",retryResumeWhenForeground);
+window.addEventListener("focus",retryResumeWhenForeground);
+window.addEventListener("online",retryResumeWhenForeground);
 function updateHeader(v){
  $("thociNowChannel").textContent=activeChannel?.name||"THOCI TV";
  $("thociNowTitle").textContent=v?.title||"No programme selected";
