@@ -30,6 +30,8 @@ function paintQueue(){
 }
 let resumePlaybackOnReturn=false;
 let mediaSessionActionsBound=false;
+let nativeBackgroundActive=false;
+let nativePreparedUrl="";
 function currentMedia(){
  return $("thociLinearVideo")||$("thociLinearAudio")||$("thociLinearHls");
 }
@@ -58,8 +60,17 @@ function updateMediaSession(media){
   }
  }catch(error){console.debug("THOCI TV media session unavailable:",error);}
 }
+function nativeBridge(){return window.ThociNativePlayer&&typeof window.ThociNativePlayer.isAvailable==="function"&&window.ThociNativePlayer.isAvailable();}
+function nativeUrlFor(media){return media?.dataset?.thociNativeUrl||media?.currentSrc||media?.src||"";}
+function prepareNativeMedia(media){
+ if(!nativeBridge())return;
+ const url=nativeUrlFor(media);
+ if(!/^https?:\\/\\//i.test(url)||url===nativePreparedUrl)return;
+ nativePreparedUrl=url;
+ try{window.ThociNativePlayer.prepare(url,items[index]?.title||"THOCI TV",items[index]?.speaker||"The Heirs Of Christ International",media.currentTime||0);}catch(e){console.debug("THOCI native media prepare:",e);}
+}
 function bindMobileResume(media){
- media.addEventListener("play",()=>{resumePlaybackOnReturn=true;updateMediaSession(media);});
+ media.addEventListener("play",()=>{resumePlaybackOnReturn=true;updateMediaSession(media);prepareNativeMedia(media);});
  media.addEventListener("pause",()=>{if("mediaSession" in navigator)try{navigator.mediaSession.playbackState="paused";}catch(_){}});
  media.addEventListener("ended",()=>{resumePlaybackOnReturn=false;if("mediaSession" in navigator)try{navigator.mediaSession.playbackState="none";}catch(_){}});
  media.addEventListener("loadedmetadata",()=>updateMediaSession(media));
@@ -92,8 +103,25 @@ function retryResumeWhenForeground(){
 document.addEventListener("visibilitychange",()=>{
  if(document.hidden){
   const media=currentMedia();
-  if(media&&!media.ended)resumePlaybackOnReturn=true;
- }else retryResumeWhenForeground();
+  if(media&&!media.ended){
+   resumePlaybackOnReturn=true;
+   if(nativeBridge()&&nativePreparedUrl){
+    try{window.ThociNativePlayer.playBackground();nativeBackgroundActive=true;media.pause();}catch(e){console.debug("THOCI native background handoff:",e);}
+   }
+  }
+ }else{
+  if(nativeBridge()&&nativeBackgroundActive){
+   const media=currentMedia();
+   try{
+    const position=window.ThociNativePlayer.getPosition();
+    window.ThociNativePlayer.stopBackground();
+    nativeBackgroundActive=false;
+    nativePreparedUrl="";
+    if(media&&Number.isFinite(position)&&position>=0)media.currentTime=position/1000;
+   }catch(e){console.debug("THOCI native foreground handback:",e);}
+  }
+  retryResumeWhenForeground();
+ }
 });
 window.addEventListener("pageshow",retryResumeWhenForeground);
 window.addEventListener("focus",retryResumeWhenForeground);
@@ -110,13 +138,13 @@ async function play(i){
  if(!s){box.innerHTML='<div style="padding:25px;text-align:center;color:white"><h3>Programme source unavailable</h3><p>This video URL is not a supported TV playback source.</p><button class="btn" id="thociSkipUnsupported">Next programme</button></div>'; $("thociSkipUnsupported").onclick=()=>play(index+1);return}
  if(s.kind==="audio"){
    box.innerHTML='<div style="height:100%;min-height:240px;display:grid;place-items:center;text-align:center;padding:28px;background:radial-gradient(circle,#214d8b,#071735);color:white"><div><div style="font-size:54px">♫</div><h2 style="font:30px Georgia;margin:12px 0">THOCI Gospel Music</h2><p>'+esc(v.title)+'</p><audio id="thociLinearAudio" controls autoplay style="width:min(100%,520px)" src="'+esc(s.url)+'"></audio><p style="font-size:12px;opacity:.8">Free CC0 instrumental • WSOS™</p></div></div>';
-   const ado=$("thociLinearAudio");bindMobileResume(ado);ado.addEventListener("ended",advanceAfterEnd);ado.addEventListener("error",()=>status("This audio track could not be loaded. Moving to the next track.",true));ado.play().catch(()=>status("Tap Play to start the gospel music; your browser may block autoplay."));
+   const ado=$("thociLinearAudio");ado.dataset.thociNativeUrl=s.url;bindMobileResume(ado);ado.addEventListener("ended",advanceAfterEnd);ado.addEventListener("error",()=>status("This audio track could not be loaded. Moving to the next track.",true));ado.play().catch(()=>status("Tap Play to start the gospel music; your browser may block autoplay."));
  }else if(s.kind==="video"){
    box.innerHTML='<video id="thociLinearVideo" controls autoplay playsinline style="width:100%;height:100%;object-fit:contain;background:#000" src="'+esc(s.url)+'"></video>';
-   const vdo=$("thociLinearVideo");vdo.muted=true;bindMobileResume(vdo);vdo.addEventListener("ended",advanceAfterEnd);vdo.addEventListener("error",()=>status("A programme could not be played. Moving to the next item.",true));vdo.play().catch(()=>status("Tap Play on the programme player. Some browsers block autoplay until you interact."));
+   const vdo=$("thociLinearVideo");vdo.muted=true;vdo.dataset.thociNativeUrl=s.url;bindMobileResume(vdo);vdo.addEventListener("ended",advanceAfterEnd);vdo.addEventListener("error",()=>status("A programme could not be played. Moving to the next item.",true));vdo.play().catch(()=>status("Tap Play on the programme player. Some browsers block autoplay until you interact."));
  }else if(s.kind==="hls"){
    box.innerHTML='<video id="thociLinearHls" controls autoplay playsinline style="width:100%;height:100%;object-fit:contain;background:#000"></video>';
-   const hv=$("thociLinearHls");bindMobileResume(hv);
+   const hv=$("thociLinearHls");hv.dataset.thociNativeUrl=s.url;bindMobileResume(hv);
    if(hv.canPlayType("application/vnd.apple.mpegurl")){hv.src=s.url;hv.play().catch(()=>status("Tap Play to start the live channel."));}
    else{const mod=await import("https://cdn.jsdelivr.net/npm/hls.js@1.5.20/+esm").catch(()=>null);const Hls=mod?.default;if(Hls&&Hls.isSupported()){const engine=new Hls({enableWorker:true});engine.loadSource(s.url);engine.attachMedia(hv);engine.on(Hls.Events.MANIFEST_PARSED,()=>hv.play().catch(()=>status("Tap Play to start the live channel.")));engine.on(Hls.Events.ERROR,(_,data)=>{if(data.fatal)status("The HLS stream is unavailable. Check the stream origin and playlist.",true);});}else status("This browser does not support HLS playback.",true);}
  }else if(s.kind==="youtube_playlist"){
