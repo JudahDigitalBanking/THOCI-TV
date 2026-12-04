@@ -716,6 +716,12 @@ $("#broadcastScheduleForm").onsubmit=async e=>{
  if(!Number.isFinite(+starts)||!Number.isFinite(+ends)||ends<=starts){notice("#broadcastScheduleNotice","Please choose valid Nigeria (WAT) start and end times, with the end after the start.");return;}
  const kind=f.source_kind,url=String(f.media_url||"").trim();
  if(kind!=="live"&&(!/^https:\/\//i.test(url))){notice("#broadcastScheduleNotice","Enter a secure HTTPS media or embed URL for this programme.");return;}
+ if(kind==="hls"&&!/\.m3u8(?:$|[?#])/i.test(url)){notice("#broadcastScheduleNotice","For an HLS programme, enter a valid .m3u8 playlist URL.");return;}
+ if(kind==="video"&&!(/\.mp4(?:$|[?#])|\.webm(?:$|[?#])|\.mov(?:$|[?#])|youtube\.com|youtu\.be/i.test(url))){notice("#broadcastScheduleNotice","Use an MP4/WebM/MOV video URL or a supported YouTube URL.");return;}
+ const {data:overlaps,error:overlapError}=await db.from("thoci_broadcast_schedule").select("id,title,starts_at,ends_at").lt("starts_at",ends.toISOString()).gt("ends_at",starts.toISOString()).neq("status","cancelled");
+ if(overlapError){notice("#broadcastScheduleNotice","Could not validate the schedule for time conflicts: "+overlapError.message);return;}
+ const conflict=(overlaps||[]).find(x=>x.id!==f.edit_id);
+ if(conflict){notice("#broadcastScheduleNotice","Schedule conflict: “"+conflict.title+"” overlaps this time. Adjust the start/end time before saving.");return;}
  const record={title:f.title.trim(),presenter:f.presenter||null,category:f.category,source_kind:kind,media_url:kind==="live"?null:url,starts_at:starts.toISOString(),ends_at:ends.toISOString(),description:f.description||null,updated_at:new Date().toISOString()};
  const result=f.edit_id?await db.from("thoci_broadcast_schedule").update(record).eq("id",f.edit_id):await db.from("thoci_broadcast_schedule").insert({...record,published:true,status:"scheduled",created_by:currentUser?.id||null});
  if(result.error){notice("#broadcastScheduleNotice","Could not save schedule: "+result.error.message);return;}
