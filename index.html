@@ -936,19 +936,24 @@ document.addEventListener('DOMContentLoaded',()=>{
  async function joinViewer(){
    const button=$("thociJoinLive");if(button)button.disabled=true;
    try{
-     const {Room,RoomEvent}=await loadSDK();const credentials=await getToken("viewer");
+     const {Room,RoomEvent,VideoQuality}=await loadSDK();const credentials=await getToken("viewer");
      viewerRoom=new Room({adaptiveStream:true,dynacast:true});
      const box=$("thociLiveRemote"),slate=$("thociLiveWelcomeSlate"),branding=$("thociLiveBrandOverlay");
      if(box){box.style.cssText+=";display:block!important;position:relative!important;width:100vw!important;max-width:100vw!important;aspect-ratio:16/9!important;height:auto!important;min-height:0!important;max-height:none!important;margin:14px 0 0 calc(50% - 50vw)!important;padding:0!important;overflow:hidden!important;background:#000!important;isolation:isolate"}
      // Show the branded welcome intro immediately, before any live video arrives.
      if(slate){slate.style.cssText+=";display:flex!important;position:absolute!important;inset:0!important;z-index:20!important;opacity:1!important;visibility:visible!important"}
      if(branding){branding.style.cssText+=";display:flex!important;position:absolute!important;top:8px!important;left:8px!important;right:8px!important;z-index:30!important;visibility:visible!important;opacity:1!important"}
-     viewerRoom.on(RoomEvent.TrackSubscribed,(track)=>{
+     viewerRoom.on(RoomEvent.TrackSubscribed,(track,publication)=>{
        const remoteBox=$("thociLiveRemote");if(!remoteBox)return;
        const el=track.attach();
        el.style.cssText=track.kind==="video"?"position:absolute!important;inset:0!important;display:block!important;width:100%!important;height:100%!important;min-width:100%!important;min-height:100%!important;max-width:none!important;max-height:none!important;object-fit:cover!important;object-position:center center!important;background:#000!important;z-index:2!important":"display:none!important";
        el.setAttribute("playsinline","");el.setAttribute("webkit-playsinline","");
        if(track.kind==="video"){
+         // Request the lowest available simulcast layer while Global Data Saver is ON.
+         // Adaptive Stream stays enabled and falls back gracefully for non-simulcast sources.
+         if(window.THOCI_GLOBAL_DATA_SAVER!==false){
+           try{publication?.setVideoQuality?.(VideoQuality.LOW);publication?.setVideoDimensions?.({width:256,height:144});}catch(err){console.warn("THOCI low-data live quality request:",err);}
+         }
          el.controls=true;el.autoplay=true;el.muted=false;
          el.addEventListener("playing",()=>{
            const welcome=$("thociLiveWelcomeSlate");
@@ -998,7 +1003,7 @@ document.addEventListener('DOMContentLoaded',()=>{
      studioRoom=new Room({adaptiveStream:true,dynacast:true});
      studioRoom.on(RoomEvent.Disconnected,()=>studioStatus("Broadcast connection closed."));
      await studioRoom.connect(credentials.serverUrl,credentials.token);
-     for(const track of localTracks)await studioRoom.localParticipant.publishTrack(track);
+     for(const track of localTracks)await studioRoom.localParticipant.publishTrack(track,track.kind==="video"?{simulcast:true}:{});
      const title=$("thociLiveTitle")?.value?.trim()||"THOCI TV Live Broadcast";
      try{
        try{activeFacebookRelay=await facebookRelayRequest("start");const outlets=(activeFacebookRelay.destinations||[]).join(" + ")||"social channels";socialSetupMessage="Social simulcast connected to "+outlets+".";}catch(socialError){activeFacebookRelay=null;socialSetupMessage="Social simulcast is not connected: "+socialError.message;console.warn(socialSetupMessage);}activeRecording=await recordingRequest("start",{title});
