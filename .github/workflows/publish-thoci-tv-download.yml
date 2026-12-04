@@ -1,0 +1,34 @@
+name: Publish THOCI TV Android Download
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/publish-thoci-tv-download.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download the verified Android release artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: THOCI-TV-Android-Release
+          path: release-artifact
+          repository: JudahDigitalBanking/THOCI-TV
+          run-id: 47445767008
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Publish permanent public APK download
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          APK="release-artifact/apk/release/app-release.apk"
+          test -f "$APK"
+          gh release view v1.0.0 >/dev/null 2>&1 || gh release create v1.0.0 --title "THOCI TV Android v1.0.0" --notes "Official THOCI TV Android release. Download the APK asset to install the same verified app build."
+          gh release upload v1.0.0 "$APK#THOCI-TV.apk" --clobber
