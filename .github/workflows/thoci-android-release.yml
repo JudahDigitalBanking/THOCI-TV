@@ -59,8 +59,18 @@ jobs:
           set -euo pipefail
           test -n "$STORE_PASSWORD" || { echo "Missing ANDROID_KEYSTORE_PASSWORD"; exit 1; }
           KEY_ALIAS="thoci-tv-release"
+          echo "Checking the keystore password and listing available aliases (password is not printed)."
+          if ! KEYSTORE_LIST="$(keytool -list -keystore "$RUNNER_TEMP/thoci-tv-release.jks" -storepass "$STORE_PASSWORD" 2>&1)"; then
+            echo "$KEYSTORE_LIST"
+            echo "Keystore could not be opened. Check that ANDROID_KEYSTORE_PASSWORD matches the password in the permanent signing credentials."
+            exit 1
+          fi
+          echo "$KEYSTORE_LIST"
           echo "Checking the documented permanent signing alias: $KEY_ALIAS"
-          keytool -list -keystore "$RUNNER_TEMP/thoci-tv-release.jks" -alias "$KEY_ALIAS" -storepass "$STORE_PASSWORD" >/dev/null
+          if ! keytool -list -keystore "$RUNNER_TEMP/thoci-tv-release.jks" -alias "$KEY_ALIAS" -storepass "$STORE_PASSWORD" >/dev/null; then
+            echo "The keystore opened successfully, but the documented alias was not found. Available aliases are listed above."
+            exit 1
+          fi
           FINGERPRINT="$(keytool -list -v -keystore "$RUNNER_TEMP/thoci-tv-release.jks" -alias "$KEY_ALIAS" -storepass "$STORE_PASSWORD" | awk -F': ' '/SHA256:/{print $2; exit}')"
           test -n "$FINGERPRINT" || { echo "Could not read keystore SHA-256 fingerprint for alias $KEY_ALIAS."; exit 1; }
           echo "key_alias=$KEY_ALIAS" >> "$GITHUB_OUTPUT"
