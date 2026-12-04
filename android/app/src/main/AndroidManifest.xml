@@ -6,7 +6,7 @@
         android:supportsRtl="true"
         android:theme="@style/THOCITVTheme">
         <activity
-            android:name="org.thoci.tv.LauncherActivity"
+            android:name="org.thoci.tv.THOCILauncherActivity"
             android:exported="true"
             android:label="THOCI TV"
             android:launchMode="singleTask">
