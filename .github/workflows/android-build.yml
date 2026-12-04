@@ -1,57 +1,86 @@
-name: THOCI TV Android build # Beta 1.0.7 background playback reliability
+name: THOCI TV permanent Android release
+
 on:
   workflow_dispatch:
   push:
-    branches: [native-android-upgrade]
+    branches: [thoci-tv-permanent-release]
     paths:
       - 'android/**'
       - '.github/workflows/android-build.yml'
-      - 'linear-tv.js'
-      - 'tv.html'
-      - 'index.html'
-      - 'service-worker.js'
 
 concurrency:
-  group: thoci-tv-android-${{ github.ref }}
+  group: thoci-tv-android-release-${{ github.ref }}
   cancel-in-progress: false
 
 permissions:
   contents: read
 
 jobs:
-  build:
+  build-release:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     env:
       ANDROID_HOME: /usr/local/lib/android/sdk
       ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
     steps:
       - name: Check out source
         uses: actions/checkout@v4
+
+      - name: Validate signing secrets
+        shell: bash
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          for name in KEYSTORE_B64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Missing required GitHub Actions secret for ${name}. Add the four THOCI TV signing secrets in repository Settings > Secrets and variables > Actions."
+              exit 1
+            fi
+          done
+          mkdir -p "${GITHUB_WORKSPACE}/android/app"
+          printf '%s' "$KEYSTORE_B64" | base64 --decode > "${GITHUB_WORKSPACE}/android/app/thoci-tv-release.jks"
+          test -s "${GITHUB_WORKSPACE}/android/app/thoci-tv-release.jks"
+
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
+
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Set up Android SDK command-line tools
+
+      - name: Set up Android SDK
         uses: android-actions/setup-android@v3
-        continue-on-error: true
-      - name: Install Android platform and accept licenses
+
+      - name: Install Android platform and build tools
         run: |
-          SDKMANAGER="$ANDROID_HOME/cmdline-tools/16.0/bin/sdkmanager"
-          yes | "$SDKMANAGER" --licenses
-          "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0"
-      - name: Build debug APK
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Build signed release APK
         working-directory: android
-        run: gradle --no-daemon :app:assembleDebug
-      - name: Upload test APK
+        env:
+          ANDROID_KEYSTORE_PATH: ${{ github.workspace }}/android/app/thoci-tv-release.jks
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: gradle --no-daemon :app:assembleRelease
+
+      - name: Verify release APK signature
+        run: |
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose android/app/build/outputs/apk/release/app-release.apk
+
+      - name: Upload signed release APK
         uses: actions/upload-artifact@v4
         with:
-          name: thoci-tv-android-debug
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: thoci-tv-1.0.9-permanent-signed
+          path: android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 30
