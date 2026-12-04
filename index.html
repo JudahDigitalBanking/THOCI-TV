@@ -1096,6 +1096,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   const key="sb_publishable_SH1gmg8dVbIFYZmiYeIDQA_ZLg8DnzP";
   const endpoint="https://jqvwvayrjmwphgpdnrbm.supabase.co/rest/v1/thoci_content";
   const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const formatBody=raw=>String(raw??"").split(/\\r?\\n/).map(line=>line.trim()).filter(Boolean).map(line=>{if(/^(INTRODUCTION|OUR IDENTITY|OUR VISION|OUR MISSION|OUR MINISTRY MANDATE|OUR LEADERSHIP|OUR CORE COMMITMENTS|OUR SLOGAN|A NOTE ON OUR HISTORICAL RECORD)$/.test(line))return '<h4 style="margin:26px 0 9px;color:#173b68;font-size:18px;letter-spacing:.045em;border-left:4px solid #c79a3b;padding:5px 0 5px 12px">'+esc(line)+'</h4>';if(line.startsWith("• "))return '<p style="margin:7px 0 7px 18px;line-height:1.8;color:#39465d">• '+esc(line.slice(2))+'</p>';return '<p style="margin:10px 0;line-height:1.9;color:#39465d">'+esc(line)+'</p>';}).join("");
   target.innerHTML='<p class="empty">Loading the official THOCI ministry history…</p>';
   try{
     const q=new URLSearchParams({
@@ -1123,7 +1124,7 @@ document.addEventListener('DOMContentLoaded',()=>{
       '<small>THE HEIRS OF CHRIST INTERNATIONAL</small>'+
       '<h3 style="font-size:clamp(24px,3vw,32px)">'+esc(x.title)+'</h3>'+
       (x.summary?'<p style="font-weight:700;color:#34496c">'+esc(x.summary)+'</p>':'')+
-      (x.body?'<div style="white-space:pre-wrap;line-height:1.85;color:#39465d">'+esc(x.body)+'</div>':'')+
+      (x.body?'<div class="thoci-history-copy" style="max-width:920px;margin:22px auto 0">'+formatBody(x.body)+'</div>':'')+
       '</div></article>'
     ).join("");
   }catch(err){
