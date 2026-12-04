@@ -71,7 +71,7 @@ function prepareNativeMedia(media){
 }
 function bindMobileResume(media){
  media.addEventListener("play",()=>{resumePlaybackOnReturn=true;if(nativeBridge())try{window.ThociNativePlayer.setWebMediaPlaying(true);}catch(_){}updateMediaSession(media);prepareNativeMedia(media);});
- media.addEventListener("pause",()=>{if(nativeBridge())try{window.ThociNativePlayer.setWebMediaPlaying(false);}catch(_){}if("mediaSession" in navigator)try{navigator.mediaSession.playbackState="paused";}catch(_){}});
+ media.addEventListener("pause",()=>{if(nativeBridge()&&!nativeBackgroundActive)try{window.ThociNativePlayer.setWebMediaPlaying(false);}catch(_){}if("mediaSession" in navigator)try{navigator.mediaSession.playbackState="paused";}catch(_){}});
  media.addEventListener("ended",()=>{resumePlaybackOnReturn=false;if("mediaSession" in navigator)try{navigator.mediaSession.playbackState="none";}catch(_){}});
  media.addEventListener("loadedmetadata",()=>updateMediaSession(media));
  media.addEventListener("timeupdate",()=>{
@@ -128,7 +128,7 @@ document.addEventListener("visibilitychange",()=>{
   if(media&&!media.ended){
    resumePlaybackOnReturn=true;
    if(nativeBridge()&&nativePreparedUrl){
-    try{window.ThociNativePlayer.playBackground();nativeBackgroundActive=true;media.pause();}catch(e){console.debug("THOCI native background handoff:",e);}
+    try{nativeBackgroundActive=true;window.ThociNativePlayer.playBackground();media.pause();}catch(e){nativeBackgroundActive=false;console.debug("THOCI native background handoff:",e);}
    }
   }
  }else{
@@ -137,6 +137,7 @@ document.addEventListener("visibilitychange",()=>{
   retryResumeWhenForeground();
  }
 });
+window.thociNativeOnResume=()=>{if(resumePlaybackOnReturn&&nativePreparedUrl){nativeBackgroundActive=true;retryResumeWhenForeground();}};
 window.addEventListener("pageshow",retryResumeWhenForeground);
 window.addEventListener("focus",retryResumeWhenForeground);
 window.addEventListener("online",retryResumeWhenForeground);
