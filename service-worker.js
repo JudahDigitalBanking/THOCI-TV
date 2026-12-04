@@ -2,7 +2,7 @@ const CACHE_NAME = "thoci-tv-shell-v68";
 const APP_SHELL = [
   "./", "./index.html", "./manifest.webmanifest",
   "./international-platform.js", "./media-library.js", "./newsletter-slides.js",
-  "./linear-tv.js?v=5", "./heirs-online-church.js?v=59",
+  "./linear-tv.js?v=6", "./heirs-online-church.js?v=59",
   "./heirs-online-church.css?v=46", "./data-saver.js?v=4",
   "./global-data-saver.js?v=1", "./free-phone-studio.js"
 ];
