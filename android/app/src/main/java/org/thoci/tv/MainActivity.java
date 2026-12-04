@@ -1,39 +1,127 @@
 package org.thoci.tv;
 
+import android.Manifest;
 import android.app.Activity;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.webkit.JavascriptInterface;
+import android.webkit.PermissionRequest;
+import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
-import android.content.Intent;
 
 public final class MainActivity extends Activity {
     private static final String TV_URL = "https://thoci-tv.onrender.com";
+    private static final int FILE_CHOOSER_REQUEST = 4101;
+    private static final int WEB_PERMISSION_REQUEST = 4102;
     private WebView webView;
+    private ValueCallback<Uri[]> filePathCallback;
+    private PermissionRequest pendingWebPermission;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
+        requestNotificationPermissionIfNeeded();
         FrameLayout root = new FrameLayout(this);
         webView = new WebView(this);
         WebSettings settings = webView.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
+        settings.setDatabaseEnabled(true);
         settings.setMediaPlaybackRequiresUserGesture(false);
         settings.setSupportMultipleWindows(false);
         settings.setAllowFileAccess(false);
-        settings.setAllowContentAccess(false);
+        settings.setAllowContentAccess(true);
         webView.setWebViewClient(new WebViewClient());
-        webView.setWebChromeClient(new WebChromeClient());
+        webView.setWebChromeClient(new ThociWebChromeClient());
         webView.addJavascriptInterface(new ThociBridge(), "ThociNativePlayer");
         root.addView(webView, new FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         setContentView(root);
         if (state == null) webView.loadUrl(TV_URL);
         else webView.restoreState(state);
+    }
+
+    private void requestNotificationPermissionIfNeeded() {
+        if (Build.VERSION.SDK_INT >= 33 &&
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 4103);
+        }
+    }
+
+    private final class ThociWebChromeClient extends WebChromeClient {
+        @Override public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback,
+                FileChooserParams params) {
+            if (filePathCallback != null) filePathCallback.onReceiveValue(null);
+            filePathCallback = callback;
+            Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
+            intent.addCategory(Intent.CATEGORY_OPENABLE);
+            intent.setType("*/*");
+            intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+            try {
+                startActivityForResult(Intent.createChooser(intent, "Select THOCI TV media or file"),
+                    FILE_CHOOSER_REQUEST);
+                return true;
+            } catch (Exception e) {
+                filePathCallback = null;
+                return false;
+            }
+        }
+
+        @Override public void onPermissionRequest(PermissionRequest request) {
+            runOnUiThread(() -> {
+                java.util.ArrayList<String> needed = new java.util.ArrayList<>();
+                for (String resource : request.getResources()) {
+                    if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(resource) &&
+                        checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED)
+                        needed.add(Manifest.permission.CAMERA);
+                    if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(resource) &&
+                        checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED)
+                        needed.add(Manifest.permission.RECORD_AUDIO);
+                }
+                if (needed.isEmpty()) request.grant(request.getResources());
+                else {
+                    pendingWebPermission = request;
+                    requestPermissions(needed.toArray(new String[0]), WEB_PERMISSION_REQUEST);
+                }
+            });
+        }
+
+        @Override public void onPermissionRequestCanceled(PermissionRequest request) {
+            if (pendingWebPermission == request) pendingWebPermission = null;
+        }
+    }
+
+    @Override public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] results) {
+        super.onRequestPermissionsResult(requestCode, permissions, results);
+        if (requestCode == WEB_PERMISSION_REQUEST && pendingWebPermission != null) {
+            boolean granted = results.length > 0;
+            for (int result : results) granted &= result == PackageManager.PERMISSION_GRANTED;
+            if (granted) pendingWebPermission.grant(pendingWebPermission.getResources());
+            else pendingWebPermission.deny();
+            pendingWebPermission = null;
+        }
+    }
+
+    @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode != FILE_CHOOSER_REQUEST || filePathCallback == null) return;
+        Uri[] results = null;
+        if (resultCode == RESULT_OK && data != null) {
+            if (data.getClipData() != null) {
+                int count = data.getClipData().getItemCount();
+                results = new Uri[count];
+                for (int i = 0; i < count; i++) results[i] = data.getClipData().getItemAt(i).getUri();
+            } else if (data.getData() != null) results = new Uri[]{data.getData()};
+        }
+        filePathCallback.onReceiveValue(results);
+        filePathCallback = null;
     }
 
     @Override protected void onSaveInstanceState(Bundle out) {
@@ -76,19 +164,21 @@ public final class MainActivity extends Activity {
     }
 
     private void startServiceCompat(Intent intent) {
-        if (android.os.Build.VERSION.SDK_INT >= 26) startForegroundService(intent);
+        if (Build.VERSION.SDK_INT >= 26) startForegroundService(intent);
         else startService(intent);
     }
 
     private boolean isAllowedMediaUrl(String value) {
         if (value == null) return false;
-        android.net.Uri uri = android.net.Uri.parse(value);
+        Uri uri = Uri.parse(value);
         String scheme = uri.getScheme();
         return ("https".equalsIgnoreCase(scheme) || "http".equalsIgnoreCase(scheme))
             && uri.getHost() != null;
     }
 
     @Override protected void onDestroy() {
+        if (filePathCallback != null) filePathCallback.onReceiveValue(null);
+        if (pendingWebPermission != null) pendingWebPermission.deny();
         if (webView != null) {
             webView.removeJavascriptInterface("ThociNativePlayer");
             webView.destroy();
