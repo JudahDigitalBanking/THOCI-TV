@@ -28,6 +28,31 @@ function paintQueue(){
  q.innerHTML=items.map((v,i)=>'<div style="padding:10px 0;border-bottom:1px solid #e5e7eb;'+(i===index?"font-weight:900;color:#9a701c":"")+'"><button type="button" data-play-index="'+i+'" style="border:0;background:none;text-align:left;padding:0;color:inherit;width:100%"><small>'+(i===index?"▶ NOW PLAYING":i===index+1?"UP NEXT":"PROGRAMME "+(i+1))+'</small><br>'+esc(v.title)+'</button></div>').join("")||'<p class="empty">This channel has no programmes.</p>';
  q.querySelectorAll("[data-play-index]").forEach(b=>b.addEventListener("click",()=>play(Number(b.dataset.playIndex))));
 }
+let resumePlaybackOnReturn=false;
+function bindMobileResume(media){
+ media.addEventListener("play",()=>{resumePlaybackOnReturn=true;});
+ media.addEventListener("pause",()=>{if(!document.hidden)resumePlaybackOnReturn=false;});
+ media.addEventListener("ended",()=>{resumePlaybackOnReturn=false;});
+}
+async function resumeTvPlayback(){
+ if(document.hidden||!resumePlaybackOnReturn)return;
+ const media=$("thociLinearVideo")||$("thociLinearAudio")||$("thociLinearHls");
+ if(!media)return;
+ if(media.ended){resumePlaybackOnReturn=false;advanceAfterEnd();return;}
+ if(media.paused){
+  try{await media.play();status("THOCI TV playback resumed.");}
+  catch(error){status("Playback is paused by Android. Tap Play once to resume the programme.",true);}
+ }
+}
+document.addEventListener("visibilitychange",()=>{
+ if(document.hidden){
+  const media=$("thociLinearVideo")||$("thociLinearAudio")||$("thociLinearHls");
+  if(media&&!media.paused&&!media.ended)resumePlaybackOnReturn=true;
+ }else resumeTvPlayback();
+});
+window.addEventListener("pageshow",resumeTvPlayback);
+window.addEventListener("focus",resumeTvPlayback);
+window.addEventListener("online",resumeTvPlayback);
 function updateHeader(v){
  $("thociNowChannel").textContent=activeChannel?.name||"THOCI TV";
  $("thociNowTitle").textContent=v?.title||"No programme selected";
@@ -40,13 +65,13 @@ async function play(i){
  if(!s){box.innerHTML='<div style="padding:25px;text-align:center;color:white"><h3>Programme source unavailable</h3><p>This video URL is not a supported TV playback source.</p><button class="btn" id="thociSkipUnsupported">Next programme</button></div>'; $("thociSkipUnsupported").onclick=()=>play(index+1);return}
  if(s.kind==="audio"){
    box.innerHTML='<div style="height:100%;min-height:240px;display:grid;place-items:center;text-align:center;padding:28px;background:radial-gradient(circle,#214d8b,#071735);color:white"><div><div style="font-size:54px">♫</div><h2 style="font:30px Georgia;margin:12px 0">THOCI Gospel Music</h2><p>'+esc(v.title)+'</p><audio id="thociLinearAudio" controls autoplay style="width:min(100%,520px)" src="'+esc(s.url)+'"></audio><p style="font-size:12px;opacity:.8">Free CC0 instrumental • WSOS™</p></div></div>';
-   const ado=$("thociLinearAudio");ado.addEventListener("ended",advanceAfterEnd);ado.addEventListener("error",()=>status("This audio track could not be loaded. Moving to the next track.",true));ado.play().catch(()=>status("Tap Play to start the gospel music; your browser may block autoplay."));
+   const ado=$("thociLinearAudio");bindMobileResume(ado);ado.addEventListener("ended",advanceAfterEnd);ado.addEventListener("error",()=>status("This audio track could not be loaded. Moving to the next track.",true));ado.play().catch(()=>status("Tap Play to start the gospel music; your browser may block autoplay."));
  }else if(s.kind==="video"){
    box.innerHTML='<video id="thociLinearVideo" controls autoplay playsinline style="width:100%;height:100%;object-fit:contain;background:#000" src="'+esc(s.url)+'"></video>';
-   const vdo=$("thociLinearVideo");vdo.muted=true;vdo.addEventListener("ended",advanceAfterEnd);vdo.addEventListener("error",()=>status("A programme could not be played. Moving to the next item.",true));vdo.play().catch(()=>status("Tap Play on the programme player. Some browsers block autoplay until you interact."));
+   const vdo=$("thociLinearVideo");vdo.muted=true;bindMobileResume(vdo);vdo.addEventListener("ended",advanceAfterEnd);vdo.addEventListener("error",()=>status("A programme could not be played. Moving to the next item.",true));vdo.play().catch(()=>status("Tap Play on the programme player. Some browsers block autoplay until you interact."));
  }else if(s.kind==="hls"){
    box.innerHTML='<video id="thociLinearHls" controls autoplay playsinline style="width:100%;height:100%;object-fit:contain;background:#000"></video>';
-   const hv=$("thociLinearHls");
+   const hv=$("thociLinearHls");bindMobileResume(hv);
    if(hv.canPlayType("application/vnd.apple.mpegurl")){hv.src=s.url;hv.play().catch(()=>status("Tap Play to start the live channel."));}
    else{const mod=await import("https://cdn.jsdelivr.net/npm/hls.js@1.5.20/+esm").catch(()=>null);const Hls=mod?.default;if(Hls&&Hls.isSupported()){const engine=new Hls({enableWorker:true});engine.loadSource(s.url);engine.attachMedia(hv);engine.on(Hls.Events.MANIFEST_PARSED,()=>hv.play().catch(()=>status("Tap Play to start the live channel.")));engine.on(Hls.Events.ERROR,(_,data)=>{if(data.fatal)status("The HLS stream is unavailable. Check the stream origin and playlist.",true);});}else status("This browser does not support HLS playback.",true);}
  }else if(s.kind==="youtube_playlist"){
