@@ -1,11 +1,12 @@
 (()=>{"use strict";
 const API="https://jqvwvayrjmwphgpdnrbm.supabase.co/rest/v1/thoci_videos";
+const SCHEDULE_API="https://jqvwvayrjmwphgpdnrbm.supabase.co/rest/v1/thoci_broadcast_schedule";
 const KEY="sb_publishable_SH1gmg8dVbIFYZmiYeIDQA_ZLg8DnzP";
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-let channels=[],activeChannel=null,index=0,items=[];
+let channels=[],activeChannel=null,index=0,items=[],scheduledItemId=null,scheduleTimer=null;
 function source(url){
- try{const u=new URL(url);if(/\.m3u8$/i.test(u.pathname))return{kind:"hls",url};if(/\.m4a$|\.mp3$|\.aac$|\.ogg$|\.wav$/i.test(u.pathname))return{kind:"audio",url};if(/\.mp4$|\.webm$|\.m4v$|\.mov$/i.test(u.pathname))return{kind:"video",url};if(u.hostname.includes("youtube.com")||u.hostname==="youtu.be"){let id=u.hostname==="youtu.be"?u.pathname.slice(1):u.searchParams.get("v");if(!id&&u.pathname.includes("/embed/"))id=u.pathname.split("/embed/")[1];return id?{kind:"youtube",id}:null}if(u.hostname.includes("tiktok.com")){const m=u.pathname.match(/video\/(\d+)/);return m?{kind:"tiktok",id:m[1]}:null}return null}catch{return null}
+ try{const u=new URL(url);if(/\.m3u8$/i.test(u.pathname))return{kind:"hls",url};if(/\.m4a$|\.mp3$|\.aac$|\.ogg$|\.wav$/i.test(u.pathname))return{kind:"audio",url};if(/\.mp4$|\.webm$|\.m4v$|\.mov$/i.test(u.pathname))return{kind:"video",url};if(u.hostname.includes("youtube.com")||u.hostname==="youtu.be"){const list=u.searchParams.get("list");if(list)return{kind:"youtube_playlist",list};let id=u.hostname==="youtu.be"?u.pathname.slice(1):u.searchParams.get("v");if(!id&&u.pathname.includes("/embed/"))id=u.pathname.split("/embed/")[1];return id?{kind:"youtube",id}:null}if(u.hostname.includes("tiktok.com")){const m=u.pathname.match(/video\/(\d+)/);return m?{kind:"tiktok",id:m[1]}:null}return null}catch{return null}
 }
 function status(msg,bad=false){const el=$("thociChannelStatus");if(el){el.textContent=msg;el.style.background=bad?"#fff0ef":"#eaf5ee";el.style.color=bad?"#9d2424":"#17643a"}}
 // Only administrator-published THOCI media is included. Do not inject unverified third-party URLs or assume public viewing grants rebroadcast rights.
@@ -47,6 +48,9 @@ async function play(i){
    const hv=$("thociLinearHls");
    if(hv.canPlayType("application/vnd.apple.mpegurl")){hv.src=s.url;hv.play().catch(()=>status("Tap Play to start the live channel."));}
    else{const mod=await import("https://cdn.jsdelivr.net/npm/hls.js@1.5.20/+esm").catch(()=>null);const Hls=mod?.default;if(Hls&&Hls.isSupported()){const engine=new Hls({enableWorker:true});engine.loadSource(s.url);engine.attachMedia(hv);engine.on(Hls.Events.MANIFEST_PARSED,()=>hv.play().catch(()=>status("Tap Play to start the live channel.")));engine.on(Hls.Events.ERROR,(_,data)=>{if(data.fatal)status("The HLS stream is unavailable. Check the stream origin and playlist.",true);});}else status("This browser does not support HLS playback.",true);}
+ }else if(s.kind==="youtube_playlist"){
+   box.innerHTML='<iframe title="'+esc(v.title)+'" src="https://www.youtube-nocookie.com/embed/videoseries?list='+encodeURIComponent(s.list)+'&autoplay=1&mute=1&playsinline=1&rel=0" style="width:100%;height:100%;border:0" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>';
+   status("Playing the scheduled YouTube playlist. YouTube will advance through its playlist automatically.");
  }else if(s.kind==="youtube"){
    box.innerHTML='<iframe title="'+esc(v.title)+'" src="https://www.youtube-nocookie.com/embed/'+encodeURIComponent(s.id)+'?autoplay=1&mute=1&playsinline=1&rel=0" style="width:100%;height:100%;border:0" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>';
    status("Playing YouTube programme. Use Next to continue to the next item; external embeds may not report their end time.");
@@ -63,6 +67,24 @@ function selectChannel(i){
 }
 $("thociChannelPrev")?.addEventListener("click",()=>play(index-1));
 $("thociChannelNext")?.addEventListener("click",()=>play(index+1));
+async function applyScheduledProgramme(){
+ try{
+  const now=new Date().toISOString();
+  const url=SCHEDULE_API+"?select=id,title,presenter,media_url,source_kind,starts_at,ends_at&published=eq.true&status=in.(scheduled,live)&starts_at=lte."+encodeURIComponent(now)+"&ends_at=gt."+encodeURIComponent(now)+"&order=starts_at.desc&limit=1";
+  const response=await fetch(url,{headers:{apikey:KEY,Accept:"application/json"}});
+  if(!response.ok)throw new Error("Programme schedule request failed ("+response.status+")");
+  const rows=await response.json(),current=rows[0];
+  if(current&&current.id!==scheduledItemId){
+   if(current.source_kind==="live"&&!current.media_url){status("A live programme is scheduled, but the live studio feed has not yet been connected to the channel player.",true);return;}
+   if(!source(current.media_url)){status("The scheduled programme source is not supported yet. Check its media URL in the broadcast scheduler.",true);return;}
+   scheduledItemId=current.id;activeChannel={name:"THOCI TV • SCHEDULED"};items=[{title:current.title,speaker:current.presenter||"THOCI TV",media_url:current.media_url}];index=0;play(0);
+   status("Now airing by schedule: "+current.title);
+  }else if(!current&&scheduledItemId){
+   scheduledItemId=null;
+   if(channels.length)selectChannel(0);else status("No programme is scheduled at this time.");
+  }
+ }catch(error){console.warn("THOCI scheduled playout:",error);status("The programme guide is available, but scheduled auto-selection could not refresh. Check your connection.",true);}
+}
 async function init(){
  try{
  const res=await fetch(API+"?select=id,title,speaker,media_url,created_at,published,playlist_category&published=eq.true&order=created_at.asc&limit=200",{headers:{apikey:KEY,Accept:"application/json"}});
@@ -70,7 +92,9 @@ async function init(){
  const rows=await res.json();
  const usable=rows.filter(v=>source(v.media_url));
  buildChannels(usable);
- status("Loaded "+usable.length+" published programmes. Choose a channel and press Play if your device blocks autoplay.");
+ await applyScheduledProgramme();
+ if(scheduleTimer)clearInterval(scheduleTimer);scheduleTimer=setInterval(applyScheduledProgramme,20000);
+ status("Loaded "+usable.length+" published programmes. The current scheduled programme will be selected automatically when available.");
  }catch(e){console.error("THOCI linear TV:",e);status("TV channels could not load. Please refresh or contact the THOCI TV administrator.",true)}
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();
