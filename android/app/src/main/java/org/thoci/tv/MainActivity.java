@@ -25,6 +25,7 @@ public final class MainActivity extends Activity {
     private WebView webView;
     private ValueCallback<Uri[]> filePathCallback;
     private PermissionRequest pendingWebPermission;
+    private volatile boolean webMediaPlaying = false;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -140,12 +141,27 @@ public final class MainActivity extends Activity {
         super.onSaveInstanceState(out);
     }
 
+    @Override protected void onPause() {
+        // Start the native media foreground service while this Activity is still
+        // foregrounded. Waiting for WebView visibilitychange can be too late on Android.
+        if (webMediaPlaying) {
+            try {
+                Intent handoff = new Intent(this, ThociPlaybackService.class)
+                    .setAction(ThociPlaybackService.ACTION_PLAY);
+                if (Build.VERSION.SDK_INT >= 26) startForegroundService(handoff);
+                else startService(handoff);
+            } catch (Exception ignored) {}
+        }
+        super.onPause();
+    }
+
     @Override public void onBackPressed() {
         if (webView != null && webView.canGoBack()) webView.goBack();
         else super.onBackPressed();
     }
 
     private final class ThociBridge {
+        @JavascriptInterface public void setWebMediaPlaying(boolean playing) { webMediaPlaying = playing; }
         @JavascriptInterface public void prepare(String url, String title, String artist, double position) {
             if (!isAllowedMediaUrl(url)) return;
             Intent i = new Intent(MainActivity.this, ThociPlaybackService.class);
