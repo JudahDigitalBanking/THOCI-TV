@@ -52,16 +52,16 @@ jobs:
           test -s "$RUNNER_TEMP/thoci-tv-release.jks"
 
       - name: Generate Android signing association for the website
+        id: association
         env:
           STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD || secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
           test -n "$STORE_PASSWORD" || { echo "Missing ANDROID_KEYSTORE_PASSWORD"; exit 1; }
-          test -n "$KEY_ALIAS" || { echo "Missing ANDROID_KEY_ALIAS"; exit 1; }
-          test -n "$KEY_PASSWORD" || { echo "Missing ANDROID_KEY_PASSWORD"; exit 1; }
-          FINGERPRINT="$(keytool -list -v -keystore "$RUNNER_TEMP/thoci-tv-release.jks" -alias "$KEY_ALIAS" -storepass "$STORE_PASSWORD" -keypass "$KEY_PASSWORD" | awk -F': ' '/SHA256:/{print $2; exit}')"
-          test -n "$FINGERPRINT" || { echo "Could not read keystore SHA-256 fingerprint"; exit 1; }
+          KEY_ALIAS="$(keytool -list -v -keystore "$RUNNER_TEMP/thoci-tv-release.jks" -storepass "$STORE_PASSWORD" 2>/dev/null | awk -F': ' '/Alias name:/{print $2; exit}')"
+          test -n "$KEY_ALIAS" || { echo "Could not find a key alias in the permanent keystore. Check the keystore password and file."; exit 1; }
+          FINGERPRINT="$(keytool -list -v -keystore "$RUNNER_TEMP/thoci-tv-release.jks" -alias "$KEY_ALIAS" -storepass "$STORE_PASSWORD" 2>/dev/null | awk -F': ' '/SHA256:/{print $2; exit}')"
+          test -n "$FINGERPRINT" || { echo "Could not read keystore SHA-256 fingerprint."; exit 1; }
+          echo "key_alias=$KEY_ALIAS" >> "$GITHUB_OUTPUT"
           mkdir -p .well-known
           cat > .well-known/assetlinks.json <<EOF
           [
@@ -89,7 +89,7 @@ jobs:
       - name: Build signed APK and App Bundle
         env:
           STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_ALIAS: ${{ steps.association.outputs.key_alias }}
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           gradle --no-daemon :app:assembleRelease :app:bundleRelease \
