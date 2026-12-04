@@ -14,8 +14,18 @@ android {
         versionName '1.0.0'
     }
 
+    signingConfigs {
+        release {
+            storeFile file(project.findProperty('thociKeystoreFile') ?: System.getenv('THOCI_KEYSTORE_FILE') ?: 'missing-keystore.jks')
+            storePassword project.findProperty('thociKeystorePassword') ?: System.getenv('THOCI_KEYSTORE_PASSWORD')
+            keyAlias project.findProperty('thociKeyAlias') ?: System.getenv('THOCI_KEY_ALIAS')
+            keyPassword project.findProperty('thociKeyPassword') ?: System.getenv('THOCI_KEY_PASSWORD')
+        }
+    }
+
     buildTypes {
         release {
+            signingConfig signingConfigs.release
             minifyEnabled false
         }
     }
