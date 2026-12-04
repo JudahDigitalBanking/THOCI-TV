@@ -87,7 +87,9 @@ function prepareNativeMedia(media){
  try{window.ThociNativePlayer.prepare(url,items[index]?.title||"THOCI TV",items[index]?.speaker||"The Heirs Of Christ International",media.currentTime||0);}catch(e){console.debug("THOCI native media prepare:",e);}
 }
 function bindMobileResume(media){
- media.addEventListener("play",()=>{resumePlaybackOnReturn=true;updateMediaSession(media);prepareNativeMedia(media);});
+ media.addEventListener("play",()=>{resumePlaybackOnReturn=true;updateMediaSession(media);prepareNativeMedia(media);saveTvState(media);});
+ media.addEventListener("timeupdate",()=>saveTvState(media));
+ media.addEventListener("pause",()=>saveTvState(media));
  media.addEventListener("pause",()=>{if("mediaSession" in navigator)try{navigator.mediaSession.playbackState="paused";}catch(_){}});
  media.addEventListener("ended",()=>{resumePlaybackOnReturn=false;if("mediaSession" in navigator)try{navigator.mediaSession.playbackState="none";}catch(_){}});
  media.addEventListener("loadedmetadata",()=>updateMediaSession(media));
@@ -165,6 +167,8 @@ function updateHeader(v){
 }
 async function play(i){
  if(!items.length)return;index=(i+items.length)%items.length;
+ const restore=restoreState&&restoreState.mediaUrl===items[index].media_url?restoreState:null;
+ restoreState=null;
  const v=items[index],s=source(v.media_url),box=$("thociLinearPlayer");if(!box)return;
  updateHeader(v);paintQueue();
  if(!s){box.innerHTML='<div style="padding:25px;text-align:center;color:white"><h3>Programme source unavailable</h3><p>This video URL is not a supported TV playback source.</p><button class="btn" id="thociSkipUnsupported">Next programme</button></div>'; $("thociSkipUnsupported").onclick=()=>play(index+1);return}
@@ -191,8 +195,12 @@ async function play(i){
  }
  status("Now playing: "+v.title);
 }
-function selectChannel(i){
+function selectChannel(i,saved=null){
  activeChannel=channels[i];if(!activeChannel)return;items=activeChannel.videos.slice();index=0;
+ if(saved&&saved.mediaUrl){
+  const savedIndex=items.findIndex(v=>v.media_url===saved.mediaUrl);
+  if(savedIndex>=0){index=savedIndex;restoreState=saved;}
+ }
  $("thociChannelTabs").querySelectorAll("[data-channel]").forEach((b,n)=>{b.classList.toggle("blue",n===i);b.classList.toggle("ghost",n!==i)});
  play(0);
 }
@@ -225,6 +233,7 @@ async function applyScheduledProgramme(){
 }
 async function init(){
  try{
+ restoreState=readTvState();
  const res=await fetch(API+"?select=id,title,speaker,media_url,created_at,published,playlist_category&published=eq.true&order=created_at.asc&limit=200",{headers:{apikey:KEY,Accept:"application/json"}});
  if(!res.ok)throw new Error("Playlist request failed ("+res.status+")");
  const rows=await res.json();
