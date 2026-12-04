@@ -29,3 +29,5 @@ The GitHub Actions workflow builds a debug APK and publishes it as a short-lived
 workflow artifact. This is a test build, not a signed production release.
 A production release requires a protected signing key and a signed release
 workflow. Never commit signing keys or passwords to this repository.
+
+Build validation is run in GitHub Actions on this isolated branch; the production website remains on main until validation and device testing are complete.
