@@ -70,8 +70,8 @@ function prepareNativeMedia(media){
  try{window.ThociNativePlayer.prepare(url,items[index]?.title||"THOCI TV",items[index]?.speaker||"The Heirs Of Christ International",media.currentTime||0);}catch(e){console.debug("THOCI native media prepare:",e);}
 }
 function bindMobileResume(media){
- media.addEventListener("play",()=>{resumePlaybackOnReturn=true;updateMediaSession(media);prepareNativeMedia(media);});
- media.addEventListener("pause",()=>{if("mediaSession" in navigator)try{navigator.mediaSession.playbackState="paused";}catch(_){}});
+ media.addEventListener("play",()=>{resumePlaybackOnReturn=true;if(nativeBridge())try{window.ThociNativePlayer.setWebMediaPlaying(true);}catch(_){}updateMediaSession(media);prepareNativeMedia(media);});
+ media.addEventListener("pause",()=>{if(nativeBridge())try{window.ThociNativePlayer.setWebMediaPlaying(false);}catch(_){}if("mediaSession" in navigator)try{navigator.mediaSession.playbackState="paused";}catch(_){}});
  media.addEventListener("ended",()=>{resumePlaybackOnReturn=false;if("mediaSession" in navigator)try{navigator.mediaSession.playbackState="none";}catch(_){}});
  media.addEventListener("loadedmetadata",()=>updateMediaSession(media));
  media.addEventListener("timeupdate",()=>{
