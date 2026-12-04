@@ -7,11 +7,31 @@ android {
     compileSdk 35
 
     defaultConfig {
-        applicationId 'org.thoci.tv.beta109'
+        // Permanent package identity for all future THOCI TV Android releases.
+        // This intentionally installs alongside the legacy beta108/beta109 apps
+        // for migration testing; do not change after this release.
+        applicationId 'org.thoci.tv'
         minSdk 26
         targetSdk 35
-        versionCode 11
+        versionCode 12
         versionName '1.0.9'
+    }
+
+    signingConfigs {
+        release {
+            def keystorePath = System.getenv('ANDROID_KEYSTORE_PATH')
+            storeFile file(keystorePath ?: 'thoci-tv-release.jks')
+            storePassword System.getenv('ANDROID_KEYSTORE_PASSWORD')
+            keyAlias System.getenv('ANDROID_KEY_ALIAS')
+            keyPassword System.getenv('ANDROID_KEY_PASSWORD')
+        }
+    }
+
+    buildTypes {
+        release {
+            signingConfig signingConfigs.release
+            minifyEnabled false
+        }
     }
 
     compileOptions {
