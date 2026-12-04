@@ -142,6 +142,7 @@
 
 
 /* THOCI TV scrolling announcement: normal document flow, never overlays content */
+.thoci-announcement[hidden]{display:none!important}
 .thoci-announcement{display:block;position:relative;width:100%;height:38px;overflow:hidden;isolation:isolate;background:#102b5d;color:#fff;border-bottom:2px solid #d8ad4b}
 .thoci-announcement-track{display:flex;align-items:center;width:max-content;min-width:200%;height:100%;animation:thociAnnouncementScroll 32s linear infinite;will-change:transform}
 .thoci-announcement-group{display:flex;align-items:center;flex:0 0 auto;white-space:nowrap;height:100%}
