@@ -65,7 +65,7 @@ function nativeUrlFor(media){return media?.dataset?.thociNativeUrl||media?.curre
 function prepareNativeMedia(media){
  if(!nativeBridge())return;
  const url=nativeUrlFor(media);
- if(!/^https?:\\/\\//i.test(url)||url===nativePreparedUrl)return;
+ if(!/^https?:\/\//i.test(url)||url===nativePreparedUrl)return;
  nativePreparedUrl=url;
  try{window.ThociNativePlayer.prepare(url,items[index]?.title||"THOCI TV",items[index]?.speaker||"The Heirs Of Christ International",media.currentTime||0);}catch(e){console.debug("THOCI native media prepare:",e);}
 }
