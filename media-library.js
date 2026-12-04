@@ -14,8 +14,9 @@
       hlsLibraryPromise.then(ok=>{if(ok)attachHls(video,url);else video.insertAdjacentHTML("afterend",'<p class="muted">HLS playback is unavailable in this browser.</p>');});return;
     }
     if(window.Hls.isSupported()){
-      const hls=new window.Hls({enableWorker:true,lowLatencyMode:true,backBufferLength:30,maxBufferLength:30,startLevel:-1});
+      const hls=new window.Hls({enableWorker:true,lowLatencyMode:true,backBufferLength:12,maxBufferLength:12,startLevel:-1});
       hls.loadSource(url);hls.attachMedia(video);
+      hls.on(window.Hls.Events.MANIFEST_PARSED,()=>{window.__thociHls=hls;window.__THOCIDataSaver?.apply(hls);window.dispatchEvent(new Event("thoci-hls-ready"));});
       hls.on(window.Hls.Events.ERROR,(_,data)=>{if(data.fatal){if(data.type===window.Hls.ErrorTypes.NETWORK_ERROR)hls.startLoad();else if(data.type===window.Hls.ErrorTypes.MEDIA_ERROR)hls.recoverMediaError();else hls.destroy();}});
       video._thociHls=hls;
     }else video.insertAdjacentHTML("afterend",'<p class="muted">This browser does not support HLS streaming.</p>');
