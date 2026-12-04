@@ -1,0 +1,10 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "org.thoci.tv",
+      "sha256_cert_fingerprints": ["11:FC:7B:D9:FB:95:EF:4F:A1:A3:99:5E:30:18:9E:D1:83:92:C0:DD:AA:3B:30:C8:9C:D9:75:3F:6E:C9:3A:0A"]
+    }
+  }
+]
