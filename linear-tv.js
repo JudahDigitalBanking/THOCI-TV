@@ -76,9 +76,16 @@ async function applyScheduledProgramme(){
   if(!response.ok)throw new Error("Programme schedule request failed ("+response.status+")");
   const rows=await response.json(),current=rows[0];
   if(current&&current.id!==scheduledItemId){
-   if(current.source_kind==="live"&&!current.media_url){status("A live programme is scheduled, but the live studio feed has not yet been connected to the channel player.",true);return;}
-   if(!source(current.media_url)){status("The scheduled programme source is not supported yet. Check its media URL in the broadcast scheduler.",true);return;}
-   scheduledItemId=current.id;activeChannel={name:"THOCI TV • SCHEDULED"};items=[{title:current.title,speaker:current.presenter||"THOCI TV",media_url:current.media_url}];index=0;play(0);
+   let playbackUrl=current.media_url;
+   if(current.source_kind==="live"){
+    const streamResponse=await fetch("https://jqvwvayrjmwphgpdnrbm.supabase.co/rest/v1/thoci_settings?select=value&key=eq.live_stream",{headers:{apikey:KEY,Accept:"application/json"}});
+    if(!streamResponse.ok)throw new Error("Saved live stream settings could not be loaded ("+streamResponse.status+")");
+    const streamRows=await streamResponse.json(),liveSettings=streamRows[0]?.value;
+    playbackUrl=liveSettings?.url||null;
+    if(!playbackUrl){status("A live programme is scheduled, but no live stream URL has been saved in Broadcast Control Room.",true);return;}
+   }
+   if(!source(playbackUrl)){status("The scheduled programme source is not supported yet. Check its media URL or live stream settings.",true);return;}
+   scheduledItemId=current.id;activeChannel={name:"THOCI TV • SCHEDULED"};items=[{title:current.title,speaker:current.presenter||"THOCI TV",media_url:playbackUrl}];index=0;play(0);
    status("Now airing by schedule: "+current.title);
   }else if(!current&&scheduledItemId){
    scheduledItemId=null;
