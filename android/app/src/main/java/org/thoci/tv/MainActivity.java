@@ -26,6 +26,10 @@ public final class MainActivity extends Activity {
     private ValueCallback<Uri[]> filePathCallback;
     private PermissionRequest pendingWebPermission;
     private volatile boolean webMediaPlaying = false;
+    private volatile String lastMediaUrl = null;
+    private volatile String lastMediaTitle = "THOCI TV";
+    private volatile String lastMediaArtist = "The Heirs Of Christ International";
+    private volatile long lastMediaPositionMs = 0L;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -144,21 +148,29 @@ public final class MainActivity extends Activity {
     @Override protected void onPause() {
         // Start the native media foreground service while this Activity is still
         // foregrounded. Waiting for WebView visibilitychange can be too late on Android.
-        if (webMediaPlaying) {
+        if (webMediaPlaying && lastMediaUrl != null) {
             try {
-                Intent handoff = new Intent(this, ThociPlaybackService.class)
-                    .setAction(ThociPlaybackService.ACTION_PLAY);
+                Intent handoff = createHandoffIntent(lastMediaUrl, lastMediaTitle, lastMediaArtist, lastMediaPositionMs);
                 if (Build.VERSION.SDK_INT >= 26) startForegroundService(handoff);
                 else startService(handoff);
             } catch (Exception ignored) {}
         }
+        if (webView != null) webView.onPause();
         super.onPause();
     }
 
     @Override protected void onResume() {
         super.onResume();
-        if (webView != null) webView.post(() -> webView.evaluateJavascript(
-            "if(window.thociNativeOnResume)window.thociNativeOnResume();", null));
+        if (webView != null) {
+            webView.onResume();
+            webView.resumeTimers();
+            Runnable resumeBridge = () -> webView.evaluateJavascript(
+                "if(window.thociNativeOnResume)window.thociNativeOnResume();", null);
+            webView.postDelayed(resumeBridge, 150);
+            webView.postDelayed(resumeBridge, 650);
+            webView.postDelayed(resumeBridge, 1500);
+            webView.postDelayed(resumeBridge, 3000);
+        }
     }
 
     @Override public void onBackPressed() {
@@ -170,15 +182,28 @@ public final class MainActivity extends Activity {
         @JavascriptInterface public void setWebMediaPlaying(boolean playing) { webMediaPlaying = playing; }
         @JavascriptInterface public void prepare(String url, String title, String artist, double position) {
             if (!isAllowedMediaUrl(url)) return;
+            lastMediaUrl = url;
+            lastMediaTitle = title == null ? "THOCI TV" : title;
+            lastMediaArtist = artist == null ? "The Heirs Of Christ International" : artist;
+            lastMediaPositionMs = (long)Math.max(0, position * 1000);
             Intent i = new Intent(MainActivity.this, ThociPlaybackService.class);
             i.setAction(ThociPlaybackService.ACTION_PREPARE);
             i.putExtra(ThociPlaybackService.EXTRA_URL, url);
             i.putExtra(ThociPlaybackService.EXTRA_TITLE, title);
             i.putExtra(ThociPlaybackService.EXTRA_ARTIST, artist);
-            i.putExtra(ThociPlaybackService.EXTRA_POSITION, (long)Math.max(0, position * 1000));
+            i.putExtra(ThociPlaybackService.EXTRA_POSITION, lastMediaPositionMs);
             // PREPARE is called while the TV screen is visible. Start as a normal
             // service; the media session promotes itself when playback begins.
             startService(i);
+        }
+        @JavascriptInterface public void handoff(String url, String title, String artist, double position) {
+            if (!isAllowedMediaUrl(url)) return;
+            lastMediaUrl = url;
+            lastMediaTitle = title == null ? "THOCI TV" : title;
+            lastMediaArtist = artist == null ? "The Heirs Of Christ International" : artist;
+            lastMediaPositionMs = (long)Math.max(0, position * 1000);
+            Intent i = createHandoffIntent(lastMediaUrl, lastMediaTitle, lastMediaArtist, lastMediaPositionMs);
+            startServiceCompat(i);
         }
         @JavascriptInterface public void playBackground() {
             startServiceCompat(new Intent(MainActivity.this, ThociPlaybackService.class)
@@ -196,6 +221,15 @@ public final class MainActivity extends Activity {
             return ThociPlaybackService.getPositionMs();
         }
         @JavascriptInterface public boolean isAvailable() { return true; }
+    }
+
+    private Intent createHandoffIntent(String url, String title, String artist, long positionMs) {
+        return new Intent(this, ThociPlaybackService.class)
+            .setAction(ThociPlaybackService.ACTION_HANDOFF)
+            .putExtra(ThociPlaybackService.EXTRA_URL, url)
+            .putExtra(ThociPlaybackService.EXTRA_TITLE, title)
+            .putExtra(ThociPlaybackService.EXTRA_ARTIST, artist)
+            .putExtra(ThociPlaybackService.EXTRA_POSITION, Math.max(0L, positionMs));
     }
 
     private void startServiceCompat(Intent intent) {
