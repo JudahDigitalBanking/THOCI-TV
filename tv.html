@@ -28,6 +28,68 @@
 const BASE='https://jqvwvayrjmwphgpdnrbm.supabase.co/rest/v1/',KEY='sb_publishable_SH1gmg8dVbIFYZmiYeIDQA_ZLg8DnzP';
 const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let groups=[],active=0,items=[],index=0,scheduledId=null,scheduleTimer=null,fallbackTimer=null,youtubePlayer=null,youtubeApiPromise=null,activeHls=null;
+let nativePreparedUrl='',nativeBackgroundActive=false,resumePlaybackOnReturn=false;
+function nativeBridge(){return window.ThociNativePlayer&&typeof window.ThociNativePlayer.isAvailable==='function'&&window.ThociNativePlayer.isAvailable();}
+function currentNativeMedia(){return $('screen')?.querySelector('video,audio')||null;}
+function bindNativeMedia(el){
+  el.addEventListener('play',()=>{
+    resumePlaybackOnReturn=true;
+    if(!nativeBridge())return;
+    try{window.ThociNativePlayer.setWebMediaPlaying(true);}catch(_){}
+    const url=el.currentSrc||el.src||'';
+    if(/^https?:\\/\\//i.test(url)&&url!==nativePreparedUrl){
+      nativePreparedUrl=url;
+      try{window.ThociNativePlayer.prepare(url,items[index]?.title||'THOCI TV',items[index]?.speaker||'The Heirs Of Christ International',el.currentTime||0);}catch(e){console.debug('THOCI TV native prepare:',e);}
+    }
+  });
+  el.addEventListener('pause',()=>{
+    if(nativeBridge()&&!nativeBackgroundActive)try{window.ThociNativePlayer.setWebMediaPlaying(false);}catch(_){}
+  });
+  el.addEventListener('ended',()=>{resumePlaybackOnReturn=false;nativePreparedUrl='';});
+}
+async function resumeTelevisionPlayback(){
+  if(document.hidden||!resumePlaybackOnReturn)return;
+  const el=currentNativeMedia();
+  if(!el||el.ended)return;
+  if(nativeBridge()&&nativeBackgroundActive){
+    let position=-1;
+    try{position=window.ThociNativePlayer.getPosition();window.ThociNativePlayer.pauseBackground();}catch(e){console.debug('THOCI TV native position:',e);}
+    if(Number.isFinite(position)&&position>=0)try{el.currentTime=position/1000;}catch(_){}
+    try{
+      await el.play();
+      try{window.ThociNativePlayer.stopBackground();}catch(_){}
+      nativeBackgroundActive=false;nativePreparedUrl='';
+      try{window.ThociNativePlayer.setWebMediaPlaying(true);}catch(_){}
+      status('THOCI TV playback resumed.');
+    }catch(e){
+      try{window.ThociNativePlayer.playBackground();}catch(_){}
+      status('TV playback is reconnecting. Tap Play if it does not resume.',true);
+    }
+  }else if(el.paused){
+    try{await el.play();status('THOCI TV playback resumed.');}
+    catch(e){status('Android paused TV playback. Tap Play once to continue.',true);}
+  }
+}
+function retryTelevisionResume(){
+  if(document.hidden)return;
+  [0,300,900,1800].forEach(ms=>setTimeout(()=>{if(!document.hidden)resumeTelevisionPlayback();},ms));
+}
+document.addEventListener('visibilitychange',()=>{
+  const el=currentNativeMedia();
+  if(document.hidden){
+    if(el&&!el.ended){
+      resumePlaybackOnReturn=true;
+      if(nativeBridge()&&nativePreparedUrl){
+        try{nativeBackgroundActive=true;window.ThociNativePlayer.playBackground();el.pause();}
+        catch(e){nativeBackgroundActive=false;console.debug('THOCI TV background handoff:',e);}
+      }
+    }
+  }else retryTelevisionResume();
+});
+window.thociNativeOnResume=()=>{if(resumePlaybackOnReturn&&nativePreparedUrl){nativeBackgroundActive=true;retryTelevisionResume();}};
+window.addEventListener('pageshow',retryTelevisionResume);
+window.addEventListener('focus',retryTelevisionResume);
+
 const qualityKey='thoci-tv-data-quality',qualityCaps={ '144p':140000,'240p':280000,'360p':520000,'480p':900000,'720p':1800000 };
 let quality=localStorage.getItem(qualityKey)||'144p';if(!Object.prototype.hasOwnProperty.call(qualityCaps,quality)&&quality!=='auto')quality='144p';
 function applyQuality(hls){if(!hls||!hls.levels?.length)return;if(quality==='auto'){hls.autoLevelCapping=-1;hls.currentLevel=-1;return;}const cap=qualityCaps[quality];let chosen=-1,rate=0;hls.levels.forEach((level,i)=>{const b=level.bitrate||level.averageBitrate||0;if(b<=cap&&b>rate){chosen=i;rate=b;}});if(chosen<0)chosen=0;hls.autoLevelCapping=chosen;hls.currentLevel=chosen;hls.nextLevel=chosen;}
@@ -43,7 +105,7 @@ function selectVideo(i){index=(i+items.length)%items.length;const v=items[index]
 async function loadYouTubeApi(){if(window.YT?.Player)return; if(!youtubeApiPromise)youtubeApiPromise=new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';s.onerror=reject;document.head.appendChild(s);window.onYouTubeIframeAPIReady=resolve;});return youtubeApiPromise;}
 async function play(i){if(!items.length)return;if(fallbackTimer){clearTimeout(fallbackTimer);fallbackTimer=null;}selectVideo(i);const v=items[index],s=source(v.media_url),box=$('screen');stopPlayer();box.innerHTML='';
 if(!s){box.innerHTML='<div class="welcome"><h2>Unsupported programme source</h2><p>Ask the THOCI TV administrator to add a supported MP4, HLS or YouTube URL.</p><button id="skip" class="primary">Next programme</button></div>';$('skip').onclick=advance;status('This programme source is not supported.',true);return;}
-if(s.kind==='video'||s.kind==='audio'){const el=document.createElement(s.kind);el.controls=true;el.autoplay=true;el.playsInline=true;el.src=s.url;el.style.cssText='width:100%;height:100%;object-fit:contain;background:#000';box.appendChild(el);el.addEventListener('ended',advance);el.addEventListener('error',()=>status('This media could not be played. Moving on is available with Next.',true));el.play().catch(()=>status('Press Play on the player. Your TV may require one OK/Enter action before playback.'));}
+if(s.kind==='video'||s.kind==='audio'){const el=document.createElement(s.kind);el.controls=true;el.autoplay=true;el.playsInline=true;el.src=s.url;el.style.cssText='width:100%;height:100%;object-fit:contain;background:#000';box.appendChild(el);bindNativeMedia(el);el.addEventListener('ended',advance);el.addEventListener('error',()=>status('This media could not be played. Moving on is available with Next.',true));el.play().catch(()=>status('Press Play on the player. Your TV may require one OK/Enter action before playback.'));}
 else if(s.kind==='hls'){const el=document.createElement('video');el.controls=true;el.autoplay=true;el.playsInline=true;el.muted=true;el.style.cssText='width:100%;height:100%;object-fit:contain';box.appendChild(el);if(el.canPlayType('application/vnd.apple.mpegurl')){el.src=s.url;el.play().catch(()=>status('Press Play to start the live stream.'));}else{try{const m=await import('https://cdn.jsdelivr.net/npm/hls.js@1.5.20/+esm');if(m.default.isSupported()){const h=new m.default({enableWorker:true,backBufferLength:12,maxBufferLength:12,capLevelToPlayerSize:true});activeHls=h;window.__thociTvHls=h;h.loadSource(s.url);h.attachMedia(el);h.on(m.default.Events.MANIFEST_PARSED,()=>{applyQuality(h);el.play().catch(()=>{});});h.on(m.default.Events.ERROR,(_,d)=>{if(d.fatal)status('The HLS stream is unavailable.',true);});}else status('This TV browser does not support HLS playback.',true);}catch{status('HLS playback support could not load.',true);}}}
 else if(s.kind==='youtube_playlist'){const f=document.createElement('iframe');f.title=v.title;f.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';f.allowFullscreen=true;f.src='https://www.youtube-nocookie.com/embed/videoseries?list='+encodeURIComponent(s.list)+'&autoplay=1&mute=1&playsinline=1&rel=0';f.style.cssText='width:100%;height:100%;border:0';box.appendChild(f);status('Playing YouTube playlist. YouTube will advance within its own playlist.');}
 else if(s.kind==='youtube'){const mount=document.createElement('div');mount.id='youtubePlayer';mount.style.cssText='width:100%;height:100%;min-height:260px';box.appendChild(mount);try{await loadYouTubeApi();if(!document.getElementById('youtubePlayer'))return;youtubePlayer=new YT.Player('youtubePlayer',{videoId:s.id,playerVars:{autoplay:1,mute:1,playsinline:1,rel:0},events:{onReady:e=>e.target.playVideo(),onStateChange:e=>{if(e.data===YT.PlayerState.ENDED)advance();},onError:()=>status('YouTube could not play this programme. Use Next to continue.',true)}});}catch{status('YouTube player could not load. Check the TV internet connection.',true);}}
