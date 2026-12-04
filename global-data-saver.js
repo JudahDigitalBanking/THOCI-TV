@@ -4,23 +4,32 @@
   const KEY = "thoci-tv-global-data-saver";
   let enabled = localStorage.getItem(KEY) !== "off";
   const isLive = el => !!el.closest("#live,#channel,#thociHomeAutoplay,#thociHomePlayer,#thociChannelPlayer");
+  function elements(root, selector) {
+    const found = Array.from(root.querySelectorAll?.(selector) || []);
+    if (root.nodeType === 1 && root.matches?.(selector)) found.unshift(root);
+    return found;
+  }
   function tune(root=document) {
-    root.querySelectorAll?.("img").forEach(img => {
+    elements(root, "img").forEach(img => {
       if (!img.hasAttribute("loading")) img.loading = "lazy";
       img.decoding = "async";
       if ("fetchPriority" in img && !img.closest(".hero,.hero-carousel")) img.fetchPriority = "low";
     });
-    root.querySelectorAll?.("iframe").forEach(frame => {
+    elements(root, "iframe").forEach(frame => {
       if (!frame.hasAttribute("loading")) frame.loading = "lazy";
     });
-    root.querySelectorAll?.("video").forEach(video => {
-      if (enabled) {
-        video.preload = isLive(video) ? "metadata" : "none";
-        video.setAttribute("playsinline", "");
+    elements(root, "video").forEach(video => {
+      if (!video.dataset.thociOriginalPreload) {
+        video.dataset.thociOriginalPreload = video.getAttribute("preload") || "auto";
       }
+      video.preload = enabled ? (isLive(video) ? "metadata" : "none") : video.dataset.thociOriginalPreload;
+      video.setAttribute("playsinline", "");
     });
-    root.querySelectorAll?.("audio").forEach(audio => {
-      if (enabled) audio.preload = "none";
+    elements(root, "audio").forEach(audio => {
+      if (!audio.dataset.thociOriginalPreload) {
+        audio.dataset.thociOriginalPreload = audio.getAttribute("preload") || "auto";
+      }
+      audio.preload = enabled ? "none" : audio.dataset.thociOriginalPreload;
     });
   }
   function updateButton() {
