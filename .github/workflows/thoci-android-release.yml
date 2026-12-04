@@ -18,18 +18,15 @@ jobs:
     steps:
       - name: Check out source
         uses: actions/checkout@v4
-
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "17"
-
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.9"
-
       - name: Configure Android SDK
         run: |
           echo "ANDROID_HOME=/usr/local/lib/android/sdk" >> "$GITHUB_ENV"
@@ -37,12 +34,10 @@ jobs:
           SDKMANAGER="$(find /usr/local/lib/android/sdk/cmdline-tools -type f -name sdkmanager | head -n 1)"
           test -n "$SDKMANAGER" || { echo "Android SDK manager not found"; exit 1; }
           echo "SDKMANAGER=$SDKMANAGER" >> "$GITHUB_ENV"
-
       - name: Install Android SDK packages
         run: |
           yes | "$SDKMANAGER" --licenses >/dev/null || true
           "$SDKMANAGER" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
-
       - name: Restore permanent release keystore
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -50,8 +45,7 @@ jobs:
           test -n "$ANDROID_KEYSTORE_BASE64" || { echo "Missing ANDROID_KEYSTORE_BASE64"; exit 1; }
           echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/thoci-tv-release.jks"
           test -s "$RUNNER_TEMP/thoci-tv-release.jks"
-
-      - name: Generate Android signing association for the website
+      - name: Generate Android signing associations
         id: association
         env:
           STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -59,46 +53,27 @@ jobs:
           set -euo pipefail
           test -n "$STORE_PASSWORD" || { echo "Missing ANDROID_KEYSTORE_PASSWORD"; exit 1; }
           KEY_ALIAS="thoci-tv-release"
-          echo "Checking the keystore password and listing available aliases (password is not printed)."
-          if ! KEYSTORE_LIST="$(keytool -list -keystore "$RUNNER_TEMP/thoci-tv-release.jks" -storepass "$STORE_PASSWORD" 2>&1)"; then
-            echo "$KEYSTORE_LIST"
-            echo "Keystore could not be opened. Check that ANDROID_KEYSTORE_PASSWORD matches the password in the permanent signing credentials."
-            exit 1
-          fi
-          echo "$KEYSTORE_LIST"
-          echo "Checking the documented permanent signing alias: $KEY_ALIAS"
-          if ! keytool -list -keystore "$RUNNER_TEMP/thoci-tv-release.jks" -alias "$KEY_ALIAS" -storepass "$STORE_PASSWORD" >/dev/null; then
-            echo "The keystore opened successfully, but the documented alias was not found. Available aliases are listed above."
-            exit 1
-          fi
+          keytool -list -keystore "$RUNNER_TEMP/thoci-tv-release.jks" -alias "$KEY_ALIAS" -storepass "$STORE_PASSWORD" >/dev/null
           FINGERPRINT="$(keytool -list -v -keystore "$RUNNER_TEMP/thoci-tv-release.jks" -alias "$KEY_ALIAS" -storepass "$STORE_PASSWORD" | awk -F': ' '/SHA256:/{print $2; exit}')"
-          test -n "$FINGERPRINT" || { echo "Could not read keystore SHA-256 fingerprint for alias $KEY_ALIAS."; exit 1; }
-          echo "key_alias=$KEY_ALIAS" >> "$GITHUB_OUTPUT"
+          test -n "$FINGERPRINT"
           mkdir -p .well-known
           cat > .well-known/assetlinks.json <<EOF
           [
-            {
-              "relation": ["delegate_permission/common.handle_all_urls"],
-              "target": {
-                "namespace": "android_app",
-                "package_name": "org.thoci.tv",
-                "sha256_cert_fingerprints": ["$FINGERPRINT"]
-              }
-            }
+            {"relation":["delegate_permission/common.handle_all_urls"],"target":{"namespace":"android_app","package_name":"org.thoci.tv","sha256_cert_fingerprints":["$FINGERPRINT"]}},
+            {"relation":["delegate_permission/common.handle_all_urls"],"target":{"namespace":"android_app","package_name":"org.thoci.tv.androidtv","sha256_cert_fingerprints":["$FINGERPRINT"]}}
           ]
           EOF
-
+          echo "key_alias=$KEY_ALIAS" >> "$GITHUB_OUTPUT"
       - name: Publish Digital Asset Links file
         run: |
           if [ -n "$(git status --porcelain -- .well-known/assetlinks.json)" ]; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add .well-known/assetlinks.json
-            git commit -m "chore: publish THOCI TV Android app association"
+            git commit -m "chore: publish THOCI TV Android app associations"
             git push
           fi
-
-      - name: Build signed APK and App Bundle
+      - name: Build signed phone and Android TV apps
         working-directory: android
         env:
           STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -106,30 +81,29 @@ jobs:
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           KEY_PASSWORD="${KEY_PASSWORD:-$STORE_PASSWORD}"
-          gradle --no-daemon :app:assembleRelease :app:bundleRelease \
+          gradle --no-daemon :app:assembleMobileRelease :app:bundleMobileRelease :app:assembleAndroidTvRelease :app:bundleAndroidTvRelease \
             -PthociKeystoreFile="$RUNNER_TEMP/thoci-tv-release.jks" \
             -PthociKeystorePassword="$STORE_PASSWORD" \
             -PthociKeyAlias="$KEY_ALIAS" \
             -PthociKeyPassword="$KEY_PASSWORD"
-
-      - name: Verify APK signature
+      - name: Verify signed APKs
         run: |
-          APK="android/app/build/outputs/apk/release/app-release.apk"
-          test -s "$APK"
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$APK"
-
-      - name: Update public THOCI TV APK download
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose android/app/build/outputs/apk/mobile/release/app-mobile-release.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose android/app/build/outputs/apk/androidTv/release/app-androidTv-release.apk
+      - name: Publish APK downloads
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release upload v1.0.0 android/app/build/outputs/apk/release/app-release.apk --clobber
-
+          gh release upload v1.0.0 android/app/build/outputs/apk/mobile/release/app-mobile-release.apk#app-release.apk --clobber
+          gh release upload v1.0.0 android/app/build/outputs/apk/androidTv/release/app-androidTv-release.apk#thoci-tv-androidtv.apk --clobber
       - name: Upload signed Android files
         uses: actions/upload-artifact@v4
         with:
-          name: THOCI-TV-Android-Release
+          name: THOCI-TV-Phone-and-Android-TV-Releases
           path: |
-            android/app/build/outputs/apk/release/*.apk
-            android/app/build/outputs/bundle/release/*.aab
+            android/app/build/outputs/apk/mobile/release/*.apk
+            android/app/build/outputs/apk/androidTv/release/*.apk
+            android/app/build/outputs/bundle/mobileRelease/*.aab
+            android/app/build/outputs/bundle/androidTvRelease/*.aab
           if-no-files-found: error
           retention-days: 30
