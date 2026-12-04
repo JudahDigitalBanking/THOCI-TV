@@ -3,6 +3,8 @@ package org.thoci.tv;
 import android.content.Intent;
 import android.os.IBinder;
 import androidx.annotation.Nullable;
+import androidx.media3.common.AudioAttributes;
+import androidx.media3.common.C;
 import androidx.media3.common.MediaItem;
 import androidx.media3.common.MediaMetadata;
 import androidx.media3.common.Player;
@@ -27,6 +29,14 @@ public final class ThociPlaybackService extends MediaSessionService {
         super.onCreate();
         instance = this;
         player = new ExoPlayer.Builder(this).build();
+        // Keep native audio playback alive when the screen turns off, while
+        // allowing Android to manage media audio focus and interruptions.
+        AudioAttributes audioAttributes = new AudioAttributes.Builder()
+            .setUsage(C.USAGE_MEDIA)
+            .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
+            .build();
+        player.setAudioAttributes(audioAttributes, true);
+        player.setWakeMode(C.WAKE_MODE_NETWORK);
         mediaSession = new MediaSession.Builder(this, player).build();
     }
 
