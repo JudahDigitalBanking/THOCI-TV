@@ -83,7 +83,7 @@ create policy "public read published events" on public.thoci_events for select t
 drop policy if exists "admin manage events" on public.thoci_events;
 create policy "admin manage events" on public.thoci_events for all to authenticated using (public.is_thoci_admin()) with check (public.is_thoci_admin());
 drop policy if exists "public read live stream setting" on public.thoci_settings;
-create policy "public read live stream setting" on public.thoci_settings for select to anon,authenticated using (key='live_stream' or public.is_thoci_admin());
+create policy "public read live stream setting" on public.thoci_settings for select to anon,authenticated using (key in ('live_stream','announcements') or public.is_thoci_admin());
 drop policy if exists "admin manage settings" on public.thoci_settings;
 create policy "admin manage settings" on public.thoci_settings for all to authenticated using (public.is_thoci_admin()) with check (public.is_thoci_admin());
 drop policy if exists "public submit ministry forms" on public.thoci_submissions;
