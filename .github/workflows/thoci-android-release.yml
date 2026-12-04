@@ -1,0 +1,110 @@
+name: Build and sign THOCI TV for Android
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "android/**"
+      - ".github/workflows/thoci-android-release.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  android-release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Restore permanent release keystore
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          test -n "$ANDROID_KEYSTORE_BASE64" || { echo "Missing ANDROID_KEYSTORE_BASE64"; exit 1; }
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/thoci-tv-release.jks"
+          test -s "$RUNNER_TEMP/thoci-tv-release.jks"
+
+      - name: Generate Android signing association for the website
+        id: association
+        env:
+          STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          test -n "$STORE_PASSWORD" || { echo "Missing ANDROID_KEYSTORE_PASSWORD"; exit 1; }
+          test -n "$KEY_ALIAS" || { echo "Missing ANDROID_KEY_ALIAS"; exit 1; }
+          test -n "$KEY_PASSWORD" || { echo "Missing ANDROID_KEY_PASSWORD"; exit 1; }
+          FINGERPRINT="$(keytool -list -v -keystore "$RUNNER_TEMP/thoci-tv-release.jks" -alias "$KEY_ALIAS" -storepass "$STORE_PASSWORD" -keypass "$KEY_PASSWORD" | awk -F': ' '/SHA256:/{print $2; exit}' | tr -d ':')"
+          test -n "$FINGERPRINT" || { echo "Could not read keystore SHA-256 fingerprint"; exit 1; }
+          mkdir -p .well-known
+          cat > .well-known/assetlinks.json <<EOF
+          [
+            {
+              "relation": ["delegate_permission/common.handle_all_urls"],
+              "target": {
+                "namespace": "android_app",
+                "package_name": "org.thoci.tv",
+                "sha256_cert_fingerprints": ["$(echo "$FINGERPRINT" | sed 's/../&:/g' | sed 's/:$//')"]
+              }
+            }
+          ]
+          EOF
+
+      - name: Publish Digital Asset Links file
+        run: |
+          if ! git diff --quiet -- .well-known/assetlinks.json; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add .well-known/assetlinks.json
+            git commit -m "chore: publish THOCI TV Android app association"
+            git push
+          fi
+
+      - name: Build signed APK and App Bundle
+        env:
+          STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          gradle --no-daemon :app:assembleRelease :app:bundleRelease \
+            -Pandroid.injected.signing.store.file="$RUNNER_TEMP/thoci-tv-release.jks" \
+            -Pandroid.injected.signing.store.password="$STORE_PASSWORD" \
+            -Pandroid.injected.signing.key.alias="$KEY_ALIAS" \
+            -Pandroid.injected.signing.key.password="$KEY_PASSWORD"
+
+      - name: Verify APK signature
+        run: |
+          APK="android/app/build/outputs/apk/release/app-release-unsigned.apk"
+          SIGNED_APK="android/app/build/outputs/apk/release/app-release.apk"
+          if [ -f "$APK" ]; then
+            echo "Gradle produced an unsigned APK; signing configuration is not yet applied."
+            exit 1
+          fi
+          test -s "$SIGNED_APK"
+          apksigner verify --verbose "$SIGNED_APK"
+
+      - name: Upload signed Android files
+        uses: actions/upload-artifact@v4
+        with:
+          name: THOCI-TV-Android-Release
+          path: |
+            android/app/build/outputs/apk/release/*.apk
+            android/app/build/outputs/bundle/release/*.aab
+          if-no-files-found: error
+          retention-days: 30
