@@ -5,6 +5,19 @@ const KEY="sb_publishable_SH1gmg8dVbIFYZmiYeIDQA_ZLg8DnzP";
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let channels=[],activeChannel=null,index=0,items=[],scheduledItemId=null,scheduleTimer=null,completedScheduledIds=new Set();
+const TV_STATE_KEY="thoci_tv_resume_v1";
+let restoreState=null;
+function readTvState(){try{return JSON.parse(localStorage.getItem(TV_STATE_KEY)||"null")}catch(_){return null}}
+function saveTvState(media){
+ try{
+  if(!activeChannel||!items[index])return;
+  localStorage.setItem(TV_STATE_KEY,JSON.stringify({
+   channel:activeChannel.name,index,title:items[index].title,mediaUrl:items[index].media_url,
+   position:media&&Number.isFinite(media.currentTime)?media.currentTime:0,
+   wasPlaying:media?!media.paused:true,updatedAt:Date.now()
+  }));
+ }catch(_){}
+}
 function source(url){
  try{const u=new URL(url);if(/\.m3u8$/i.test(u.pathname))return{kind:"hls",url};if(/\.m4a$|\.mp3$|\.aac$|\.ogg$|\.wav$/i.test(u.pathname))return{kind:"audio",url};if(/\.mp4$|\.webm$|\.m4v$|\.mov$/i.test(u.pathname))return{kind:"video",url};if(u.hostname.includes("youtube.com")||u.hostname==="youtu.be"){const list=u.searchParams.get("list");if(list)return{kind:"youtube_playlist",list};let id=u.hostname==="youtu.be"?u.pathname.slice(1):u.searchParams.get("v");if(!id&&u.pathname.includes("/embed/"))id=u.pathname.split("/embed/")[1];return id?{kind:"youtube",id}:null}if(u.hostname.includes("tiktok.com")){const m=u.pathname.match(/video\/(\d+)/);return m?{kind:"tiktok",id:m[1]}:null}return null}catch{return null}
 }
@@ -21,7 +34,11 @@ function buildChannels(rows){
  cards.innerHTML=channels.map((c,i)=>'<article class="card"><div class="thumb"><span>▶ THOCI TV</span></div><div class="card-body"><small>CHANNEL '+String(i+1).padStart(2,"0")+'</small><h3>'+esc(c.name)+'</h3><p>'+c.videos.length+' programmes in this playlist</p><button class="btn blue" type="button" data-channel="'+i+'">Watch channel →</button></div></article>').join("");
  tabs.querySelectorAll("[data-channel]").forEach(b=>b.addEventListener("click",()=>selectChannel(Number(b.dataset.channel))));
  cards.querySelectorAll("[data-channel]").forEach(b=>b.addEventListener("click",()=>{selectChannel(Number(b.dataset.channel));location.hash="#channels"}));
- if(channels.length)selectChannel(0);else status("No published videos are available yet. Upload and publish MP4 or supported YouTube/TikTok programmes in the THOCI TV dashboard.");
+ if(channels.length){
+  const saved=restoreState;
+  const savedChannel=saved?channels.findIndex(c=>c.name===saved.channel):-1;
+  selectChannel(savedChannel>=0?savedChannel:0,saved);
+ }else status("No published videos are available yet. Upload and publish MP4 or supported YouTube/TikTok programmes in the THOCI TV dashboard.");
 }
 function paintQueue(){
  const q=$("thociChannelQueue");if(!q)return;
@@ -153,13 +170,13 @@ async function play(i){
  if(!s){box.innerHTML='<div style="padding:25px;text-align:center;color:white"><h3>Programme source unavailable</h3><p>This video URL is not a supported TV playback source.</p><button class="btn" id="thociSkipUnsupported">Next programme</button></div>'; $("thociSkipUnsupported").onclick=()=>play(index+1);return}
  if(s.kind==="audio"){
    box.innerHTML='<div style="height:100%;min-height:240px;display:grid;place-items:center;text-align:center;padding:28px;background:radial-gradient(circle,#214d8b,#071735);color:white"><div><div style="font-size:54px">♫</div><h2 style="font:30px Georgia;margin:12px 0">THOCI Gospel Music</h2><p>'+esc(v.title)+'</p><audio id="thociLinearAudio" controls autoplay style="width:min(100%,520px)" src="'+esc(s.url)+'"></audio><p style="font-size:12px;opacity:.8">Free CC0 instrumental • WSOS™</p></div></div>';
-   const ado=$("thociLinearAudio");ado.dataset.thociNativeUrl=s.url;bindMobileResume(ado);ado.addEventListener("ended",advanceAfterEnd);ado.addEventListener("error",()=>status("This audio track could not be loaded. Moving to the next track.",true));ado.play().catch(()=>status("Tap Play to start the gospel music; your browser may block autoplay."));
+   const ado=$("thociLinearAudio");ado.dataset.thociNativeUrl=s.url;bindMobileResume(ado);if(restore&&restore.position>0)ado.addEventListener("loadedmetadata",()=>{try{ado.currentTime=restore.position}catch(_){}} ,{once:true});ado.addEventListener("ended",advanceAfterEnd);ado.addEventListener("error",()=>status("This audio track could not be loaded. Moving to the next track.",true));ado.play().catch(()=>status("Tap Play to start the gospel music; your browser may block autoplay."));
  }else if(s.kind==="video"){
    box.innerHTML='<video id="thociLinearVideo" controls autoplay playsinline style="width:100%;height:100%;object-fit:contain;background:#000" src="'+esc(s.url)+'"></video>';
-   const vdo=$("thociLinearVideo");vdo.muted=true;vdo.dataset.thociNativeUrl=s.url;bindMobileResume(vdo);vdo.addEventListener("ended",advanceAfterEnd);vdo.addEventListener("error",()=>status("A programme could not be played. Moving to the next item.",true));vdo.play().catch(()=>status("Tap Play on the programme player. Some browsers block autoplay until you interact."));
+   const vdo=$("thociLinearVideo");vdo.muted=true;vdo.dataset.thociNativeUrl=s.url;bindMobileResume(vdo);if(restore&&restore.position>0)vdo.addEventListener("loadedmetadata",()=>{try{vdo.currentTime=restore.position}catch(_){}} ,{once:true});vdo.addEventListener("ended",advanceAfterEnd);vdo.addEventListener("error",()=>status("A programme could not be played. Moving to the next item.",true));vdo.play().catch(()=>status("Tap Play on the programme player. Some browsers block autoplay until you interact."));
  }else if(s.kind==="hls"){
    box.innerHTML='<video id="thociLinearHls" controls autoplay playsinline style="width:100%;height:100%;object-fit:contain;background:#000"></video>';
-   const hv=$("thociLinearHls");hv.dataset.thociNativeUrl=s.url;bindMobileResume(hv);
+   const hv=$("thociLinearHls");hv.muted=true;hv.dataset.thociNativeUrl=s.url;bindMobileResume(hv);if(restore&&restore.position>0)hv.addEventListener("loadedmetadata",()=>{try{hv.currentTime=restore.position}catch(_){}} ,{once:true});
    if(hv.canPlayType("application/vnd.apple.mpegurl")){hv.src=s.url;hv.play().catch(()=>status("Tap Play to start the live channel."));}
    else{const mod=await import("https://cdn.jsdelivr.net/npm/hls.js@1.5.20/+esm").catch(()=>null);const Hls=mod?.default;if(Hls&&Hls.isSupported()){const engine=new Hls({enableWorker:true});engine.loadSource(s.url);engine.attachMedia(hv);engine.on(Hls.Events.MANIFEST_PARSED,()=>hv.play().catch(()=>status("Tap Play to start the live channel.")));engine.on(Hls.Events.ERROR,(_,data)=>{if(data.fatal)status("The HLS stream is unavailable. Check the stream origin and playlist.",true);});}else status("This browser does not support HLS playback.",true);}
  }else if(s.kind==="youtube_playlist"){
