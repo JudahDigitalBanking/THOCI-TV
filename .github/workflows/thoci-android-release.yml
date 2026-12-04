@@ -99,6 +99,7 @@ jobs:
           fi
 
       - name: Build signed APK and App Bundle
+        working-directory: android
         env:
           STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ steps.association.outputs.key_alias }}
