@@ -155,6 +155,12 @@ public final class MainActivity extends Activity {
         super.onPause();
     }
 
+    @Override protected void onResume() {
+        super.onResume();
+        if (webView != null) webView.post(() -> webView.evaluateJavascript(
+            "if(window.thociNativeOnResume)window.thociNativeOnResume();", null));
+    }
+
     @Override public void onBackPressed() {
         if (webView != null && webView.canGoBack()) webView.goBack();
         else super.onBackPressed();
