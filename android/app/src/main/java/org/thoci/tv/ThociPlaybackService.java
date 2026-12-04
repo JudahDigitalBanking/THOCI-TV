@@ -30,8 +30,8 @@ public final class ThociPlaybackService extends MediaSessionService {
         mediaSession = new MediaSession.Builder(this, player).build();
     }
 
-    @Override public void onStartCommand(Intent intent, int flags, int startId) {
-        super.onStartCommand(intent, flags, startId);
+    @Override public int onStartCommand(Intent intent, int flags, int startId) {
+        int startResult = super.onStartCommand(intent, flags, startId);
         if (intent == null || intent.getAction() == null) return;
         switch (intent.getAction()) {
             case ACTION_PREPARE: {
@@ -59,6 +59,7 @@ public final class ThociPlaybackService extends MediaSessionService {
                 stopSelf();
                 break;
         }
+        return startResult;
     }
 
     @Override public MediaSession onGetSession(MediaSession.ControllerInfo controllerInfo) {
