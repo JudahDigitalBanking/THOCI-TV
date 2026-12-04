@@ -32,7 +32,7 @@ public final class ThociPlaybackService extends MediaSessionService {
 
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
         int startResult = super.onStartCommand(intent, flags, startId);
-        if (intent == null || intent.getAction() == null) return;
+        if (intent == null || intent.getAction() == null) return startResult;
         switch (intent.getAction()) {
             case ACTION_PREPARE: {
                 String url = intent.getStringExtra(EXTRA_URL);
