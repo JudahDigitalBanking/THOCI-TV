@@ -1,4 +1,4 @@
-name: THOCI TV Android build
+name: THOCI TV Android build # Beta 1.0.5 lifecycle handoff
 on:
   workflow_dispatch:
   push:
