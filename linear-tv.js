@@ -85,6 +85,28 @@ async function resumeTvPlayback(){
  const media=currentMedia();
  if(!media)return;
  if(media.ended){resumePlaybackOnReturn=false;advanceAfterEnd();return;}
+ if(nativeBridge()&&nativeBackgroundActive){
+  let nativePosition=-1;
+  try{
+   nativePosition=window.ThociNativePlayer.getPosition();
+   window.ThociNativePlayer.pauseBackground();
+   if(Number.isFinite(nativePosition)&&nativePosition>=0){
+    media.currentTime=nativePosition/1000;
+   }
+  }catch(error){console.debug("THOCI native playback pause/sync:",error);}
+  try{
+   await media.play();
+   try{window.ThociNativePlayer.stopBackground();}catch(_){}
+   nativeBackgroundActive=false;
+   nativePreparedUrl="";
+   status("THOCI TV playback resumed.");
+  }catch(error){
+   try{window.ThociNativePlayer.playBackground();}catch(_){}
+   status("THOCI TV is reconnecting to the programme. Tap Play if it does not resume.",true);
+  }
+  updateMediaSession(media);
+  return;
+ }
  if(!media.paused)return;
  try{
   await media.play();
