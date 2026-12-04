@@ -128,7 +128,7 @@ document.addEventListener("visibilitychange",()=>{
   if(media&&!media.ended){
    resumePlaybackOnReturn=true;
    if(nativeBridge()&&nativePreparedUrl){
-    try{window.ThociNativePlayer.playBackground();nativeBackgroundActive=true;media.pause();}catch(e){console.debug("THOCI native background handoff:",e);}
+    try{nativeBackgroundActive=true;window.ThociNativePlayer.playBackground();media.pause();}catch(e){nativeBackgroundActive=false;console.debug("THOCI native background handoff:",e);}
    }
   }
  }else{
@@ -137,6 +137,7 @@ document.addEventListener("visibilitychange",()=>{
   retryResumeWhenForeground();
  }
 });
+window.thociNativeOnResume=()=>{if(resumePlaybackOnReturn&&nativePreparedUrl){nativeBackgroundActive=true;retryResumeWhenForeground();}};
 window.addEventListener("pageshow",retryResumeWhenForeground);
 window.addEventListener("focus",retryResumeWhenForeground);
 window.addEventListener("online",retryResumeWhenForeground);
