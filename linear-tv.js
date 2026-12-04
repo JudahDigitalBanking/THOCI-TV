@@ -4,12 +4,12 @@ const SCHEDULE_API="https://jqvwvayrjmwphgpdnrbm.supabase.co/rest/v1/thoci_broad
 const KEY="sb_publishable_SH1gmg8dVbIFYZmiYeIDQA_ZLg8DnzP";
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-let channels=[],activeChannel=null,index=0,items=[],scheduledItemId=null,scheduleTimer=null;
+let channels=[],activeChannel=null,index=0,items=[],scheduledItemId=null,scheduleTimer=null,completedScheduledIds=new Set();
 function source(url){
  try{const u=new URL(url);if(/\.m3u8$/i.test(u.pathname))return{kind:"hls",url};if(/\.m4a$|\.mp3$|\.aac$|\.ogg$|\.wav$/i.test(u.pathname))return{kind:"audio",url};if(/\.mp4$|\.webm$|\.m4v$|\.mov$/i.test(u.pathname))return{kind:"video",url};if(u.hostname.includes("youtube.com")||u.hostname==="youtu.be"){const list=u.searchParams.get("list");if(list)return{kind:"youtube_playlist",list};let id=u.hostname==="youtu.be"?u.pathname.slice(1):u.searchParams.get("v");if(!id&&u.pathname.includes("/embed/"))id=u.pathname.split("/embed/")[1];return id?{kind:"youtube",id}:null}if(u.hostname.includes("tiktok.com")){const m=u.pathname.match(/video\/(\d+)/);return m?{kind:"tiktok",id:m[1]}:null}return null}catch{return null}
 }
 function status(msg,bad=false){const el=$("thociChannelStatus");if(el){el.textContent=msg;el.style.background=bad?"#fff0ef":"#eaf5ee";el.style.color=bad?"#9d2424":"#17643a"}}
-function advanceAfterEnd(){if(scheduledItemId){status("This scheduled programme has finished playback. THOCI TV will check for the next scheduled programme automatically.");return;}play(index+1)}
+function advanceAfterEnd(){if(scheduledItemId){completedScheduledIds.add(scheduledItemId);scheduledItemId=null;if(channels.length){status("Scheduled programme finished. Returning to the continuous THOCI TV channel playlist.");selectChannel(0);}else{status("Scheduled programme finished. No further published programmes are available.");}return;}play(index+1)}
 // Only administrator-published THOCI media is included. Do not inject unverified third-party URLs or assume public viewing grants rebroadcast rights.
 const CURATED=[];
 function buildChannels(rows){
@@ -43,7 +43,7 @@ async function play(i){
    const ado=$("thociLinearAudio");ado.addEventListener("ended",advanceAfterEnd);ado.addEventListener("error",()=>status("This audio track could not be loaded. Moving to the next track.",true));ado.play().catch(()=>status("Tap Play to start the gospel music; your browser may block autoplay."));
  }else if(s.kind==="video"){
    box.innerHTML='<video id="thociLinearVideo" controls autoplay playsinline style="width:100%;height:100%;object-fit:contain;background:#000" src="'+esc(s.url)+'"></video>';
-   const vdo=$("thociLinearVideo");vdo.muted=true;vdo.addEventListener("ended",()=>play(index+1));vdo.addEventListener("error",()=>status("A programme could not be played. Moving to the next item.",true));vdo.play().catch(()=>status("Tap Play on the programme player. Some browsers block autoplay until you interact."));
+   const vdo=$("thociLinearVideo");vdo.muted=true;vdo.addEventListener("ended",advanceAfterEnd);vdo.addEventListener("error",()=>status("A programme could not be played. Moving to the next item.",true));vdo.play().catch(()=>status("Tap Play on the programme player. Some browsers block autoplay until you interact."));
  }else if(s.kind==="hls"){
    box.innerHTML='<video id="thociLinearHls" controls autoplay playsinline style="width:100%;height:100%;object-fit:contain;background:#000"></video>';
    const hv=$("thociLinearHls");
@@ -75,7 +75,7 @@ async function applyScheduledProgramme(){
   const response=await fetch(url,{headers:{apikey:KEY,Accept:"application/json"}});
   if(!response.ok)throw new Error("Programme schedule request failed ("+response.status+")");
   const rows=await response.json(),current=rows[0];
-  if(current&&current.id!==scheduledItemId){
+  if(current&&current.id!==scheduledItemId&&!completedScheduledIds.has(current.id)){
    let playbackUrl=current.media_url;
    if(current.source_kind==="live"){
     const streamResponse=await fetch("https://jqvwvayrjmwphgpdnrbm.supabase.co/rest/v1/thoci_settings?select=value&key=eq.live_stream",{headers:{apikey:KEY,Accept:"application/json"}});
