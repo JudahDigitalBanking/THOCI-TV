@@ -116,6 +116,7 @@ document.addEventListener("visibilitychange",()=>{
     const position=window.ThociNativePlayer.getPosition();
     window.ThociNativePlayer.stopBackground();
     nativeBackgroundActive=false;
+    nativePreparedUrl="";
     if(media&&Number.isFinite(position)&&position>=0)media.currentTime=position/1000;
    }catch(e){console.debug("THOCI native foreground handback:",e);}
   }
