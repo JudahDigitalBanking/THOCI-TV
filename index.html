@@ -1089,6 +1089,50 @@ document.addEventListener('DOMContentLoaded',()=>{
 })();
 </script>
 <script>
+/* Independent public ministry-history renderer. Keeps history records separate from Gospel Hymns. */
+(async function thociPublicMinistryHistory(){
+  const target=document.getElementById("historyContent");
+  if(!target) return;
+  const key="sb_publishable_SH1gmg8dVbIFYZmiYeIDQA_ZLg8DnzP";
+  const endpoint="https://jqvwvayrjmwphgpdnrbm.supabase.co/rest/v1/thoci_content";
+  const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  target.innerHTML='<p class="empty">Loading the official THOCI ministry history…</p>';
+  try{
+    const q=new URLSearchParams({
+      select:"id,title,summary,body,image_url,country,location,created_at",
+      content_type:"eq.ministry_history",
+      published:"eq.true",
+      approved:"eq.true",
+      order:"created_at.asc",
+      limit:"100"
+    });
+    const res=await fetch(endpoint+"?"+q.toString(),{
+      cache:"no-store",
+      headers:{apikey:key,Accept:"application/json"}
+    });
+    if(!res.ok) throw new Error("History service returned HTTP "+res.status);
+    const rows=await res.json();
+    if(!Array.isArray(rows)||!rows.length){
+      target.innerHTML='<p class="empty">The ministry history is being prepared for publication. Please check again soon.</p>';
+      return;
+    }
+    target.innerHTML=rows.map(x=>
+      '<article class="card" style="grid-column:1/-1">'+
+      (x.image_url&&/^https:\/\//i.test(x.image_url)?'<img src="'+esc(x.image_url)+'" alt="'+esc(x.title)+'" loading="lazy" style="width:100%;max-height:340px;object-fit:cover">':'')+
+      '<div class="card-body" style="padding:clamp(18px,3vw,30px)">'+
+      '<small>THE HEIRS OF CHRIST INTERNATIONAL</small>'+
+      '<h3 style="font-size:clamp(24px,3vw,32px)">'+esc(x.title)+'</h3>'+
+      (x.summary?'<p style="font-weight:700;color:#34496c">'+esc(x.summary)+'</p>':'')+
+      (x.body?'<div style="white-space:pre-wrap;line-height:1.85;color:#39465d">'+esc(x.body)+'</div>':'')+
+      '</div></article>'
+    ).join("");
+  }catch(err){
+    console.error("THOCI public ministry history failed:",err);
+    target.innerHTML='<p class="empty">The ministry history could not connect just now. Please refresh shortly or contact the THOCI TV administrator.</p>';
+  }
+})();
+</script>
+<script>
 /* Independent public leadership-directory renderer. */
 (async function thociPublicLeadershipDirectory(){
   const target=document.getElementById("leadershipContent");
