@@ -14,6 +14,7 @@ import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.webkit.WebResourceRequest;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
 
@@ -39,8 +40,9 @@ public final class MainActivity extends Activity {
         settings.setAllowFileAccess(false);
         settings.setAllowContentAccess(true);
         webView.setWebViewClient(new WebViewClient() {
-            @Override public boolean shouldOverrideUrlLoading(WebView view, String url) {
-                Uri uri = Uri.parse(url);
+            @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                if (!request.isForMainFrame()) return false; // Preserve embedded YouTube and other media frames.
+                Uri uri = request.getUrl();
                 if ("https".equalsIgnoreCase(uri.getScheme()) &&
                     "thoci-tv.onrender.com".equalsIgnoreCase(uri.getHost())) return false;
                 // Keep the JavaScript media bridge confined to the trusted THOCI TV origin.
