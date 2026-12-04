@@ -37,7 +37,7 @@ function bindNativeMedia(el){
     if(!nativeBridge())return;
     try{window.ThociNativePlayer.setWebMediaPlaying(true);}catch(_){}
     const url=el.currentSrc||el.src||'';
-    if(/^https?:\\/\\//i.test(url)&&url!==nativePreparedUrl){
+    if((url.startsWith('https://')||url.startsWith('http://'))&&url!==nativePreparedUrl){
       nativePreparedUrl=url;
       try{window.ThociNativePlayer.prepare(url,items[index]?.title||'THOCI TV',items[index]?.speaker||'The Heirs Of Christ International',el.currentTime||0);}catch(e){console.debug('THOCI TV native prepare:',e);}
     }
