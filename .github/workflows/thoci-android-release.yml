@@ -73,7 +73,7 @@ jobs:
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           KEY_PASSWORD="${KEY_PASSWORD:-$STORE_PASSWORD}"
-          gradle --no-daemon :app:assembleMobileRelease :app:bundleMobileRelease :app:assembleAndroidTvRelease :app:bundleAndroidTvRelease \
+          gradle --no-daemon :app:assembleMobileRelease :app:bundleMobileRelease :app:assembleAndroidTvRelease :app:bundleAndroidTvRelease :app:assembleFireTvRelease :app:bundleFireTvRelease \
             -PthociKeystoreFile="$RUNNER_TEMP/thoci-tv-release.jks" \
             -PthociKeystorePassword="$STORE_PASSWORD" \
             -PthociKeyAlias="$KEY_ALIAS" \
