@@ -52,7 +52,7 @@ Store accounts, identity checks, developer agreements, regional eligibility, rev
 ### Roku TV
 - A native SceneGraph/BrightScript developer channel has been added. It loads published direct MP4 and HLS programme URLs from the THOCI TV library and plays them with Roku's native Video node.
 - The automated GitHub Actions workflow creates an unsigned developer ZIP for sideload testing. It is not an encrypted Roku publication package and is not a Roku Streaming Store listing.
-- Physical Roku hardware is not available for this project, so installation, remote navigation, stream compatibility and playback must be tested by someone with a Roku device. Roku Developer Mode and a Roku developer account are required for sideloading.
+- Physical Roku hardware is not currently confirmed for this project. First check whether Roku Cloud Emulator (RCE) is available in the Roku Developer Dashboard; if so, use a virtual device to sideload the ZIP and inspect logs. This is a useful preliminary test but does not replace physical-device testing. Physical sideloading requires a Roku device in Developer Mode and a Roku developer account.
 - The native player intentionally does not attempt to play YouTube embeds or browser-only media sources; Roku has no general-purpose browser/WebView.
 
 ### Samsung Smart TV (Tizen)
@@ -104,4 +104,5 @@ Viewers can open https://thoci.aclclouds.online/tv.html directly in a supported 
 - Developer ZIP: https://github.com/JudahDigitalBanking/THOCI-TV/releases/download/roku-test-v1.0.0/thoci-tv-roku-developer.zip
 - Workflow: https://github.com/JudahDigitalBanking/THOCI-TV/actions/workflows/roku-developer-build.yml
 - Official Roku sideload instructions: https://developer.roku.com/dev/docs/developer-setup
+- Official Roku Cloud Emulator guide: https://developer.roku.com/dev/docs/rce
 - This package is a developer-test ZIP only. It is not a signed/encrypted store package, has not been installed on physical Roku hardware, and is not Roku Streaming Store approved.
