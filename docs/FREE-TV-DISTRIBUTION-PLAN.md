@@ -14,7 +14,7 @@ This plan prioritises routes that do not require a paid developer registration, 
 | Samsung Tizen TVs | Open https://thoci.aclclouds.online/tv.html in the TV web browser where supported | Browser route; no native Tizen package published |
 | LG webOS TVs | Open https://thoci.aclclouds.online/tv.html in the TV web browser where supported | Browser route; no native webOS package published |
 | Hisense VIDAA and other Smart TVs | Use the built-in browser where the model supports the THOCI TV site | Model-dependent browser route |
-| Roku | Use a supported external streaming device or a THOCI TV channel if one is later approved | No Roku channel published |
+| Roku | Native developer-test ZIP for sideloading on a Roku device in Developer Mode | Roku SceneGraph/BrightScript source prepared; developer ZIP workflow added; physical device testing and Store approval pending |
 
 ## 2. Current Android downloads
 
@@ -48,6 +48,12 @@ Store accounts, identity checks, developer agreements, regional eligibility, rev
 - Confirm the launcher icon/banner, remote navigation, playback, Back behavior, and Custom Tabs/TWA availability.
 - If the TWA cannot launch on a particular Fire OS model, direct viewers to the THOCI TV Silk-browser experience.
 - Only after device testing, prepare and submit the listing through the official Amazon developer portal. Submission and approval are not complete yet.
+
+### Roku TV
+- A native SceneGraph/BrightScript developer channel has been added. It loads published direct MP4 and HLS programme URLs from the THOCI TV library and plays them with Roku's native Video node.
+- The automated GitHub Actions workflow creates an unsigned developer ZIP for sideload testing. It is not an encrypted Roku publication package and is not a Roku Streaming Store listing.
+- Physical Roku hardware is not available for this project, so installation, remote navigation, stream compatibility and playback must be tested by someone with a Roku device. Roku Developer Mode and a Roku developer account are required for sideloading.
+- The native player intentionally does not attempt to play YouTube embeds or browser-only media sources; Roku has no general-purpose browser/WebView.
 
 ### Samsung Smart TV (Tizen)
 - Keep the browser-based TV experience available as the no-cost route.
@@ -91,3 +97,11 @@ Viewers can open https://thoci.aclclouds.online/tv.html directly in a supported 
 - LG webOS developer-test package: successful GitHub Actions build and prerelease publication. Workflow: https://github.com/JudahDigitalBanking/THOCI-TV/actions/runs/47455143252
 - Public IPK download: https://github.com/JudahDigitalBanking/THOCI-TV/releases/download/webos-test-v1.0.0/org.thoci.tv.webos_1.0.0_all.ipk
 - Samsung Tizen: source is prepared; signed package is waiting for Samsung certificate profile and target-device DUID.
+
+
+## Roku developer package
+
+- Developer ZIP: https://github.com/JudahDigitalBanking/THOCI-TV/releases/download/roku-test-v1.0.0/thoci-tv-roku-developer.zip
+- Workflow: https://github.com/JudahDigitalBanking/THOCI-TV/actions/workflows/roku-developer-build.yml
+- Official Roku sideload instructions: https://developer.roku.com/dev/docs/developer-setup
+- This package is a developer-test ZIP only. It is not a signed/encrypted store package, has not been installed on physical Roku hardware, and is not Roku Streaming Store approved.
