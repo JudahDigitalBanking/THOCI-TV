@@ -1,0 +1,84 @@
+# THOCI TV — free distribution and Smart TV readiness
+
+Last reviewed: 5 December 2026
+
+This plan prioritises routes that do not require a paid developer registration, subscription, or hosting upgrade. Store policies, country eligibility, and fees can change; check the official developer portal before accepting any agreement or starting a paid programme.
+
+## 1. Distribution routes available now
+
+| Platform | Free route | Current status |
+|---|---|---|
+| Android phones | Download the signed APK from the GitHub release | Built, signed, and published |
+| Android TV / Google TV | Download and sideload the signed Android TV APK on compatible devices | Built, signed, and published; physical remote/device testing remains |
+| Amazon Fire TV | Open the THOCI TV page in the Silk browser; compatible devices may support sideloading the Fire TV APK | APK built, signed, and published; not physically tested or Appstore-approved |
+| Samsung Tizen TVs | Open https://thoci.aclclouds.online/tv.html in the TV web browser where supported | Browser route; no native Tizen package published |
+| LG webOS TVs | Open https://thoci.aclclouds.online/tv.html in the TV web browser where supported | Browser route; no native webOS package published |
+| Hisense VIDAA and other Smart TVs | Use the built-in browser where the model supports the THOCI TV site | Model-dependent browser route |
+| Roku | Use a supported external streaming device or a THOCI TV channel if one is later approved | No Roku channel published |
+
+## 2. Current Android downloads
+
+The signed release is tagged `v1.0.0`.
+
+- Android phone: https://github.com/JudahDigitalBanking/THOCI-TV/releases/download/v1.0.0/app-mobile-release.apk
+- Android TV / Google TV: https://github.com/JudahDigitalBanking/THOCI-TV/releases/download/v1.0.0/app-androidTv-release.apk
+- Fire TV: https://github.com/JudahDigitalBanking/THOCI-TV/releases/download/v1.0.0/app-fireTv-release.apk
+- All release assets: https://github.com/JudahDigitalBanking/THOCI-TV/releases/tag/v1.0.0
+
+Install APKs only on devices you own or are authorised to manage. Android may require the user to approve installation from the browser or file manager. Keep Play Protect enabled.
+
+## 3. Store submission readiness — what can be prepared without paying
+
+The following materials can be prepared in the repository without registering for a paid programme:
+
+- App name and short/long descriptions.
+- Feature list and platform compatibility notes.
+- Privacy-policy and support-page links (the final public pages must be reviewed and approved by the ministry).
+- Screenshots captured from real supported devices.
+- App icon, TV banner, and promotional artwork.
+- Release notes and version details.
+- A checklist of permissions, data handling, content rights, and moderation disclosures.
+
+Store accounts, identity checks, developer agreements, regional eligibility, review, and any platform-specific fees require the account holder's participation. Never send account passwords, one-time codes, signing passwords, or private signing keys in chat.
+
+## 4. Platform-specific work still required
+
+### Amazon Fire TV
+- Test the Fire TV APK on a physical Fire TV device or obtain a trusted compatible test device.
+- Confirm the launcher icon/banner, remote navigation, playback, Back behavior, and Custom Tabs/TWA availability.
+- If the TWA cannot launch on a particular Fire OS model, direct viewers to the THOCI TV Silk-browser experience.
+- Only after device testing, prepare and submit the listing through the official Amazon developer portal. Submission and approval are not complete yet.
+
+### Samsung Smart TV (Tizen)
+- Keep the browser-based TV experience available as the no-cost route.
+- A native Tizen app requires a separate Tizen package, Samsung developer workflow, TV testing, and store review. The Android APK is not a Tizen app.
+
+### LG Smart TV (webOS)
+- Keep the browser-based TV experience available as the no-cost route.
+- A native webOS app requires a separate webOS package, LG developer workflow, TV testing, and store review. The Android APK is not a webOS app.
+
+### Google Play
+- Direct APK distribution remains the no-cost route.
+- Google Play publication requires a Play developer account and compliance with current Play policies and registration requirements. Do not describe the app as Play Store-published until approved.
+
+## 5. Release safety and quality gates
+
+Before each public store submission:
+
+1. Confirm the app opens on the target hardware and platform version.
+2. Test live streams, on-demand videos, audio, captions where offered, navigation, and error states.
+3. Confirm remote-control directional navigation and Back behavior on TV devices.
+4. Verify the public privacy policy, support contact, data-safety declarations, and rights to all uploaded media.
+5. Keep the permanent Android release keystore and alias unchanged. Future Android updates must use the same signing identity.
+6. Distinguish clearly between a successful APK build, a device-tested app, a submitted listing, and an approved/published store app.
+
+## 6. Official developer portals
+
+- Amazon Appstore: https://developer.amazon.com/
+- Samsung Developers / Smart TV: https://developer.samsung.com/smarttv/
+- LG webOS TV Developer: https://webostv.developer.lge.com/
+- Google Play Console: https://play.google.com/console/
+
+## 7. Public TV viewing route
+
+Viewers can open https://thoci.aclclouds.online/tv.html directly in a supported Smart TV browser. This remains the broadest immediate way to reach viewers while native platform submissions are being prepared.
