@@ -1,2 +1,42 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#071b49"><title>THOCI TV — Smart TV Apps</title><style>*{box-sizing:border-box}body{margin:0;min-height:100vh;padding:24px;display:grid;place-items:center;background:radial-gradient(circle at top,#29386b,#10152d 55%,#080b18);color:#fff;font:16px system-ui}main{width:min(100%,760px);padding:34px 24px;text-align:center;border:1px solid #ffffff2b;border-radius:24px;background:#ffffff0c}img{width:100px;height:100px}h1{font-size:clamp(32px,6vw,48px);margin:8px 0}p{line-height:1.65;color:#d8dced}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px;margin:26px 0}.card{padding:22px;border:1px solid #ffffff2b;border-radius:16px;background:#0003}.card h2{color:#f0d58e}.btn{display:block;padding:14px 16px;margin-top:12px;border-radius:999px;background:#e8c66f;color:#17192a;text-decoration:none;font-weight:800}.status{font-size:13px;color:#f0d58e}a.back{color:#f0d58e}</style></head><body><main><img src="/logo.svg" alt="THOCI TV"><h1>THOCI TV Smart TV</h1><p>Choose your television platform. The buttons below open the TV-optimised THOCI experience in your television browser while the dedicated store apps are being prepared.</p><section class="grid"><article class="card" id="samsung"><h2>Samsung Smart TV</h2><p>For Samsung televisions using Tizen.</p><a class="btn" href="/tv.html?platform=samsung">Open THOCI TV on Samsung</a><p class="status">Dedicated Samsung app: in preparation</p></article><article class="card" id="lg"><h2>LG Smart TV</h2><p>For LG televisions using webOS.</p><a class="btn" href="/tv.html?platform=lg">Open THOCI TV on LG</a><p class="status">Dedicated LG app: in preparation</p></article></section><p>Samsung Tizen and LG webOS require separate signed packages and store approval before they can be installed like native TV apps.</p><a class="back" href="/download.html">← Back to all THOCI TV downloads</a></main></body></html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#071b49">
+<meta name="description" content="Watch THOCI TV on Samsung Tizen, LG webOS, Android TV and other Smart TVs using a compatible web browser.">
+<title>THOCI TV — Smart TV Access</title>
+<style>
+:root{color-scheme:dark;--gold:#f2ce78;--muted:#c5d0e4;--line:#344c73}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 0%,#1b3c70,#07142d 60%,#040914);color:#fff;font:16px/1.6 system-ui,Arial,sans-serif}
+main{width:min(1120px,100%);margin:auto;padding:clamp(20px,4vw,48px)}
+header{text-align:center;padding:18px 0 30px}header img{width:86px;height:86px;object-fit:contain}h1{font:clamp(34px,6vw,58px)/1.1 Georgia,serif;color:var(--gold);margin:12px 0}header p{max-width:760px;margin:12px auto;color:var(--muted)}
+.primary{display:inline-flex;align-items:center;justify-content:center;padding:15px 24px;border-radius:999px;background:var(--gold);color:#071b49;text-decoration:none;font-weight:850;min-height:54px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(245px,1fr));gap:18px;margin:28px 0}
+.card,.guide{border:1px solid var(--line);border-radius:20px;background:linear-gradient(145deg,#132c52,#0a1932);padding:24px}
+.card h2,.guide h2{color:var(--gold);font:26px Georgia;margin:0 0 8px}.card p,.guide p,.guide li{color:var(--muted)}
+.badge{display:inline-block;border:1px solid #6b7e9d;border-radius:999px;padding:4px 10px;color:#dbe5f5;font-size:12px;font-weight:700;letter-spacing:.06em}
+.card .primary{width:100%;margin:12px 0 8px}.small{font-size:13px;color:#aebdd5}.guide{margin-top:20px}.guide ol{padding-left:22px}.guide li{margin:8px 0}
+.actions{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:18px}.secondary{display:inline-flex;align-items:center;justify-content:center;padding:13px 20px;border:1px solid #657b9e;border-radius:999px;color:#fff;text-decoration:none;font-weight:700}
+footer{text-align:center;color:#9fb0ca;font-size:13px;padding:30px 0 8px}
+a:focus-visible{outline:4px solid white;outline-offset:4px}
+@media(min-width:900px){body{font-size:18px}.card{padding:30px}}
+</style>
+</head>
+<body><main>
+<header>
+<img src="/logo.svg" alt="THOCI TV logo">
+<div class="badge">THE HEIRS OF CHRIST INTERNATIONAL</div>
+<h1>THOCI TV ON YOUR BIG SCREEN</h1>
+<p>Watch worship, live broadcasts, sermons, teachings, prayer programmes and Gospel music on your television. Start instantly in a compatible TV web browser—no TV app-store account is needed for browser access.</p>
+<div class="actions"><a class="primary" href="/tv.html">▶ WATCH THOCI TV NOW</a><a class="secondary" href="/download.html">All device downloads</a></div>
+</header>
+<section class="grid" aria-label="Smart television platforms">
+<article class="card" id="samsung"><span class="badge">SAMSUNG • TIZEN</span><h2>Samsung Smart TV</h2><p>Open the Internet browser on your Samsung TV and launch the TV-optimised THOCI player.</p><a class="primary" href="/tv.html?platform=samsung">Open Samsung TV mode</a><div class="small">Browser viewing available. Installable Tizen store package is not yet published.</div></article>
+<article class="card" id="lg"><span class="badge">LG • webOS</span><h2>LG Smart TV</h2><p>Open the web browser on your LG TV and launch the THOCI TV experience.</p><a class="primary" href="/tv.html?platform=lg">Open LG TV mode</a><div class="small">Browser viewing available. Installable webOS store package is not yet published.</div></article>
+<article class="card" id="android"><span class="badge">ANDROID TV • GOOGLE TV</span><h2>Android TV & Google TV</h2><p>Use the dedicated THOCI TV Android TV app on compatible Android TV devices.</p><a class="primary" href="https://github.com/JudahDigitalBanking/THOCI-TV/releases/download/v1.0.0/app-androidTv-release.apk">Download Android TV app</a><div class="small">APK installation may require enabling installation from your chosen file source.</div></article>
+<article class="card" id="other"><span class="badge">OTHER SMART TVS</span><h2>Other televisions</h2><p>For Hisense, VIDAA and other Smart TVs, try the built-in browser. If the browser cannot play the stream, use a compatible Android TV or Google TV device connected by HDMI.</p><a class="primary" href="/tv.html">Open web TV player</a><div class="small">Playback depends on each television's browser and supported media formats.</div></article>
+</section>
+<section class="guide"><h2>How to watch on Samsung or LG</h2><ol><li>Connect your television to the internet.</li><li>Open the TV's built-in Internet or Web Browser app.</li><li>Enter <strong>thoci.aclclouds.online/tv.html</strong> in the address bar.</li><li>Use the TV remote's arrow keys to move through programmes and press OK/Enter to play.</li><li>For a full-screen experience, choose Full Screen if your TV browser permits it.</li></ol><p>Tip: Add the THOCI TV page to your browser favourites so you can open it quickly next time.</p></section>
+<section class="guide"><h2>Compatibility note</h2><p>Smart TV browsers vary by model and year. Some may not support every video format, embedded player or streaming feature. THOCI TV uses standard web technologies and is designed for television screens, but live playback must still be confirmed on each TV model. If playback fails, try the official THOCI TV YouTube channel or a compatible Android TV streaming device.</p><div class="actions"><a class="secondary" href="https://www.youtube.com/@THOCITV" target="_blank" rel="noopener">Visit THOCI TV on YouTube</a><a class="secondary" href="/tv.html">Return to TV player</a></div></section>
+<footer>THOCI TV INTERNATIONAL • Raising Heirs • Taking Nations<br>Worldwide web viewing for The Heirs Of Christ International</footer>
+</main></body></html>
