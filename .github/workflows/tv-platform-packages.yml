@@ -1,0 +1,56 @@
+name: THOCI TV Smart TV Packages
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "tv-platforms/lg-webos/**"
+      - ".github/workflows/tv-platform-packages.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  package-webos:
+    name: Package LG webOS TV app
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+          cache-dependency-path: "tv-platforms/lg-webos/package.json"
+
+      - name: Install official LG webOS CLI
+        run: npm install --global @webos-tools/cli
+
+      - name: Validate webOS app metadata
+        run: |
+          test -f tv-platforms/lg-webos/appinfo.json
+          test -f tv-platforms/lg-webos/index.html
+          test -f tv-platforms/lg-webos/icon.png
+          node -e "const a=require('./tv-platforms/lg-webos/appinfo.json'); if(!a.id || !a.version || !a.main || !a.icon) process.exit(1); console.log(a.id, a.version)"
+
+      - name: Package LG webOS app
+        run: |
+          mkdir -p dist/webos
+          ares-package tv-platforms/lg-webos --outdir dist/webos
+          find dist/webos -maxdepth 1 -type f -name '*.ipk' -print -quit | grep -q .
+
+      - name: Inspect package
+        run: |
+          IPK="$(find dist/webos -maxdepth 1 -type f -name '*.ipk' -print -quit)"
+          ares-package --info "$IPK"
+
+      - name: Upload webOS package
+        uses: actions/upload-artifact@v4
+        with:
+          name: thoci-tv-lg-webos-ipk
+          path: dist/webos/*.ipk
+          if-no-files-found: error
+          retention-days: 30
