@@ -127,9 +127,10 @@ Deno.serve(async (req: Request) => {
   try {
     if (body.action === "start") {
       const state = await signState(uid);
+      const loginConfigId = Deno.env.get("META_LOGIN_CONFIG_ID") || "1479093510862015";
       const params = new URLSearchParams({
         client_id: APP_ID, redirect_uri: redirectUri, response_type: "code",
-        state, scope: "pages_show_list,pages_read_engagement,pages_manage_posts",
+        state, config_id: loginConfigId,
       });
       return json({ ok: true, url: "https://www.facebook.com/v25.0/dialog/oauth?" + params.toString() });
     }
