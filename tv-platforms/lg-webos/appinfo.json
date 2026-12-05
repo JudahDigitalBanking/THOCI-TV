@@ -1,0 +1,13 @@
+{
+  "id": "org.thoci.tv.webos",
+  "version": "1.0.0",
+  "vendor": "The Heirs Of Christ International",
+  "type": "web",
+  "main": "index.html",
+  "title": "THOCI TV",
+  "icon": "icon.png",
+  "largeIcon": "icon.png",
+  "resolution": "1920x1080",
+  "transparent": false,
+  "bgColor": "#071b49"
+}
