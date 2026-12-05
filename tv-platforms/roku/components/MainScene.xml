@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="MainScene" extends="Scene">
+  <script type="text/brightscript" uri="pkg:/components/MainScene.brs" />
+  <children>
+    <Rectangle id="background" width="1280" height="720" color="0x071B49FF" />
+    <Label id="brand" translation="[70,35]" width="1120" height="58" text="THOCI TV INTERNATIONAL" color="0xF2CE78FF" font="font:LargeBoldSystemFont" />
+    <Label id="tagline" translation="[72,92]" width="1100" height="34" text="RAISING HEIRS • TAKING NATIONS" color="0xD8E2F2FF" font="font:SmallSystemFont" />
+    <Label id="status" translation="[72,145]" width="1120" height="36" text="Loading THOCI TV programmes..." color="0xFFFFFFFF" font="font:MediumSystemFont" />
+    <LabelList id="programmes" translation="[72,205]" itemSize="[1120,58]" numRows="7" focusable="true" />
+    <Video id="player" translation="[72,205]" width="1120" height="450" visible="false" />
+    <Label id="help" translation="[72,665]" width="1120" height="28" text="Use UP/DOWN and OK to select a programme. Press BACK to return." color="0xB7C5DCFF" font="font:SmallSystemFont" />
+  </children>
+</component>
