@@ -130,7 +130,7 @@ Deno.serve(async (req: Request) => {
       const loginConfigId = Deno.env.get("META_LOGIN_CONFIG_ID") || "1479093510862015";
       const params = new URLSearchParams({
         client_id: APP_ID, redirect_uri: redirectUri, response_type: "code",
-        state, config_id: loginConfigId,
+        state, config_id: loginConfigId, override_default_response_type: "true",
       });
       return json({ ok: true, url: "https://www.facebook.com/v25.0/dialog/oauth?" + params.toString() });
     }
