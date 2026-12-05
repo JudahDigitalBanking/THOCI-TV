@@ -1374,37 +1374,60 @@ document.addEventListener('DOMContentLoaded',()=>{
        message=$id("thociFacebookMessage"), publish=$id("thociFacebookPublish"),
        notice=$id("thociFacebookPublishNotice");
  let connected=false, busy=false;
- const show=(el,msg,ok=false)=>{el.textContent=msg;el.classList.add("show");el.style.background=ok?"#eaf5ee":"#fff4e5";el.style.color=ok?"#17643a":"#805514";};
+ const show=(el,msg,ok=false)=>{if(!el)return;el.textContent=msg;el.classList.add("show");el.style.background=ok?"#eaf5ee":"#fff4e5";el.style.color=ok?"#17643a":"#805514";};
  async function invoke(action,extra={}){
-   if(!window.db && typeof db==="undefined") throw new Error("THOCI TV database client is not ready. Reload the dashboard.");
-   const request=db.functions.invoke("thoci-facebook-page",{body:{action,...extra}});
+   const client=window.db;
+   if(!client)throw new Error("THOCI TV database client is not ready. Please reload the dashboard.");
    let timer;
    try{
-     const result=await Promise.race([request,new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error("Facebook status request timed out. Please reload the dashboard.")),12000);})]);
-     if(result.error) throw new Error(result.error.message||"Facebook integration request failed.");
-     if(result.data?.error) throw new Error(result.data.error);
+     const request=client.functions.invoke("thoci-facebook-page",{body:{action,...extra}});
+     const result=await Promise.race([request,new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error("Facebook status request timed out. Check your connection and try again.")),10000);})]);
+     if(result.error)throw new Error(result.error.message||"Facebook integration request failed.");
+     if(result.data?.error)throw new Error(result.data.error);
+     if(!result.data)throw new Error("The Facebook service returned an empty response.");
      return result.data;
    }finally{clearTimeout(timer);}
  }
  async function refresh(){
-   if(!window.isAdmin){
-     show(statusBox,"Sign in to the THOCI TV administrator dashboard to check the Facebook connection.");
-     return;
-   }
-   show(statusBox,"Checking Facebook Page connection…");
-   connect.disabled=true;
+   if(busy)return;
+   busy=true;show(statusBox,"Checking Facebook Page connection…");if(connect)connect.disabled=true;
    try{
+     const client=window.db;
+     if(!client)throw new Error("THOCI TV database client is still loading.");
+     let admin=window.isAdmin===true;
+     if(!admin){
+       const sessionResult=await client.auth.getSession();
+       if(sessionResult.error)throw sessionResult.error;
+       if(sessionResult.data?.session){
+         const roleResult=await client.rpc("is_thoci_admin");
+         if(roleResult.error)throw roleResult.error;
+         admin=roleResult.data===true;
+         if(admin)window.isAdmin=true;
+       }
+     }
+     if(!admin){
+       show(statusBox,"Please sign in with an authorised THOCI TV administrator account to check the Facebook connection.");
+       if(connect){connect.hidden=false;connect.disabled=false;}
+       if(disconnect)disconnect.hidden=true;
+       if(publish)publish.disabled=true;
+       return;
+     }
      const s=await invoke("status");
      connected=!!s.connected;
-     show(statusBox,connected?"Connected to "+s.pageName+". You can now publish ministry updates.":"Facebook Page is not connected yet. Tap Connect Facebook Page to authorise it.",connected);
-     connect.hidden=connected;disconnect.hidden=!connected;publish.disabled=!connected;
+     show(statusBox,connected?"Connected to "+(s.pageName||"the THOCI TV Facebook Page")+". You can now publish ministry updates.":"Facebook Page authorisation has not been saved yet. Tap Connect Facebook Page to continue.",connected);
+     if(connect)connect.hidden=connected;
+     if(disconnect)disconnect.hidden=!connected;
+     if(publish)publish.disabled=!connected;
    }catch(e){
      connected=false;
-     show(statusBox,"Facebook connection check failed: "+(e?.message||"Unknown error")+". Your saved authorisation has not been removed.");
-     connect.hidden=false;disconnect.hidden=true;publish.disabled=true;
-   }finally{connect.disabled=false;}
+     show(statusBox,"Facebook connection check failed: "+(e?.message||"Unknown error")+". Your saved Facebook authorisation has not been deleted.");
+     if(connect){connect.hidden=false;connect.disabled=false;}
+     if(disconnect)disconnect.hidden=true;
+     if(publish)publish.disabled=true;
+     console.error("THOCI Facebook status check:",e);
+   }finally{busy=false;if(connect)connect.disabled=false;}
  }
- connect.addEventListener("click",async()=>{
+ connect?.addEventListener("click",async()=>{
    if(busy)return;
    busy=true;connect.disabled=true;connect.textContent="Preparing Facebook login…";
    try{
@@ -1412,23 +1435,20 @@ document.addEventListener('DOMContentLoaded',()=>{
      if(!r.url)throw new Error("Meta did not return an authorisation link.");
      const authUrl=new URL(r.url);
      if(authUrl.protocol!=="https:"||(authUrl.hostname.toLowerCase()!=="facebook.com"&&!authUrl.hostname.toLowerCase().endsWith(".facebook.com")))throw new Error("The Facebook authorisation link is invalid.");
-     statusBox.classList.add("show");
-     statusBox.style.background="#eef4ff";statusBox.style.color="#173b70";
+     statusBox.classList.add("show");statusBox.style.background="#eef4ff";statusBox.style.color="#173b70";
      statusBox.innerHTML='Facebook is ready. Tap the link below to continue in your browser: <br><a id="thociFacebookContinue" href="'+authUrl.href+'" target="_blank" rel="noopener noreferrer" style="display:inline-block;margin-top:12px;padding:12px 18px;background:#1877f2;color:#fff;border-radius:8px;font-weight:700;text-decoration:none">Continue to Facebook</a>';
      connect.textContent="Facebook link ready";
-   }catch(e){
-     show(statusBox,"Could not start Facebook authorisation: "+e.message);
-     connect.disabled=false;connect.textContent="Connect Facebook Page";
-   }finally{busy=false;}
+   }catch(e){show(statusBox,"Could not start Facebook authorisation: "+e.message);connect.disabled=false;connect.textContent="Connect Facebook Page";}
+   finally{busy=false;}
  });
- disconnect.addEventListener("click",async()=>{
+ disconnect?.addEventListener("click",async()=>{
    if(!connected||!confirm("Disconnect the THOCI TV Facebook Page?"))return;
    disconnect.disabled=true;
    try{await invoke("disconnect");show(statusBox,"Facebook Page disconnected.",true);await refresh();}
    catch(e){show(statusBox,e.message);}
    finally{disconnect.disabled=false;}
  });
- form.addEventListener("submit",async ev=>{
+ form?.addEventListener("submit",async ev=>{
    ev.preventDefault();if(!connected||busy)return;
    const text=message.value.trim();if(!text)return;
    busy=true;publish.disabled=true;publish.textContent="Publishing…";
@@ -1437,6 +1457,12 @@ document.addEventListener('DOMContentLoaded',()=>{
    finally{busy=false;publish.disabled=!connected;publish.textContent="Publish to Facebook Page";}
  });
  window.addEventListener("thoci-admin-ready",()=>{void refresh();});
- if(window.isAdmin)void refresh();
+ window.addEventListener("focus",()=>{if(document.visibilityState!=="hidden")void refresh();});
+ document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")void refresh();});
+ window.addEventListener("online",()=>void refresh());
+ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>setTimeout(()=>void refresh(),500),{once:true});
+ else setTimeout(()=>void refresh(),500);
+ // Recover automatically if the administrator session becomes ready after this panel script.
+ setInterval(()=>{if(!busy&&document.visibilityState!=="hidden"&&statusBox?.textContent.includes("Checking Facebook"))void refresh();},3000);
 })();
 </script></body></html>
