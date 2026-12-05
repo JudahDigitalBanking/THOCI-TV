@@ -100,7 +100,7 @@ app.post("/api/private-session/initialize", async (req, res) => {
       headers: { Authorization: "Bearer " + PAYSTACK_KEY, "Content-Type": "application/json" },
       body: JSON.stringify({
         email: booking.member_email, amount: String(booking.amount_ngn * 100), currency: "NGN",
-        callback_url: PUBLIC_SITE_URL + "/private-session.html?payment=return&session_id=" + encodeURIComponent(booking.id),
+        callback_url: "https://thoci-tv.onrender.com/private-session.html?payment=return&session_id=" + encodeURIComponent(booking.id),
         metadata: { purpose: "THOCI private one-on-one consultation", session_id: booking.id, user_id: user.id }
       })
     });
