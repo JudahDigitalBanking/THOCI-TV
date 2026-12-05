@@ -79,6 +79,57 @@ app.post("/api/counselling/verify", async (req, res) => {
 });
 
 
+
+async function requireSessionUser(req) {
+  const header = req.headers.authorization || "";
+  const token = header.startsWith("Bearer ") ? header.slice(7) : "";
+  if (!token || !db) return null;
+  const { data, error } = await db.auth.getUser(token);
+  return error ? null : data.user;
+}
+app.post("/api/private-session/initialize", async (req, res) => {
+  try {
+    const user = await requireSessionUser(req);
+    if (!user) return res.status(401).json({ error: "Please sign in before paying for a private session." });
+    const { session_id } = req.body || {};
+    const { data: booking, error } = await db.from("thoci_private_sessions").select("*").eq("id", session_id).eq("user_id", user.id).single();
+    if (error || !booking || booking.payment_status !== "pending") return res.status(404).json({ error: "Your pending consultation request could not be found." });
+    if (!PAYSTACK_KEY) return res.status(503).json({ error: "Paystack is not configured. Please contact the Office." });
+    const response = await fetch("https://api.paystack.co/transaction/initialize", {
+      method: "POST",
+      headers: { Authorization: "Bearer " + PAYSTACK_KEY, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        email: booking.member_email, amount: String(booking.amount_ngn * 100), currency: "NGN",
+        callback_url: PUBLIC_SITE_URL + "/private-session.html?payment=return&session_id=" + encodeURIComponent(booking.id),
+        metadata: { purpose: "THOCI private one-on-one consultation", session_id: booking.id, user_id: user.id }
+      })
+    });
+    const result = await response.json();
+    if (!response.ok || !result?.status || !result?.data?.authorization_url || !result?.data?.reference) return res.status(502).json({ error: "Paystack could not start this payment. Please try again." });
+    const { error: updateError } = await db.from("thoci_private_sessions").update({ payment_reference: result.data.reference, updated_at: new Date().toISOString() }).eq("id", booking.id).eq("user_id", user.id);
+    if (updateError) throw updateError;
+    res.json({ ok: true, authorization_url: result.data.authorization_url });
+  } catch (err) { console.error("private session initialize", err); res.status(500).json({ error: "Could not start your payment. Please try again." }); }
+});
+app.post("/api/private-session/verify", async (req, res) => {
+  try {
+    const user = await requireSessionUser(req);
+    if (!user) return res.status(401).json({ error: "Please sign in again to verify payment." });
+    const { session_id, reference } = req.body || {};
+    if (!session_id || !reference || !PAYSTACK_KEY || !db) return res.status(400).json({ error: "Missing payment details." });
+    const { data: booking, error } = await db.from("thoci_private_sessions").select("id,user_id,amount_ngn,payment_status,payment_reference").eq("id", session_id).eq("user_id", user.id).single();
+    if (error || !booking) return res.status(404).json({ error: "Consultation request not found." });
+    if (booking.payment_status === "paid" && booking.payment_reference === reference) return res.json({ ok: true, message: "Payment already verified. Your request is with the Office." });
+    if (booking.payment_reference !== reference) return res.status(400).json({ error: "This payment reference does not match your request." });
+    const verify = await fetch("https://api.paystack.co/transaction/verify/" + encodeURIComponent(reference), { headers: { Authorization: "Bearer " + PAYSTACK_KEY } });
+    const result = await verify.json(), tx = result?.data;
+    if (!verify.ok || !result.status || tx?.status !== "success" || Number(tx?.amount) !== booking.amount_ngn * 100 || tx?.currency !== "NGN" || tx?.metadata?.session_id !== booking.id) return res.status(402).json({ error: "Paystack could not verify the exact payment for this consultation." });
+    const { error: updateError } = await db.from("thoci_private_sessions").update({ payment_status: "paid", status: "pending_review", updated_at: new Date().toISOString() }).eq("id", booking.id).eq("user_id", user.id);
+    if (updateError) throw updateError;
+    res.json({ ok: true, message: "Payment verified. Your private consultation request has been sent to the Office for approval." });
+  } catch (err) { console.error("private session verify", err); res.status(500).json({ error: "Could not verify payment at this time." }); }
+});
+
 app.post("/api/bookstore/initialize", async (req, res) => {
   let orderId = null;
   try {
