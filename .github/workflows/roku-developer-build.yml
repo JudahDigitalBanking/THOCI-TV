@@ -1,0 +1,66 @@
+name: THOCI TV Roku Developer Build
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "tv-platforms/roku/**"
+      - ".github/workflows/roku-developer-build.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  package-roku:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Validate Roku project files
+        run: |
+          test -f tv-platforms/roku/manifest
+          test -f tv-platforms/roku/source/main.brs
+          test -f tv-platforms/roku/components/MainScene.xml
+          test -f tv-platforms/roku/components/MainScene.brs
+          test -f tv-platforms/roku/components/LoadVideosTask.xml
+          test -f tv-platforms/roku/components/LoadVideosTask.brs
+          python - <<'PY'
+          import pathlib, xml.etree.ElementTree as ET
+          root = pathlib.Path("tv-platforms/roku")
+          for path in root.rglob("*.xml"):
+              ET.parse(path)
+              print("XML OK:", path)
+          manifest = (root / "manifest").read_text()
+          assert "title=THOCI TV" in manifest
+          assert "ui_resolutions=hd" in manifest
+          print("Manifest OK")
+          PY
+
+      - name: Package unsigned Roku developer ZIP
+        run: |
+          mkdir -p dist
+          cd tv-platforms/roku
+          zip -qr "$GITHUB_WORKSPACE/dist/thoci-tv-roku-developer.zip" manifest source components
+          unzip -l "$GITHUB_WORKSPACE/dist/thoci-tv-roku-developer.zip"
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: thoci-tv-roku-developer
+          path: dist/thoci-tv-roku-developer.zip
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish Roku developer-test prerelease
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: roku-test-v1.0.0
+          name: THOCI TV Roku Developer Test v1.0.0
+          prerelease: true
+          generate_release_notes: true
+          files: dist/thoci-tv-roku-developer.zip
+          body: |
+            THOCI TV native Roku SceneGraph/BrightScript developer-test package.
+
+            This unsigned ZIP is intended for sideloading through the Roku Development Application Installer on a physical Roku device with Developer Mode enabled. It is not a Roku Streaming Store package or approved public channel. Physical-device installation, playback and remote testing are still required.
