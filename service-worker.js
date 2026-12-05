@@ -1,4 +1,4 @@
-const CACHE_NAME = "thoci-tv-shell-v71";
+const CACHE_NAME = "thoci-tv-shell-v72";
 const APP_SHELL = [
   "./", "./index.html", "/tv.html", "./manifest.webmanifest",
   "./international-platform.js", "./media-library.js", "./newsletter-slides.js",
