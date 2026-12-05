@@ -51,11 +51,13 @@ Store accounts, identity checks, developer agreements, regional eligibility, rev
 
 ### Samsung Smart TV (Tizen)
 - Keep the browser-based TV experience available as the no-cost route.
-- A native Tizen app requires a separate Tizen package, Samsung developer workflow, TV testing, and store review. The Android APK is not a Tizen app.
+- The Tizen web-app source scaffold is ready, but Samsung requires a signed WGT before installation. Creating the required author/distributor certificate profile requires a Samsung Developers account and target TV DUID. Those inputs are not available yet, so no installable WGT has been produced.
+- After certificate setup, build/sign the WGT, test on a physical Samsung TV, then complete Samsung Seller Office review. The Android APK is not a Tizen app.
 
 ### LG Smart TV (webOS)
-- Keep the browser-based TV experience available as the no-cost route.
-- A native webOS app requires a separate webOS package, LG developer workflow, TV testing, and store review. The Android APK is not a webOS app.
+- A developer-test IPK has been built with LG's official webOS CLI and published as a prerelease: https://github.com/JudahDigitalBanking/THOCI-TV/releases/download/webos-test-v1.0.0/org.thoci.tv.webos_1.0.0_all.ipk
+- Install/testing requires a compatible LG TV configured with Developer Mode; that physical test has not yet been performed.
+- The package is not an LG Content Store approval or public store listing. Keep browser viewing available as the no-cost route.
 
 ### Google Play
 - Direct APK distribution remains the no-cost route.
@@ -82,3 +84,10 @@ Before each public store submission:
 ## 7. Public TV viewing route
 
 Viewers can open https://thoci.aclclouds.online/tv.html directly in a supported Smart TV browser. This remains the broadest immediate way to reach viewers while native platform submissions are being prepared.
+
+
+## Latest native TV build result
+
+- LG webOS developer-test package: successful GitHub Actions build and prerelease publication. Workflow: https://github.com/JudahDigitalBanking/THOCI-TV/actions/runs/47455143252
+- Public IPK download: https://github.com/JudahDigitalBanking/THOCI-TV/releases/download/webos-test-v1.0.0/org.thoci.tv.webos_1.0.0_all.ipk
+- Samsung Tizen: source is prepared; signed package is waiting for Samsung certificate profile and target-device DUID.
