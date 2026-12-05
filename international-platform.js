@@ -169,8 +169,10 @@
     target.innerHTML=error?'<p class="empty">Leadership profiles could not be loaded.</p>':ordered.map(x=>
       '<div class="item" style="align-items:center"><span style="display:flex;gap:12px;align-items:center">'+
       (x.image_url?'<img src="'+esc(x.image_url)+'" alt="" style="width:54px;height:64px;object-fit:cover;border-radius:8px">':'<span style="width:54px;height:64px;border-radius:8px;background:#eef2f8;display:grid;place-items:center">✦</span>')+
-      '<span><b>'+esc(x.title)+'</b><br>'+esc(x.summary||"")+'<br><small>'+(x.published?"Published":"Draft")+'</small></span></span>'+
-      '<button type="button" data-leader-edit="'+esc(x.id)+'">Edit</button></div>'
+      '<span><b>'+esc(x.title)+'</b><br>'+esc(x.summary||"")+'<br><small>'+(x.approved?"Approved":"Awaiting approval")+' • '+(x.published?"Published":"Unpublished")+'</small></span></span>'+
+      '<span style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" data-leader-edit="'+esc(x.id)+'">Edit</button>'+
+      '<button type="button" data-leader-approval="approve" data-id="'+esc(x.id)+'" '+(x.approved?'disabled':'')+'>Approve</button>'+
+      '<button type="button" data-leader-approval="disapprove" data-id="'+esc(x.id)+'" '+(!x.approved?'disabled':'')+'>Disapprove</button></span></div>'
     ).join("")||'<p class="empty">No leaders added yet. Add the first leadership profile above.</p>';
   }
   function resetLeaderForm(){
@@ -185,7 +187,7 @@
     try{
       const photo=await uploadContentAsset(leaderForm.elements.photo_file.files[0],"leadership",15*1024*1024);
       const record={content_type:"leadership",title:f.name.trim(),summary:f.position.trim(),body:f.responsibilities.trim(),
-        image_url:photo?photo.url:(f.existing_image_url||null),language:"English",approved:true,
+        image_url:photo?photo.url:(f.existing_image_url||null),language:"English",approved:leaderForm.elements.approved.checked,
         published:leaderForm.elements.published.checked,updated_at:new Date().toISOString()};
       if(!record.title||!record.summary||!record.body)throw new Error("Leader name, position and responsibilities are required.");
       const result=f.leader_id?await window.db.from("thoci_content").update(record).eq("id",f.leader_id):await window.db.from("thoci_content").insert(record);
@@ -279,13 +281,22 @@
 
   document.addEventListener("click",async e=>{
 
+    const leaderApproval=e.target.closest("[data-leader-approval]");
+    if(leaderApproval){
+      const approved=leaderApproval.dataset.leaderApproval==="approve";
+      const patch={approved,updated_at:new Date().toISOString()};
+      if(!approved)patch.published=false;
+      const {error}=await window.db.from("thoci_content").update(patch).eq("id",leaderApproval.dataset.id).eq("content_type","leadership");
+      if(error){alert("Could not update leadership approval: "+error.message);return;}
+      await load();await renderLeadershipAdmin();await renderContentAdmin();return;
+    }
     const leaderEdit=e.target.closest("[data-leader-edit]");
     if(leaderEdit){
       const {data:x,error}=await window.db.from("thoci_content").select("*").eq("id",leaderEdit.dataset.leaderEdit).single();
       if(error||!x){alert("Could not load this leader profile.");return;}
       leaderForm.elements.leader_id.value=x.id;leaderForm.elements.name.value=x.title||"";
       leaderForm.elements.position.value=x.summary||"";leaderForm.elements.responsibilities.value=x.body||"";
-      leaderForm.elements.existing_image_url.value=x.image_url||"";leaderForm.elements.published.checked=!!x.published;
+      leaderForm.elements.existing_image_url.value=x.image_url||"";leaderForm.elements.published.checked=!!x.published;leaderForm.elements.approved.checked=!!x.approved;
       $("leaderFormHeading").textContent="Edit leadership profile";$("leaderSaveButton").textContent="Save leader changes";
       $("leaderCurrentPhoto").textContent=x.image_url?"Current photo is saved. Upload a new photo to replace it.":"No photo has been added yet.";
       $("leaderPhotoPreview").innerHTML=x.image_url?'<img src="'+esc(x.image_url)+'" alt="Current leader photo" style="width:100px;height:120px;object-fit:cover;border-radius:10px">':"";
