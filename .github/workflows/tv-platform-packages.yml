@@ -9,7 +9,7 @@ on:
       - ".github/workflows/tv-platform-packages.yml"
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   package-webos:
@@ -52,3 +52,12 @@ jobs:
           path: dist/webos/*.ipk
           if-no-files-found: error
           retention-days: 30
+
+      - name: Publish LG webOS developer-test package
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: webos-test-v1.0.0
+          name: THOCI TV LG webOS Developer Test v1.0.0
+          prerelease: true
+          generate_release_notes: false
+          files: dist/webos/*.ipk
