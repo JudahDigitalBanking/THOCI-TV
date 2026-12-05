@@ -169,6 +169,24 @@ window.thociNativeOnResume=()=>{if(resumePlaybackOnReturn&&nativePreparedUrl){na
 window.addEventListener("pageshow",retryResumeWhenForeground);
 window.addEventListener("focus",retryResumeWhenForeground);
 window.addEventListener("online",retryResumeWhenForeground);
+let comingSoonTimer=null;
+function clearComingSoon(box){if(comingSoonTimer){clearInterval(comingSoonTimer);comingSoonTimer=null;}box?.querySelector("#thociComingSoon")?.remove();}
+function ensureComingSoon(box){
+ if(getComputedStyle(box).position==="static")box.style.position="relative";
+ let el=box.querySelector("#thociComingSoon");
+ if(!el){el=document.createElement("div");el.id="thociComingSoon";el.style.cssText="position:absolute;left:16px;bottom:16px;z-index:50;max-width:min(78%,560px);padding:11px 16px;border-left:4px solid #f2ce78;border-radius:0 9px 9px 0;background:rgba(5,15,35,.88);color:#fff;font:700 14px/1.45 Arial,sans-serif;box-shadow:0 4px 18px #0008;pointer-events:none;display:none;";box.appendChild(el);}
+ return el;
+}
+function updateComingSoon(box,remaining){
+ const el=ensureComingSoon(box),next=items.length>1?items[(index+1)%items.length]:null;
+ if(!next){el.style.display="none";return;}
+ el.innerHTML='<span style="display:block;color:#f2ce78;font-size:10px;letter-spacing:.13em;margin-bottom:3px">COMING SOON....</span>'+esc(next.title);
+ el.style.display=remaining<=45?"block":"none";
+}
+function bindComingSoon(box,media){
+ const tick=()=>{if(Number.isFinite(media.duration)&&media.duration>0)updateComingSoon(box,media.duration-media.currentTime);};
+ media.addEventListener("timeupdate",tick);media.addEventListener("loadedmetadata",tick);tick();
+}
 function updateHeader(v){
  $("thociNowChannel").textContent=activeChannel?.name||"THOCI TV";
  $("thociNowTitle").textContent=v?.title||"No programme selected";
@@ -178,7 +196,7 @@ async function play(i){
  if(!items.length)return;if(scheduledFallbackTimer){clearTimeout(scheduledFallbackTimer);scheduledFallbackTimer=null;}if(youtubePlayer){try{youtubePlayer.destroy()}catch(_){}youtubePlayer=null;}index=(i+items.length)%items.length;
  const restore=restoreState&&restoreState.mediaUrl===items[index].media_url?restoreState:null;
  restoreState=null;
- const v=items[index],s=source(v.media_url),box=$("thociLinearPlayer");if(!box)return;
+ const v=items[index],s=source(v.media_url),box=$("thociLinearPlayer");if(!box)return;clearComingSoon(box);
  updateHeader(v);paintQueue();
  if(!s){box.innerHTML='<div style="padding:25px;text-align:center;color:white"><h3>Programme source unavailable</h3><p>This video URL is not a supported TV playback source.</p><button class="btn" id="thociSkipUnsupported">Next programme</button></div>'; $("thociSkipUnsupported").onclick=()=>play(index+1);return}
  if(s.kind==="audio"){
