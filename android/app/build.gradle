@@ -25,6 +25,12 @@ android {
             versionCode 1
             versionName '1.0.0'
         }
+        fireTv {
+            dimension 'device'
+            applicationIdSuffix '.firetv'
+            versionCode 1
+            versionName '1.0.0'
+        }
     }
 
     signingConfigs {
