@@ -65,16 +65,7 @@ jobs:
           ]
           EOF
           echo "key_alias=$KEY_ALIAS" >> "$GITHUB_OUTPUT"
-      - name: Publish Digital Asset Links file
-        run: |
-          if [ -n "$(git status --porcelain -- .well-known/assetlinks.json)" ]; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add .well-known/assetlinks.json
-            git commit -m "chore: publish THOCI TV Android app associations"
-            git push
-          fi
-      - name: Build signed phone and Android TV apps
+      - name: Build signed phone, Android TV and Fire TV apps
         working-directory: android
         env:
           STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -102,7 +93,7 @@ jobs:
       - name: Upload signed Android files
         uses: actions/upload-artifact@v4
         with:
-          name: THOCI-TV-Phone-and-Android-TV-Releases
+          name: THOCI-TV-Phone-Android-TV-and-Fire-TV-Releases
           path: |
             android/app/build/outputs/apk/mobile/release/*.apk
             android/app/build/outputs/apk/androidTv/release/*.apk
