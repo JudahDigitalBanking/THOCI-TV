@@ -1375,19 +1375,34 @@ document.addEventListener('DOMContentLoaded',()=>{
        notice=$id("thociFacebookPublishNotice");
  let connected=false, busy=false;
  const show=(el,msg,ok=false)=>{el.textContent=msg;el.classList.add("show");el.style.background=ok?"#eaf5ee":"#fff4e5";el.style.color=ok?"#17643a":"#805514";};
- async function invoke(action,extra={}) {
-   const result=await db.functions.invoke("thoci-facebook-page",{body:{action,...extra}});
-   if(result.error) throw new Error(result.error.message||"Facebook integration request failed.");
-   if(result.data?.error) throw new Error(result.data.error);
-   return result.data;
+ async function invoke(action,extra={}){
+   if(!window.db && typeof db==="undefined") throw new Error("THOCI TV database client is not ready. Reload the dashboard.");
+   const request=db.functions.invoke("thoci-facebook-page",{body:{action,...extra}});
+   let timer;
+   try{
+     const result=await Promise.race([request,new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error("Facebook status request timed out. Please reload the dashboard.")),12000);})]);
+     if(result.error) throw new Error(result.error.message||"Facebook integration request failed.");
+     if(result.data?.error) throw new Error(result.data.error);
+     return result.data;
+   }finally{clearTimeout(timer);}
  }
  async function refresh(){
-   if(!window.isAdmin)return;
+   if(!window.isAdmin){
+     show(statusBox,"Sign in to the THOCI TV administrator dashboard to check the Facebook connection.");
+     return;
+   }
+   show(statusBox,"Checking Facebook Page connection…");
+   connect.disabled=true;
    try{
-     const s=await invoke("status");connected=!!s.connected;
+     const s=await invoke("status");
+     connected=!!s.connected;
      show(statusBox,connected?"Connected to "+s.pageName+". You can now publish ministry updates.":"Facebook Page is not connected yet. Tap Connect Facebook Page to authorise it.",connected);
      connect.hidden=connected;disconnect.hidden=!connected;publish.disabled=!connected;
-   }catch(e){show(statusBox,"Facebook connection status unavailable: "+e.message);connect.hidden=false;disconnect.hidden=true;publish.disabled=true;}
+   }catch(e){
+     connected=false;
+     show(statusBox,"Facebook connection check failed: "+(e?.message||"Unknown error")+". Your saved authorisation has not been removed.");
+     connect.hidden=false;disconnect.hidden=true;publish.disabled=true;
+   }finally{connect.disabled=false;}
  }
  connect.addEventListener("click",async()=>{
    if(busy)return;
