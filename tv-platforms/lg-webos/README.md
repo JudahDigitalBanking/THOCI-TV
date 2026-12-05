@@ -1,11 +1,20 @@
-# THOCI TV — LG webOS TV app source
+# THOCI TV — LG webOS TV app
 
-This is the LG webOS TV app project scaffold. It opens the existing TV-optimised THOCI player at https://thoci.aclclouds.online/tv.html.
+The webOS TV package source is maintained in this directory. The app opens the TV-optimised THOCI player at https://thoci.aclclouds.online/tv.html.
 
-## Build and test
-1. Install the LG webOS TV SDK/CLI on a supported development computer.
-2. Confirm the target LG webOS TV model and SDK compatibility.
-3. Package this directory with the webOS CLI (ares-package), then install on a developer-mode TV for remote-control and playback testing.
-4. Complete LG Seller Lounge developer registration, store metadata, screenshots and privacy declarations before submitting for review.
+## Automated package build
 
-Keep developer certificates and credentials private. The icon.png asset is the THOCI TV application icon. This source scaffold is not yet a signed/approved LG Content Store app; final packaging and store submission remain outstanding.
+The GitHub Actions workflow `.github/workflows/tv-platform-packages.yml` installs LG's current webOS CLI and packages this project as an `.ipk` file. Run it from Actions using **THOCI TV Smart TV Packages**, or update a file in this directory to trigger it. The generated `.ipk` is uploaded as the workflow artifact `thoci-tv-lg-webos-ipk` for 30 days.
+
+The IPK is a developer/test package, not an LG Content Store approval. Install and test it on a compatible physical webOS TV using LG Developer Mode before any store submission. Confirm remote navigation, playback, Back behavior, and target model/version.
+
+## Local build and test
+
+1. Install the current LG webOS CLI as described in the official [CLI installation guide](https://webostv.developer.lge.com/develop/tools/cli-installation).
+2. Package this directory: `ares-package tv-platforms/lg-webos`.
+3. Install on a TV configured in Developer Mode: `ares-install -d <device-name> <generated-ipk>`.
+4. Launch it: `ares-launch -d <device-name> org.thoci.tv.webos`.
+
+Keep developer credentials and device keys private. Store submission requires LG Seller Lounge onboarding, listing materials, privacy/data declarations, compatibility checks and LG review. No store listing has been submitted or approved yet.
+
+Official guide: [Build your first webOS TV app](https://webostv.developer.lge.com/develop/getting-started/build-your-first-web-app).
