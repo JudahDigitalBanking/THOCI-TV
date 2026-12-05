@@ -16,4 +16,4 @@ See [broadcast/STREAMING-ARCHITECTURE.md](broadcast/STREAMING-ARCHITECTURE.md) f
 
 ## Free TV distribution
 
-See [docs/FREE-TV-DISTRIBUTION-PLAN.md](docs/FREE-TV-DISTRIBUTION-PLAN.md) for current Android APK downloads, browser-based Smart TV access, platform limitations, and the remaining device-testing and store-submission steps. A successful APK build does not mean a platform store has approved or published the app.
+See [docs/FREE-TV-DISTRIBUTION-PLAN.md](docs/FREE-TV-DISTRIBUTION-PLAN.md) for current Android APK downloads, browser-based Smart TV access, platform limitations, and the remaining device-testing and store-submission steps. See [docs/STORE-LISTING-PACK.md](docs/STORE-LISTING-PACK.md) for reusable store descriptions, feature copy, search terms, platform status, and submission gates. A successful APK build does not mean a platform store has approved or published the app.
