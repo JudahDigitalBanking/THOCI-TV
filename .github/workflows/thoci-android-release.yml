@@ -60,7 +60,8 @@ jobs:
           cat > .well-known/assetlinks.json <<EOF
           [
             {"relation":["delegate_permission/common.handle_all_urls"],"target":{"namespace":"android_app","package_name":"org.thoci.tv","sha256_cert_fingerprints":["$FINGERPRINT"]}},
-            {"relation":["delegate_permission/common.handle_all_urls"],"target":{"namespace":"android_app","package_name":"org.thoci.tv.androidtv","sha256_cert_fingerprints":["$FINGERPRINT"]}}
+            {"relation":["delegate_permission/common.handle_all_urls"],"target":{"namespace":"android_app","package_name":"org.thoci.tv.androidtv","sha256_cert_fingerprints":["$FINGERPRINT"]}},
+            {"relation":["delegate_permission/common.handle_all_urls"],"target":{"namespace":"android_app","package_name":"org.thoci.tv.firetv","sha256_cert_fingerprints":["$FINGERPRINT"]}}
           ]
           EOF
           echo "key_alias=$KEY_ALIAS" >> "$GITHUB_OUTPUT"
@@ -90,12 +91,14 @@ jobs:
         run: |
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose android/app/build/outputs/apk/mobile/release/app-mobile-release.apk
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose android/app/build/outputs/apk/androidTv/release/app-androidTv-release.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose android/app/build/outputs/apk/fireTv/release/app-fireTv-release.apk
       - name: Publish APK downloads
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release upload v1.0.0 android/app/build/outputs/apk/mobile/release/app-mobile-release.apk#app-release.apk --clobber
           gh release upload v1.0.0 android/app/build/outputs/apk/androidTv/release/app-androidTv-release.apk#thoci-tv-androidtv.apk --clobber
+          gh release upload v1.0.0 android/app/build/outputs/apk/fireTv/release/app-fireTv-release.apk#thoci-tv-firetv.apk --clobber
       - name: Upload signed Android files
         uses: actions/upload-artifact@v4
         with:
@@ -103,7 +106,9 @@ jobs:
           path: |
             android/app/build/outputs/apk/mobile/release/*.apk
             android/app/build/outputs/apk/androidTv/release/*.apk
+            android/app/build/outputs/apk/fireTv/release/*.apk
             android/app/build/outputs/bundle/mobileRelease/*.aab
             android/app/build/outputs/bundle/androidTvRelease/*.aab
+            android/app/build/outputs/bundle/fireTvRelease/*.aab
           if-no-files-found: error
           retention-days: 30
