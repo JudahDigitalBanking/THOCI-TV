@@ -39,7 +39,7 @@ async function refresh(){
  $("adminArea").classList.add("hide");
  if(!user)return;
  $("memberName").value=user.user_metadata?.full_name||"";
- const {data:admin}=await db.from("thoci_admins").select("email").eq("email",user.email).eq("enabled",true).maybeSingle();isAdmin=!!admin;
+ const {data:adminResult,error:adminError}=await db.rpc("is_thoci_admin");isAdmin=!adminError&&adminResult===true;
  if(isAdmin)$("adminArea").classList.remove("hide");
  await loadMember();if(isAdmin)await loadAdmin();
 }
