@@ -1391,21 +1391,20 @@ document.addEventListener('DOMContentLoaded',()=>{
  }
  connect.addEventListener("click",async()=>{
    if(busy)return;
-   busy=true;connect.disabled=true;connect.textContent="Opening Facebook…";
-   // Open a browsing context immediately from the user gesture. Android browsers
-   // and installed web apps can block a new window created only after an await.
-   let authWindow=null;
-   try{authWindow=window.open("about:blank","_blank");}catch(_){}
+   busy=true;connect.disabled=true;connect.textContent="Preparing Facebook login…";
    try{
      const r=await invoke("start");
      if(!r.url)throw new Error("Meta did not return an authorisation link.");
-     if(authWindow&&!authWindow.closed){authWindow.location.href=r.url;}
-     else{window.location.assign(r.url);}
+     const authUrl=new URL(r.url);
+     if(authUrl.protocol!=="https:"||!/(^|\\.)facebook\\.com$/i.test(authUrl.hostname))throw new Error("The Facebook authorisation link is invalid.");
+     statusBox.classList.add("show");
+     statusBox.style.background="#eef4ff";statusBox.style.color="#173b70";
+     statusBox.innerHTML='Facebook is ready. Tap the link below to continue in your browser: <br><a id="thociFacebookContinue" href="'+authUrl.href+'" target="_blank" rel="noopener noreferrer" style="display:inline-block;margin-top:12px;padding:12px 18px;background:#1877f2;color:#fff;border-radius:8px;font-weight:700;text-decoration:none">Continue to Facebook</a>';
+     connect.textContent="Facebook link ready";
    }catch(e){
-     try{if(authWindow&&!authWindow.closed)authWindow.close();}catch(_){}
-     show(statusBox,e.message);
-     connect.disabled=false;connect.textContent="Connect Facebook Page";busy=false;
-   }
+     show(statusBox,"Could not start Facebook authorisation: "+e.message);
+     connect.disabled=false;connect.textContent="Connect Facebook Page";
+   }finally{busy=false;}
  });
  disconnect.addEventListener("click",async()=>{
    if(!connected||!confirm("Disconnect the THOCI TV Facebook Page?"))return;
