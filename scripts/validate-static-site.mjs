@@ -9,12 +9,15 @@ const missing = [...new Set(anchors.filter(anchor => !ids.has(anchor)))];
 if (missing.length) {
   throw new Error("Broken in-page links: " + missing.join(", "));
 }
-for (const requiredId of ["live", "online"]) {
+for (const requiredId of ["live"]) {
   if (!ids.has(requiredId)) throw new Error("Required THOCI section is missing: #" + requiredId);
 }
 for (const requiredText of ["24/7 Live TV Channel", "Heirs Online Church"]) {
   if (!html.includes(requiredText)) throw new Error("Required THOCI content is missing: " + requiredText);
 }
+
+const onlineChurch = fs.readFileSync("online-church.html", "utf8");
+if (!onlineChurch.includes("Heirs Online Church")) throw new Error("Required Heirs Online Church page is missing its title.");
 
 const browserScripts = [
   "data-saver.js",
@@ -23,6 +26,7 @@ const browserScripts = [
   "international-platform.js",
   "media-library.js",
   "newsletter-slides.js",
+  "radio-station.js",
   "service-worker.js",
   "tv-scheduler.js",
 ];
