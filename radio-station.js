@@ -4,7 +4,8 @@ const player=$("thociRadioPlayer"),status=$("thociRadioStatus"),now=$("thociRadi
 if(!player||!db)return;
 let tracks=[],position=0,streamMode=false,radioWasPlaying=false,introPending=true,liveRadioRoom=null;
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-function say(t){if(status)status.textContent=t}\nasync function connectLiveRadio(){
+function say(t){if(status)status.textContent=t}
+async function connectLiveRadio(){
  const button=$("thociRadioLiveListenBtn"),status=$("thociRadioLiveListenStatus"),host=$("thociRadioLiveAudioHost");
  if(liveRadioRoom){try{await liveRadioRoom.disconnect()}catch{}liveRadioRoom=null;if(host)host.replaceChildren();if(button)button.textContent="🔴 Listen to Live Radio";if(status)status.textContent="Disconnected from live Radio.";return}
  if(button){button.disabled=true;button.textContent="Connecting…"}
@@ -65,7 +66,8 @@ async function load(){
  }catch(e){say("Radio could not load: "+(e.message||"Please refresh."));}
 }
 player.addEventListener("ended",()=>{if(!streamMode&&tracks.length)playTrack(position+1,true)});
-$("thociRadioLiveListenBtn")?.addEventListener("click",connectLiveRadio);\nplayBtn?.addEventListener("click",()=>{if(!player.paused){player.pause();return}if(!player.src){if(tracks.length){playTrack(0,true);return}else{say("No radio stream or published audio is configured yet.");return}}if(!streamMode)speakIntroThenPlay();else player.play().catch(()=>say("Playback could not start. Check the audio source and try again."));});
+$("thociRadioLiveListenBtn")?.addEventListener("click",connectLiveRadio);
+playBtn?.addEventListener("click",()=>{if(!player.paused){player.pause();return}if(!player.src){if(tracks.length){playTrack(0,true);return}else{say("No radio stream or published audio is configured yet.");return}}if(!streamMode)speakIntroThenPlay();else player.play().catch(()=>say("Playback could not start. Check the audio source and try again."));});
 player.addEventListener("pause",()=>{if(playBtn)playBtn.textContent="▶ Start Listening"});
 player.addEventListener("play",()=>{if(playBtn)playBtn.textContent="Ⅱ Pause Radio"});
 player.addEventListener("error",()=>say("Audio source unavailable. Check the stream or media URL."));
