@@ -8,8 +8,10 @@ function say(t){if(status)status.textContent=t}
 async function connectLiveRadio(){
  const button=$("thociRadioLiveListenBtn"),status=$("thociRadioLiveListenStatus"),host=$("thociRadioLiveAudioHost");
  if(liveRadioRoom){try{await liveRadioRoom.disconnect()}catch{}liveRadioRoom=null;if(host)host.replaceChildren();if(button)button.textContent="🔴 Listen to Live Radio";if(status)status.textContent="Disconnected from live Radio.";return}
- if(button){button.disabled=true;button.textContent="Connecting…"}
+ if(button){button.disabled=true;button.textContent="Station introduction…"}
  try{
+  await new Promise(resolve=>playStationIntro(resolve));
+  if(button)button.textContent="Connecting…";
   let sdk,lastError;for(const source of ["https://cdn.jsdelivr.net/npm/livekit-client@2.25.0/+esm","https://esm.sh/livekit-client@2.25.0"]){try{sdk=await import(source);if(sdk?.Room&&sdk?.RoomEvent)break;throw new Error("LiveKit SDK loaded without required exports.")}catch(error){lastError=error;console.warn("LiveKit listener SDK source failed:",source,error)}}if(!sdk?.Room)throw new Error("Could not load the LiveKit listening library. Check your internet connection and try again. "+(lastError?.message||""));
   const response=await fetch("https://jqvwvayrjmwphgpdnrbm.supabase.co/functions/v1/thoci-livekit-token",{method:"POST",headers:{"Content-Type":"application/json","apikey":"sb_publishable_SH1gmg8dVbIFYZmiYeIDQA_ZLg8DnzP"},body:JSON.stringify({role:"viewer",identity:"thoci-radio-listener-"+crypto.randomUUID(),name:"THOCI Radio Listener",room:"thoci-radio-live"})});
   const credentials=await response.json();if(!response.ok)throw new Error(credentials.error||"Live Radio is not available.");
@@ -27,16 +29,21 @@ async function connectLiveRadio(){
  }catch(err){if(status)status.textContent=err.message||"Could not connect to live Radio.";if(button){button.disabled=false;button.textContent="🔴 Listen to Live Radio"}}
 }
 
+const stationIntro="You are listening to THOCI Radio, The Heirs of Christ International. Raising Heirs, Taking Nations. Stay tuned for worship, fervent prayer, sound biblical teaching and life-transforming messages. Featuring the ministry and teachings of Apostle Professor Judah One, also known as Apostle Paul Owobamirin. THOCI Radio. Christ in you, the hope of glory.";
+function playStationIntro(next){
+ if(!window.speechSynthesis||!window.SpeechSynthesisUtterance){next();return}
+ try{
+  window.speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(stationIntro);u.rate=0.96;u.pitch=0.95;
+  u.onend=next;u.onerror=next;window.speechSynthesis.speak(u);
+ }catch(e){next()}
+}
 function speakIntroThenPlay(){
- if(introPending&&window.speechSynthesis&&window.SpeechSynthesisUtterance){
-  introPending=false;
-  try{window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance("You are listening to THOCI Radio, The Heirs of Christ International. Raising Heirs, Taking Nations. Stay tuned for worship, fervent prayer, sound biblical teaching and life-transforming messages. Featuring the ministry and teachings of Apostle Professor Judah One, also known as Apostle Paul Owobamirin. THOCI Radio. Christ in you, the hope of glory.");u.rate=0.96;u.pitch=0.95;u.onend=()=>player.play().catch(()=>say("Introduction finished. Tap Play to begin listening."));u.onerror=()=>player.play().catch(()=>say("Tap Play to begin listening."));window.speechSynthesis.speak(u);return;}catch(e){introPending=false;}
- }
- player.play().catch(()=>say("Playback could not start. Check the audio source and try again."));
+ playStationIntro(()=>player.play().catch(()=>say("Introduction finished. Tap Play to begin listening.")));
 }
 function playTrack(i,autoplay=true){
  if(!tracks.length){say("No published audio programmes are available yet. The administrator can upload audio in the Audio Library.");return}
- position=(i+tracks.length)%tracks.length;const t=tracks[position];streamMode=false;if(position===0)introPending=true;
+ position=(i+tracks.length)%tracks.length;const t=tracks[position];streamMode=false;introPending=true;
  player.pause();player.src=t.media_url;player.loop=false;now.textContent=t.title||"THOCI Radio";
  say("Playlist mode • "+(position+1)+" of "+tracks.length+" • On-device playback");
  if(autoplay)speakIntroThenPlay();
@@ -67,7 +74,7 @@ async function load(){
 }
 player.addEventListener("ended",()=>{if(!streamMode&&tracks.length)playTrack(position+1,true)});
 $("thociRadioLiveListenBtn")?.addEventListener("click",connectLiveRadio);
-playBtn?.addEventListener("click",()=>{if(!player.paused){player.pause();return}if(!player.src){if(tracks.length){playTrack(0,true);return}else{say("No radio stream or published audio is configured yet.");return}}if(!streamMode)speakIntroThenPlay();else player.play().catch(()=>say("Playback could not start. Check the audio source and try again."));});
+playBtn?.addEventListener("click",()=>{if(!player.paused){player.pause();return}if(!player.src){if(tracks.length){playTrack(0,true);return}else{say("No radio stream or published audio is configured yet.");return}}speakIntroThenPlay();});
 player.addEventListener("pause",()=>{if(playBtn)playBtn.textContent="▶ Start Listening"});
 player.addEventListener("play",()=>{if(playBtn)playBtn.textContent="Ⅱ Pause Radio"});
 player.addEventListener("error",()=>say("Audio source unavailable. Check the stream or media URL."));
