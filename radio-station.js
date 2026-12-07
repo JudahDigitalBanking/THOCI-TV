@@ -73,7 +73,9 @@ function playTrack(i,autoplay=true){
  const videoId=youtubeId(t.media_url||"");
  if(videoId){
   player.removeAttribute("src");player.load();player.hidden=true;externalMode=true;
-  const host=externalHost();host.hidden=false;host.innerHTML='<iframe title="'+esc(t.title||"Radio programme")+'" src="https://www.youtube-nocookie.com/embed/'+encodeURIComponent(videoId)+'?autoplay='+(autoplay?'1':'0')+'&rel=0" style="width:100%;height:100%;border:0" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen loading="lazy"></iframe>';
+  const host=externalHost();host.hidden=false;
+  const renderEmbed=auto=>{host.innerHTML='<iframe title="'+esc(t.title||"Radio programme")+'" src="https://www.youtube-nocookie.com/embed/'+encodeURIComponent(videoId)+'?autoplay='+(auto?'1':'0')+'&rel=0" style="width:100%;height:100%;border:0" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen loading="lazy"></iframe>'};
+  if(autoplay)playStationIntro(()=>renderEmbed(true));else renderEmbed(false);
   say("Official YouTube prayer chant • Use the embedded player controls to listen.");
  }else{
   const host=$("thociRadioExternalHost");if(host){host.hidden=true;host.replaceChildren()}player.hidden=false;player.src=t.media_url;
