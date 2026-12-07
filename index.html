@@ -914,7 +914,9 @@ document.addEventListener('DOMContentLoaded',()=>{
  const recordingUrl="https://jqvwvayrjmwphgpdnrbm.supabase.co/functions/v1/thoci-livekit-recording";
  const supabaseKey="sb_publishable_SH1gmg8dVbIFYZmiYeIDQA_ZLg8DnzP";
  let sdk=null,studioRoom=null,viewerRoom=null,localTracks=[],videoTrack=null,audioTrack=null,muted=false,cameraFacing="environment",activeRecording=null,activeFacebookRelay=null,socialSetupMessage="";
- const roomName="thoci-tv-main";\n const radioRoomName="thoci-radio-live";\n let radioStudioRoom=null,radioLocalTrack=null,radioMuted=false;
+ const roomName="thoci-tv-main";
+ const radioRoomName="thoci-radio-live";
+ let radioStudioRoom=null,radioLocalTrack=null,radioMuted=false;
  const audienceUrl="https://jqvwvayrjmwphgpdnrbm.supabase.co/functions/v1/thoci-audience";
  const visitorKey="thoci-tv-audience-visitor-v1",sessionKey="thoci-tv-audience-session-v1";
  let audienceTimer=null,audienceStartedAt=0;
@@ -1213,7 +1215,11 @@ document.addEventListener('DOMContentLoaded',()=>{
    $("thociStopPhoneLive").disabled=true;$("thociSwitchPhoneCamera").disabled=true;$("thociMutePhoneMic").disabled=true;$("thociMutePhoneMic").textContent="Mute microphone";
    studioStatus(archiveMessage,archiveMessage.includes("needs attention"));
  }
- $("thociStartPhoneLive")?.addEventListener("click",startStudio);\n $("thociStartRadioLive")?.addEventListener("click",startRadioStudio);\n $("thociStartBothLive")?.addEventListener("click",startBothStudios);\n $("thociStopRadioLive")?.addEventListener("click",stopRadioStudio);\n $("thociMuteRadioMic")?.addEventListener("click",toggleRadioMic);
+ $("thociStartPhoneLive")?.addEventListener("click",startStudio);
+ $("thociStartRadioLive")?.addEventListener("click",startRadioStudio);
+ $("thociStartBothLive")?.addEventListener("click",startBothStudios);
+ $("thociStopRadioLive")?.addEventListener("click",stopRadioStudio);
+ $("thociMuteRadioMic")?.addEventListener("click",toggleRadioMic);
  $("thociStopPhoneLive")?.addEventListener("click",stopStudio);
  $("thociSwitchPhoneCamera")?.addEventListener("click",switchCamera);
  $("thociMutePhoneMic")?.addEventListener("click",toggleMic);
