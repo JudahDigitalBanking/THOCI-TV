@@ -170,6 +170,38 @@
 @media(max-width:850px){.home-hero-inner{grid-template-columns:1fr;min-height:0;padding:55px 22px 42px}.home-hero-art{display:none}.home-quickbar{grid-template-columns:repeat(2,1fr);margin:0 12px;border-radius:0 0 14px 14px}.home-quickbar a:nth-child(2){border-right:0}.home-quickbar a:nth-child(-n+2){border-bottom:1px solid #edf0f5}.home-feature-grid{grid-template-columns:1fr}.home-feature-card{min-height:0}.home-word-inner{grid-template-columns:1fr;gap:22px}.home-connect-grid{grid-template-columns:repeat(2,1fr)}.links.open{max-height:calc(100dvh - 75px);overflow:auto}.nav-more-menu{position:static;box-shadow:none;border:0;background:#f7f8fb;max-height:none;margin:5px 0}.nav-more[open]{width:100%}.nav-more summary{padding:10px}.nav-more-menu a{padding:10px}}
 @media(max-width:560px){.home-hero-inner{padding:45px 18px 35px}.home-hero h1{font-size:48px}.home-hero-copy>p{font-size:15px}.home-hero-bottom{font-size:8px;padding:12px 17px}.home-quickbar a{padding:15px 10px;grid-template-columns:28px 1fr;column-gap:7px}.home-quickbar b{font-size:11px}.home-quickbar small{font-size:10px}.home-featured{padding-top:44px;padding-bottom:42px}.home-word-inner{padding:42px 17px}.home-word-card{padding:20px}.home-founder-card{grid-template-columns:1fr;padding:18px;gap:18px}.home-founder-card img{max-width:230px;height:250px;margin:auto}.home-connect-grid{gap:9px}.home-connect-grid a{padding:15px}.home-download{display:grid;margin:0 14px 38px;padding:22px}.home-download h2{font-size:27px}}
 .thoci-photo-carousel{position:relative;min-height:430px;background:#071735;overflow:hidden;color:#fff}.thoci-photo-track{position:relative;min-height:430px}.thoci-photo-slide{position:absolute;inset:0;display:flex;align-items:center;min-height:430px;padding:58px max(24px,calc((100vw - 1150px)/2));opacity:0;visibility:hidden;transition:opacity .7s ease}.thoci-photo-slide.is-active{opacity:1;visibility:visible;z-index:1}.thoci-photo-slide>img{position:absolute;inset:0;width:100%;height:100%;max-width:none;object-fit:cover;object-position:center 35%;z-index:-2}.thoci-photo-slide:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(3,13,35,.92),rgba(4,22,52,.68) 54%,rgba(4,22,52,.18));z-index:-1}.thoci-photo-copy{position:relative;max-width:740px;text-shadow:0 2px 18px #0009}.thoci-photo-copy .eyebrow{color:#f3d17c}.thoci-photo-copy h2{font:500 clamp(36px,6vw,66px)/1.08 Georgia,serif;color:#fff;margin:14px 0}.thoci-photo-copy p{font-size:18px;line-height:1.6;color:#edf3ff;max-width:650px;margin:0 0 24px}.thoci-photo-controls{position:absolute;z-index:3;left:0;right:0;bottom:18px;display:flex;align-items:center;justify-content:center;gap:12px}.thoci-photo-controls button{border:1px solid #ffffff9c;background:#061638b8;color:#fff;border-radius:30px;min-width:38px;height:38px;padding:0 12px;font-weight:800}.thoci-photo-dots{display:flex;gap:8px}.thoci-photo-dots button{width:9px;min-width:9px;height:9px;padding:0;border:0;background:#ffffff90}.thoci-photo-dots button[aria-current="true"]{width:26px;background:#edc76e}@media(max-width:600px){.thoci-photo-carousel,.thoci-photo-track,.thoci-photo-slide{min-height:390px}.thoci-photo-slide{padding:42px 18px 70px}.thoci-photo-copy h2{font-size:clamp(32px,9vw,44px)}.thoci-photo-copy p{font-size:15px}}
+
+/* Homepage hierarchy: one photographic hero, then clear visitor pathways. */
+.thoci-photo-carousel{min-height:500px;margin:0 auto 0;background:#071735;box-shadow:0 16px 42px rgba(7,27,73,.12)}
+.thoci-photo-track{min-height:500px}
+.thoci-photo-slide{min-height:500px;isolation:isolate;padding:64px max(26px,calc((100vw - 1160px)/2)) 78px}
+.thoci-photo-slide>img{z-index:0;object-fit:cover;object-position:center 38%;transform:scale(1.015);transition:transform 7s ease}
+.thoci-photo-slide.is-active>img{transform:scale(1)}
+.thoci-photo-slide:after{z-index:1;background:linear-gradient(90deg,rgba(3,13,35,.94) 0%,rgba(4,22,52,.78) 46%,rgba(4,22,52,.2) 100%)}
+.thoci-photo-copy{z-index:2;max-width:720px}
+.thoci-photo-copy .eyebrow{font-size:11px;letter-spacing:.2em;font-weight:900}
+.thoci-photo-copy h2{font-size:clamp(42px,6vw,70px);line-height:1.04;letter-spacing:-.025em;margin:17px 0}
+.thoci-photo-copy p{max-width:610px;font-size:17px;line-height:1.7;color:#f0f4fc}
+.thoci-photo-copy .actions{gap:12px;margin-top:25px}
+.thoci-photo-copy .home-gold-btn{display:inline-flex;align-items:center;justify-content:center;background:#e4bd61;color:#111d36;border:1px solid #f4d98f;border-radius:9px;padding:13px 19px;font-weight:900;box-shadow:0 8px 24px #0004}
+.thoci-photo-copy .home-outline-btn{display:inline-flex;align-items:center;justify-content:center;background:#071b49a8;color:#fff;border:1px solid #ffffffa8;border-radius:9px;padding:13px 19px;font-weight:850}
+.thoci-photo-controls{bottom:19px;gap:13px}
+.thoci-photo-controls>button{width:40px;height:40px;border-radius:50%;font-size:22px;display:grid;place-items:center}
+.thoci-photo-dots button{border-radius:20px;transition:width .2s ease}
+.home-quickbar{margin-top:0}
+.home-featured{padding-top:58px}
+@media(max-width:760px){
+ .thoci-photo-carousel,.thoci-photo-track,.thoci-photo-slide{min-height:440px}
+ .thoci-photo-slide{padding:48px 22px 78px}
+ .thoci-photo-slide:after{background:linear-gradient(90deg,rgba(3,13,35,.9),rgba(4,22,52,.48)),linear-gradient(0deg,rgba(3,13,35,.48),transparent 70%)}
+ .thoci-photo-copy h2{font-size:clamp(37px,9vw,54px)}
+ .thoci-photo-copy p{font-size:15px;line-height:1.6;max-width:560px}
+ .thoci-photo-copy .actions{gap:9px}
+ .thoci-photo-copy .home-gold-btn,.thoci-photo-copy .home-outline-btn{padding:11px 13px;font-size:13px}
+ .home-quickbar{margin:0 12px}
+}
+@media(prefers-reduced-motion:reduce){.thoci-photo-slide>img,.thoci-photo-dots button{transition:none!important}}
+
 </style>
 </head>
 <body>
@@ -185,16 +217,7 @@
 <main>
 <div id="public">
 <section class="page active" id="home"><div class="thoci-photo-carousel" id="thociPhotoCarousel" aria-label="THOCI featured ministry slides"><div class="thoci-photo-track"><article class="thoci-photo-slide is-active" aria-hidden="false"><img src="https://images.unsplash.com/photo-1507692049790-de58290a4334?auto=format&fit=crop&w=2000&q=85" alt="Congregation worshipping together" fetchpriority="high"><div class="thoci-photo-copy"><div class="eyebrow">THE HEIRS OF CHRIST INTERNATIONAL</div><h2>Raising Heirs.<br>Taking Nations.</h2><p>Worship, the Word, prayer and life-transforming ministry — bringing the message of Jesus Christ to homes around the world.</p><div class="actions"><a class="btn home-gold-btn" href="#live">▶ Watch Live TV</a> <a class="btn home-outline-btn" href="#radio">♫ Listen to Radio</a></div></div></article><article class="thoci-photo-slide " aria-hidden="true"><img src="https://images.unsplash.com/photo-1519683109079-d5f539e1542f?auto=format&fit=crop&w=2000&q=85" alt="Sunlight shining through a cross" loading="lazy"><div class="thoci-photo-copy"><div class="eyebrow">2027 • DIVINE VISITATION & RESTORATION</div><h2>A New Season of<br>Divine Visitation.</h2><p>Prepare your heart for renewed faith, restoration, purpose and deeper fellowship with God.</p><div class="actions"><a class="btn home-gold-btn" href="#programmes">View Programmes →</a></div></div></article><article class="thoci-photo-slide " aria-hidden="true"><img src="https://images.unsplash.com/photo-1527529482837-4698179dc6ce?auto=format&fit=crop&w=2000&q=85" alt="People gathered in fellowship" loading="lazy"><div class="thoci-photo-copy"><div class="eyebrow">ONE FAMILY • ONE FAITH</div><h2>Welcome to the<br>Heirs Family.</h2><p>Find a place to belong, grow in the Word and serve Christ alongside believers across the nations.</p><div class="actions"><a class="btn home-gold-btn" href="./online-church.html">Join Heirs Online Church →</a></div></div></article><article class="thoci-photo-slide " aria-hidden="true"><img src="https://jqvwvayrjmwphgpdnrbm.supabase.co/storage/v1/object/public/thoci-media/leadership/88e143b9-630e-4f38-a0ba-e9a604b27496-728.jpg" alt="Apostle Professor Judah One" loading="lazy"><div class="thoci-photo-copy"><div class="eyebrow">FOUNDER & GENERAL OVERSEER</div><h2>Apostle Professor<br>Judah One.</h2><p>Leading The Heirs Of Christ International in the vision of raising heirs of Christ and taking the Gospel to the nations.</p><div class="actions"><a class="btn home-gold-btn" href="#history">Discover Our History →</a></div></div></article><article class="thoci-photo-slide " aria-hidden="true"><img src="https://images.unsplash.com/photo-1470225620780-dba8ba36b745?auto=format&fit=crop&w=2000&q=85" alt="Live music and worship atmosphere" loading="lazy"><div class="thoci-photo-copy"><div class="eyebrow">THOCI TV & RADIO • 24/7</div><h2>Stay Connected.<br>Watch. Listen. Grow.</h2><p>Enjoy live broadcasts, Gospel music, sermons, teachings, prayer and ministry programmes wherever you are.</p><div class="actions"><a class="btn home-gold-btn" href="#live">Enter THOCI TV →</a> <a class="btn home-outline-btn" href="#radio">Listen to Radio →</a></div></div></article></div><div class="thoci-photo-controls"><button type="button" id="thociPhotoPrev" aria-label="Previous slide">‹</button><div class="thoci-photo-dots" id="thociPhotoDots"></div><button type="button" id="thociPhotoNext" aria-label="Next slide">›</button></div></div>
-<section class="home-hero" aria-label="Welcome to THOCI TV">
- <div class="home-hero-inner">
-  <div class="home-hero-copy"><div class="eyebrow">THE HEIRS OF CHRIST INTERNATIONAL</div><h1>Raising Heirs.<br><span>Taking Nations.</span></h1><p>Worship, the Word, prayer and life-transforming ministry — bringing the presence and message of Jesus Christ to homes around the world.</p>
-   <div class="actions"><a class="btn home-gold-btn" href="#live">▶ Watch Live TV</a><a class="btn home-outline-btn" href="#radio">♫ Listen to Radio</a></div>
-   <div class="home-live-note"><span class="home-live-dot"></span> THOCI TV &amp; Radio — stay connected wherever you are</div>
-  </div>
-  <div class="home-hero-art"><div class="home-crest-ring"><img src="./logo.svg" alt="THOCI crest"></div><div class="home-hero-caption"><b>THOCI TV</b><span>Faith • Truth • Transformation</span></div></div>
- </div>
- <div class="home-hero-bottom"><span>THE HEIRS OF CHRIST INTERNATIONAL</span><span>RAISING HEIRS • TAKING NATIONS</span></div>
-</section>
+
 <section class="home-quickbar" aria-label="Quick links">
  <a href="#live"><span>▶</span><b>Live Television</b><small>Watch the broadcast</small></a>
  <a href="#radio"><span>♫</span><b>THOCI Radio</b><small>Listen live and on demand</small></a>
@@ -1521,4 +1544,19 @@ document.addEventListener('DOMContentLoaded',()=>{
  setInterval(()=>{if(!busy&&document.visibilityState!=="hidden"&&statusBox?.textContent.includes("Checking Facebook"))void refresh();},3000);
 })();
 </script><script src="./radio-station.js?v=1.0.20"></script>\n<script defer src="./live-alerts.js?v=3"></script>
-<script>(()=>{const r=document.getElementById('thociPhotoCarousel');if(!r||r.dataset.ready)return;r.dataset.ready='1';const ss=[...r.querySelectorAll('.thoci-photo-slide')],d=r.querySelector('#thociPhotoDots');let n=0,t;ss.forEach((_,i)=>{const b=document.createElement('button');b.type='button';b.setAttribute('aria-label','Go to slide '+(i+1));b.onclick=()=>show(i);d.appendChild(b)});const bs=[...d.children];function show(i){n=(i+ss.length)%ss.length;ss.forEach((x,j)=>{x.classList.toggle('is-active',j===n);x.setAttribute('aria-hidden',j===n?'false':'true')});bs.forEach((b,j)=>b.setAttribute('aria-current',j===n?'true':'false'));clearInterval(t);t=setInterval(()=>show(n+1),6500)}r.querySelector('#thociPhotoPrev').onclick=()=>show(n-1);r.querySelector('#thociPhotoNext').onclick=()=>show(n+1);r.onmouseenter=()=>clearInterval(t);r.onmouseleave=()=>{clearInterval(t);t=setInterval(()=>show(n+1),6500)};show(0)})();</script></body></html>
+<script>
+(()=>{const root=document.getElementById('thociPhotoCarousel');if(!root||root.dataset.ready)return;root.dataset.ready='1';
+const slides=[...root.querySelectorAll('.thoci-photo-slide')],dots=root.querySelector('#thociPhotoDots');let index=0,timer=null;
+slides.forEach((_,i)=>{const b=document.createElement('button');b.type='button';b.setAttribute('aria-label','Go to featured slide '+(i+1));b.addEventListener('click',()=>show(i));dots.appendChild(b)});
+const buttons=[...dots.children],reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
+function stop(){if(timer){clearInterval(timer);timer=null}}
+function start(){stop();if(!reduced.matches&&!document.hidden)timer=setInterval(()=>show(index+1),7000)}
+function show(n){index=(n+slides.length)%slides.length;slides.forEach((el,i)=>{el.classList.toggle('is-active',i===index);el.setAttribute('aria-hidden',i===index?'false':'true')});buttons.forEach((b,i)=>b.setAttribute('aria-current',i===index?'true':'false'));start()}
+root.querySelector('#thociPhotoPrev').addEventListener('click',()=>show(index-1));
+root.querySelector('#thociPhotoNext').addEventListener('click',()=>show(index+1));
+root.addEventListener('mouseenter',stop);root.addEventListener('mouseleave',start);
+root.addEventListener('focusin',stop);root.addEventListener('focusout',start);
+document.addEventListener('visibilitychange',()=>document.hidden?stop():start());
+reduced.addEventListener?.('change',start);show(0);
+})();
+</script></body></html>
