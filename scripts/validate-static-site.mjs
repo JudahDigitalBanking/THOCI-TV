@@ -36,6 +36,6 @@ for (const file of browserScripts) {
 }
 for (const [index, match] of [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)].entries()) {
   const openingTag = match[0].slice(0, match[0].indexOf(">"));
-  if (!/\\bsrc\\s*=/.test(openingTag) && match[1].trim()) new vm.Script(match[1], { filename: "index.html:inline-script-" + index });
+  if (!openingTag.toLowerCase().includes("src=") && match[1].trim()) new vm.Script(match[1], { filename: "index.html:inline-script-" + index });
 }
 console.log("THOCI static validation passed: navigation anchors, 24/7 TV/Online Church sections, and browser scripts.");
