@@ -2,12 +2,32 @@
 const $=id=>document.getElementById(id),db=window.db;
 const player=$("thociRadioPlayer"),status=$("thociRadioStatus"),now=$("thociRadioNow"),queue=$("thociRadioQueue"),playBtn=$("thociRadioPlayBtn");
 if(!player||!db)return;
-let tracks=[],position=0,streamMode=false,radioWasPlaying=false,introPending=true,liveRadioRoom=null,liveRadioAudio=null;
+let tracks=[],position=0,streamMode=false,radioWasPlaying=false,introPending=true,liveRadioRoom=null,liveRadioAudio=null,liveStatusTimer=null,radioLiveAvailable=false;
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function say(t){if(status)status.textContent=t}
+function paintLiveIndicator(live){
+ radioLiveAvailable=!!live;
+ const button=$("thociRadioLiveListenBtn"),indicator=$("thociRadioLiveIndicator");
+ if(button){button.hidden=!live&&!liveRadioRoom;button.disabled=false;button.textContent=liveRadioRoom?"Disconnect Live Radio":"🔵 LISTEN TO LIVE BROADCAST";}
+ if(indicator){indicator.hidden=!live;indicator.innerHTML=live?'<span class="thoci-radio-live-dot"></span><span>LIVE NOW</span>':"";}
+}
+async function checkRadioLive(){
+ if(document.visibilityState==="hidden"||liveRadioRoom)return;
+ try{
+  const response=await fetch("https://jqvwvayrjmwphgpdnrbm.supabase.co/functions/v1/thoci-livekit-token",{method:"POST",headers:{"Content-Type":"application/json","apikey":"sb_publishable_SH1gmg8dVbIFYZmiYeIDQA_ZLg8DnzP"},body:JSON.stringify({role:"viewer",identity:"thoci-radio-status-"+crypto.randomUUID(),name:"THOCI Radio Status",room:"thoci-radio-live"})});
+  const credentials=await response.json();if(!response.ok||!credentials.token||!credentials.serverUrl){paintLiveIndicator(false);return}
+  let sdk;for(const source of ["https://cdn.jsdelivr.net/npm/livekit-client@2.25.0/+esm","https://unpkg.com/livekit-client@2.25.0/dist/livekit-client.esm.mjs","https://esm.sh/livekit-client@2.25.0"]){try{sdk=await import(source);if(sdk?.Room)break}catch{}}
+  if(!sdk?.Room){paintLiveIndicator(false);return}
+  const room=new sdk.Room({adaptiveStream:false,dynacast:false});
+  await room.connect(credentials.serverUrl,credentials.token,{autoSubscribe:false});
+  const live=[...room.remoteParticipants.values()].some(p=>p.audioTrackPublications?.size>0);
+  await room.disconnect();paintLiveIndicator(live);
+ }catch(error){console.debug("THOCI Radio live status check failed:",error);paintLiveIndicator(false)}
+}
+function startRadioLiveStatus(){checkRadioLive();if(liveStatusTimer)clearInterval(liveStatusTimer);liveStatusTimer=setInterval(checkRadioLive,12000);document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")checkRadioLive()});}
 async function connectLiveRadio(){
  const button=$("thociRadioLiveListenBtn"),status=$("thociRadioLiveListenStatus"),host=$("thociRadioLiveAudioHost");
- if(liveRadioRoom){try{await liveRadioRoom.disconnect()}catch{}liveRadioRoom=null;liveRadioAudio=null;if(host)host.replaceChildren();if(button)button.textContent="🔴 Listen to Live Radio";if(status)status.textContent="Disconnected from live Radio.";return}
+ if(liveRadioRoom){try{await liveRadioRoom.disconnect()}catch{}liveRadioRoom=null;liveRadioAudio=null;if(host)host.replaceChildren();if(button)button.textContent="🔵 LISTEN TO LIVE BROADCAST";paintLiveIndicator(radioLiveAvailable);if(status)status.textContent="Disconnected from live Radio.";return}
  if(button){button.disabled=true;button.textContent="Station introduction…"}
  try{
   await new Promise(resolve=>playStationIntro(resolve));
@@ -20,13 +40,13 @@ async function connectLiveRadio(){
   room.on(sdk.RoomEvent.TrackSubscribed,(track)=>attachRadioAudio(track));
   room.on(sdk.RoomEvent.TrackUnsubscribed,(track)=>{try{track.detach().forEach(el=>el.remove())}catch{}liveRadioAudio=null;if(status)status.textContent="The presenter audio stopped. Waiting for the live audio track…"});
   room.on(sdk.RoomEvent.TrackSubscriptionFailed,(sid,participant)=>{if(status)status.textContent="Could not subscribe to "+(participant?.identity||"the presenter")+" audio. Please reconnect."});
-  room.on(sdk.RoomEvent.Disconnected,()=>{liveRadioRoom=null;if(host)host.replaceChildren();if(button){button.disabled=false;button.textContent="🔴 Listen to Live Radio"}if(status)status.textContent="The live Radio broadcast ended or connection was lost.";});
+  room.on(sdk.RoomEvent.Disconnected,()=>{liveRadioRoom=null;if(host)host.replaceChildren();if(button){button.disabled=false;button.textContent="🔵 LISTEN TO LIVE BROADCAST"}paintLiveIndicator(false);if(status)status.textContent="The live Radio broadcast ended or connection was lost.";});
   liveRadioRoom=room;await room.connect(credentials.serverUrl,credentials.token);
   player.pause();streamMode=true;
   for(const participant of room.remoteParticipants.values()){for(const publication of participant.audioTrackPublications.values()){if(publication.track)attachRadioAudio(publication.track);else if(!publication.isSubscribed)await publication.setSubscribed(true)}}
   if(status&&!liveRadioAudio)status.textContent=room.remoteParticipants.size?"Connected to THOCI Radio. Waiting for the presenter audio…":"Connected to THOCI Radio room. Waiting for the presenter to go live…";
   if(button){button.disabled=false;button.textContent="Disconnect Live Radio"}
- }catch(err){if(status)status.textContent=err.message||"Could not connect to live Radio.";if(button){button.disabled=false;button.textContent="🔴 Listen to Live Radio"}}
+ }catch(err){if(status)status.textContent=err.message||"Could not connect to live Radio.";if(button){button.disabled=false;button.textContent="🔵 LISTEN TO LIVE BROADCAST"}paintLiveIndicator(radioLiveAvailable)}
 }
 
 const stationIntro="You are listening to THOCI Radio, The Heirs of Christ International. Raising Heirs, Taking Nations. Stay tuned for worship, fervent prayer, sound biblical teaching and life-transforming messages. Featuring the ministry and teachings of Apostle Professor Judah One, also known as Apostle Paul Owobamirin. THOCI Radio. Christ in you, the hope of glory.";
@@ -96,6 +116,7 @@ if(tv){
  tv.addEventListener("ended",()=>{if(radioWasPlaying){radioWasPlaying=false;player.play().catch(()=>say("TV broadcast ended. Tap Play to resume THOCI Radio."));}});
 }
 window.addEventListener("thoci:radio-recording-saved",()=>{load()});
+startRadioLiveStatus();
 window.addEventListener("thoci:media-loaded",()=>{if(!streamMode){tracks=(window.thociAudios||[]).filter(x=>/^https:\/\//i.test(x.media_url||"")&&/\.(mp3|m4a|aac|ogg|oga|wav)(?:$|[?#])/i.test(x.media_url||""));paintQueue();if(!player.src&&tracks.length)playTrack(0,false)}});
 window.addEventListener("thoci-admin-ready",()=>{const f=$("thociRadioSettingsForm");if(f)f.hidden=window.isAdmin!==true});
 if(form)form.hidden=!(window.isAdmin===true);
