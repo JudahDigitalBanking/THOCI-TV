@@ -133,9 +133,12 @@ if(tv){
 async function loadRadioSchedule(){
  let box=$("thociRadioWeeklySchedule");
  if(!box){box=document.createElement("section");box.id="thociRadioWeeklySchedule";box.style.cssText="grid-column:1/-1;width:100%;margin:24px 0;padding:18px;border:1px solid #dce6f5;border-radius:16px;background:#071b49;color:#fff";const parent=queue?.parentElement;if(parent)parent.insertBefore(box,queue);else return}
- const {data,error}=await db.from("thoci_radio_schedule").select("day_of_week,start_time,end_time,title,description,schedule_kind,starts_at,ends_at").eq("is_active",true).order("day_of_week",{ascending:true}).order("start_time",{ascending:true}).limit(120);
- if(error){box.innerHTML='<h3 style="margin-top:0;color:#f1cf7b">THOCI Radio Weekly Programme</h3><p>Programme schedule is temporarily unavailable.</p>';return}
- const days=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"],weekly=(data||[]).filter(x=>x.schedule_kind==="weekly"),archives=(data||[]).filter(x=>x.schedule_kind==="broadcast").sort((a,b)=>new Date(b.starts_at)-new Date(a.starts_at)).slice(0,5);
+ const [weeklyResult,archiveResult]=await Promise.all([
+  db.from("thoci_radio_schedule").select("day_of_week,start_time,end_time,title,description").eq("is_active",true).eq("schedule_kind","weekly").order("day_of_week",{ascending:true}).order("start_time",{ascending:true}).limit(100),
+  db.from("thoci_radio_schedule").select("title,starts_at,ends_at,media_url").eq("is_active",true).eq("schedule_kind","broadcast").order("starts_at",{ascending:false}).limit(5)
+ ]);
+ if(weeklyResult.error||archiveResult.error){box.innerHTML='<h3 style="margin-top:0;color:#f1cf7b">THOCI Radio Weekly Programme</h3><p>Programme schedule is temporarily unavailable.</p>';return}
+ const days=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"],weekly=weeklyResult.data||[],archives=archiveResult.data||[];
  const fmt=t=>String(t||"").slice(0,5);
  box.innerHTML='<h3 style="margin:0 0 12px;color:#f1cf7b">📻 THOCI RADIO • WEEKLY PROGRAMME</h3>'+days.map((day,i)=>{const items=weekly.filter(x=>Number(x.day_of_week)===i);return '<details style="border-top:1px solid #ffffff30;padding:9px 0"><summary style="font-weight:850;cursor:pointer">'+day+'</summary><div style="padding:8px 0">'+items.map(x=>'<div style="padding:6px 0"><b>'+fmt(x.start_time)+'–'+fmt(x.end_time)+' WAT</b> • '+esc(x.title)+'<div style="font-size:12px;color:#d5e3f7">'+esc(x.description||"")+'</div></div>').join("")+'</div></details>'}).join("")+(archives.length?'<h4 style="color:#f1cf7b;margin:18px 0 8px">RECENT LIVE BROADCASTS</h4>'+archives.map(x=>'<div style="padding:6px 0;border-top:1px solid #ffffff30">'+esc(x.title)+' • '+new Date(x.starts_at).toLocaleString("en-NG",{dateStyle:"medium",timeStyle:"short",timeZone:"Africa/Lagos"})+' WAT</div>').join(""):"");
 }
