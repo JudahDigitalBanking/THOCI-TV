@@ -855,12 +855,32 @@ function showShareNotice(message){
 ["shareApp","shareAppHome"].forEach(id=>{const b=document.getElementById(id);if(b)b.addEventListener("click",shareTHOCIApp)});
 (async()=>{
  try{
-  const {data,error}=await db.auth.getSession();
-  if(error)console.warn("THOCI saved session could not be read:",error);
-  if(data?.session){
-   const {data:ok,error:roleError}=await db.rpc("is_thoci_admin");
-   if(!roleError&&ok===true){
-    currentUser=data.session.user;isAdmin=true;window.isAdmin=true;window.dispatchEvent(new Event('thoci-admin-ready'));
+  let sessionResult=await db.auth.getSession();
+  if(sessionResult.error)console.warn("THOCI saved session could not be read:",sessionResult.error);
+  let session=sessionResult.data?.session||null;
+  if(session){
+   // Mobile browsers can interrupt/reload a page while the media picker is open.
+   // Retry administrator verification and refresh the saved session before showing login.
+   let verified=false,lastRoleError=null;
+   for(let attempt=0;attempt<3;attempt++){
+    const roleResult=await db.rpc("is_thoci_admin");
+    if(!roleResult.error&&roleResult.data===true){verified=true;break;}
+    lastRoleError=roleResult.error||new Error("Administrator role was not confirmed.");
+    if(attempt<2)await new Promise(resolve=>setTimeout(resolve,700*(attempt+1)));
+    const latest=await db.auth.getSession();
+    session=latest.data?.session||session;
+   }
+   if(!verified){
+    const refreshed=await db.auth.refreshSession();
+    if(!refreshed.error&&refreshed.data?.session){
+     session=refreshed.data.session;
+     const retry=await db.rpc("is_thoci_admin");
+     verified=!retry.error&&retry.data===true;
+     if(retry.error)lastRoleError=retry.error;
+    }
+   }
+   if(verified){
+    currentUser=session.user;isAdmin=true;window.isAdmin=true;window.dispatchEvent(new Event('thoci-admin-ready'));
     if(location.hash!=="#admin")history.replaceState(null,"",location.pathname+location.search+"#admin");
     $("#public").classList.add("hide");$("#admin").classList.add("active");$("#admin").style.display="block";
     $("#adminLogin").classList.add("hide");$("#adminPanel").classList.remove("hide");$("#adminPanel").style.display="block";window.dispatchEvent(new Event("thoci-admin-ready"));
@@ -873,11 +893,13 @@ function showShareNotice(message){
      console.error("THOCI restored dashboard load error",err);
      $("#adminStatus").textContent="Signed in • Some dashboard sections could not load. Use the refresh controls to retry.";
     });
-   }else if(roleError){
-    $("#loginError").textContent="Your saved session is present, but administrator verification is temporarily unavailable. Please try again shortly.";
-   }else await db.auth.signOut();
+   }else{
+    // Never revoke a saved login merely because a temporary role-check call failed.
+    console.warn("THOCI administrator verification could not be completed:",lastRoleError);
+    $("#loginError").textContent="Your saved sign-in is still on this device, but administrator verification could not complete. Check your connection and tap Sign in again; your session has not been deleted.";
+   }
   }
- }catch(err){console.error("THOCI session restoration error",err);$("#loginError").textContent="THOCI TV could not restore the saved administrator session. You can still sign in below.";}
+ }catch(err){console.error("THOCI session restoration error",err);$("#loginError").textContent="THOCI TV could not restore the administrator dashboard. Your saved sign-in has been preserved; refresh the page and try again.";}
  try{await loadPublic()}catch(err){console.error("THOCI public content load error",err);}
 })();
 go();
