@@ -11,7 +11,7 @@ const initialLiveButton=$("thociRadioLiveListenBtn");if(initialLiveButton)initia
 function paintLiveIndicator(live){
  radioLiveAvailable=!!live;
  const button=$("thociRadioLiveListenBtn"),indicator=$("thociRadioLiveIndicator");
- if(button){button.hidden=!live&&!liveRadioRoom;button.disabled=false;button.textContent=liveRadioRoom?"Disconnect Live Radio":"🔵 LISTEN TO LIVE BROADCAST";}
+ if(button){button.hidden=!live&&!liveRadioRoom;button.disabled=false;button.textContent=liveRadioRoom?"Disconnect Live Radio":"LISTEN TO LIVE BROADCAST";}
  if(indicator){indicator.hidden=!live;indicator.innerHTML=live?'<span class="thoci-radio-live-dot"></span><span>LIVE NOW</span>':"";}
 }
 async function checkRadioLive(){
@@ -23,14 +23,14 @@ async function checkRadioLive(){
   if(!sdk?.Room){paintLiveIndicator(false);return}
   const room=new sdk.Room({adaptiveStream:false,dynacast:false});
   await room.connect(credentials.serverUrl,credentials.token,{autoSubscribe:false});
-  const live=[...room.remoteParticipants.values()].some(p=>p.audioTrackPublications?.size>0);
+  const live=[...room.remoteParticipants.values()].some(p=>{const pubs=p.audioTrackPublications||new Map();return [...pubs.values()].some(pub=>pub.source==="microphone"||pub.kind==="audio"||pub.track?.kind==="audio")});
   await room.disconnect();paintLiveIndicator(live);
  }catch(error){console.debug("THOCI Radio live status check failed:",error);paintLiveIndicator(false)}
 }
 function startRadioLiveStatus(){checkRadioLive();if(liveStatusTimer)clearInterval(liveStatusTimer);liveStatusTimer=setInterval(checkRadioLive,12000);document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")checkRadioLive()});}
 async function connectLiveRadio(){
  const button=$("thociRadioLiveListenBtn"),status=$("thociRadioLiveListenStatus"),host=$("thociRadioLiveAudioHost");
- if(liveRadioRoom){try{await liveRadioRoom.disconnect()}catch{}liveRadioRoom=null;liveRadioAudio=null;if(host)host.replaceChildren();if(button)button.textContent="🔵 LISTEN TO LIVE BROADCAST";paintLiveIndicator(radioLiveAvailable);if(status)status.textContent="Disconnected from live Radio.";return}
+ if(liveRadioRoom){try{await liveRadioRoom.disconnect()}catch{}liveRadioRoom=null;liveRadioAudio=null;if(host)host.replaceChildren();if(button)button.textContent="LISTEN TO LIVE BROADCAST";paintLiveIndicator(radioLiveAvailable);if(status)status.textContent="Disconnected from live Radio.";return}
  if(button){button.disabled=true;button.textContent="Station introduction…"}
  try{
   await new Promise(resolve=>playStationIntro(resolve));
