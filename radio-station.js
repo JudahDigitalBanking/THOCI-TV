@@ -1,0 +1,61 @@
+(()=>{"use strict";
+const $=id=>document.getElementById(id),db=window.db;
+const player=$("thociRadioPlayer"),status=$("thociRadioStatus"),now=$("thociRadioNow"),queue=$("thociRadioQueue");
+if(!player||!db)return;
+let tracks=[],position=0,streamMode=false,radioWasPlaying=false;
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function say(t){if(status)status.textContent=t}
+function playTrack(i,autoplay=true){
+ if(!tracks.length){say("No published audio programmes are available yet. The administrator can upload audio in the Audio Library.");return}
+ position=(i+tracks.length)%tracks.length;const t=tracks[position];streamMode=false;
+ player.pause();player.src=t.media_url;player.loop=false;now.textContent=t.title||"THOCI Radio";
+ say("Playlist mode • "+(position+1)+" of "+tracks.length+" • On-device playback");
+ if(autoplay)player.play().catch(()=>say("Ready. Tap Play to start the THOCI Radio playlist."));
+ paintQueue();
+}
+function paintQueue(){
+ if(!queue)return;
+ queue.innerHTML=tracks.length?tracks.map((t,i)=>'<article class="card"><div class="card-body"><small>RADIO PROGRAMME '+String(i+1).padStart(2,"0")+'</small><h3>'+esc(t.title||"Untitled audio")+'</h3><button type="button" class="btn '+(i===position?"blue":"ghost")+'" data-radio-track="'+i+'">'+(i===position?"Play / Now selected":"Play programme")+'</button></div></article>').join(""):'<p class="empty">No published audio programmes are available yet.</p>';
+ queue.querySelectorAll("[data-radio-track]").forEach(b=>b.addEventListener("click",()=>playTrack(Number(b.dataset.radioTrack))));
+}
+async function load(){
+ try{
+  const [setting,audio]=await Promise.all([
+   db.from("thoci_settings").select("value").eq("key","thoci_radio_stream").maybeSingle(),
+   db.from("thoci_audios").select("id,title,media_url,published").eq("published",true).order("created_at",{ascending:true}).limit(200)
+  ]);
+  if(audio.error)throw audio.error;
+  tracks=(audio.data||[]).filter(x=>/^https:\/\//i.test(x.media_url||""));
+  paintQueue();
+  const url=setting.data?.value?.url;
+  const form=$("thociRadioSettingsForm");if(form&&url)form.elements.url.value=url;
+  if(url&&/^https:\/\//i.test(url)){
+   streamMode=true;player.pause();player.src=url;player.loop=false;now.textContent="THOCI Radio • Live stream";
+   say("Stream URL connected. Actual on-air status depends on the external radio provider transmitting.");
+  }else if(tracks.length){playTrack(0,false);say("No continuous stream is configured. Published audio is available as a listener-side playlist.");}
+  else{now.textContent="Station awaiting audio source";say("Connect an always-on stream or publish audio programmes in the THOCI Audio Library.");}
+ }catch(e){say("Radio could not load: "+(e.message||"Please refresh."));}
+}
+player.addEventListener("ended",()=>{if(!streamMode&&tracks.length)playTrack(position+1,true)});
+player.addEventListener("error",()=>say("Audio source unavailable. Check the stream or media URL."));
+player.addEventListener("play",()=>{if(streamMode)say("Radio stream playback started. Provider transmission is not independently verified.");});
+const form=$("thociRadioSettingsForm");
+form?.addEventListener("submit",async e=>{
+ e.preventDefault();if(window.isAdmin!==true){say("Only an authorised THOCI administrator can change the station source.");return}
+ const url=String(new FormData(form).get("url")||"").trim(),notice=$("thociRadioSettingsNotice");
+ if(!/^https:\/\//i.test(url)){notice.textContent="Enter a secure HTTPS audio stream URL.";notice.classList.add("show");return}
+ const {error}=await db.from("thoci_settings").upsert({key:"thoci_radio_stream",value:{url},updated_at:new Date().toISOString()},{onConflict:"key"});
+ if(error){notice.textContent="Could not save radio source: "+error.message;notice.classList.add("show");return}
+ notice.textContent="Radio stream URL saved. The external provider must remain online and actively transmit for continuous broadcasting.";notice.classList.add("show");
+ streamMode=true;player.pause();player.src=url;now.textContent="THOCI Radio • Live stream";say("Stream source configured. Tap Play to listen.");
+});
+const tv=$("liveVideo");
+if(tv){
+ tv.addEventListener("play",()=>{radioWasPlaying=!player.paused;if(radioWasPlaying)player.pause();});
+ tv.addEventListener("ended",()=>{if(radioWasPlaying){radioWasPlaying=false;player.play().catch(()=>say("TV broadcast ended. Tap Play to resume THOCI Radio."));}});
+}
+window.addEventListener("thoci:media-loaded",()=>{if(!streamMode){tracks=(window.thociAudios||[]).filter(x=>/^https:\/\//i.test(x.media_url||""));paintQueue();if(!player.src&&tracks.length)playTrack(0,false)}});
+window.addEventListener("thoci-admin-ready",()=>{const f=$("thociRadioSettingsForm");if(f)f.hidden=window.isAdmin!==true});
+if(form)form.hidden=true;
+load();
+})();
