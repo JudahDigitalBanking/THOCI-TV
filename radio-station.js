@@ -61,7 +61,7 @@ async function load(){
    db.from("thoci_audios").select("id,title,media_url,published").eq("published",true).order("created_at",{ascending:true}).limit(200)
   ]);
   if(audio.error)throw audio.error;
-  tracks=(audio.data||[]).filter(x=>/^https:\/\//i.test(x.media_url||""));
+  tracks=(audio.data||[]).filter(x=>/^https:\/\//i.test(x.media_url||"")&&/\.(mp3|m4a|aac|ogg|oga|wav)(?:$|[?#])/i.test(x.media_url||""));
   paintQueue();
   const url=setting.data?.value?.url;
   const form=$("thociRadioSettingsForm");if(form&&url)form.elements.url.value=url;
