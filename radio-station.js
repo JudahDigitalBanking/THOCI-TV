@@ -95,7 +95,7 @@ if(tv){
  tv.addEventListener("ended",()=>{if(radioWasPlaying){radioWasPlaying=false;player.play().catch(()=>say("TV broadcast ended. Tap Play to resume THOCI Radio."));}});
 }
 window.addEventListener("thoci:radio-recording-saved",()=>{load()});
-window.addEventListener("thoci:media-loaded",()=>{if(!streamMode){tracks=(window.thociAudios||[]).filter(x=>/^https:\/\//i.test(x.media_url||""));paintQueue();if(!player.src&&tracks.length)playTrack(0,false)}});
+window.addEventListener("thoci:media-loaded",()=>{if(!streamMode){tracks=(window.thociAudios||[]).filter(x=>/^https:\/\//i.test(x.media_url||"")&&/\.(mp3|m4a|aac|ogg|oga|wav)(?:$|[?#])/i.test(x.media_url||""));paintQueue();if(!player.src&&tracks.length)playTrack(0,false)}});
 window.addEventListener("thoci-admin-ready",()=>{const f=$("thociRadioSettingsForm");if(f)f.hidden=window.isAdmin!==true});
 if(form)form.hidden=!(window.isAdmin===true);
 load();
