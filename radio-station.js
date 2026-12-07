@@ -2,12 +2,12 @@
 const $=id=>document.getElementById(id),db=window.db;
 const player=$("thociRadioPlayer"),status=$("thociRadioStatus"),now=$("thociRadioNow"),queue=$("thociRadioQueue"),playBtn=$("thociRadioPlayBtn");
 if(!player||!db)return;
-let tracks=[],position=0,streamMode=false,radioWasPlaying=false,introPending=true,liveRadioRoom=null;
+let tracks=[],position=0,streamMode=false,radioWasPlaying=false,introPending=true,liveRadioRoom=null,liveRadioAudio=null;
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function say(t){if(status)status.textContent=t}
 async function connectLiveRadio(){
  const button=$("thociRadioLiveListenBtn"),status=$("thociRadioLiveListenStatus"),host=$("thociRadioLiveAudioHost");
- if(liveRadioRoom){try{await liveRadioRoom.disconnect()}catch{}liveRadioRoom=null;if(host)host.replaceChildren();if(button)button.textContent="🔴 Listen to Live Radio";if(status)status.textContent="Disconnected from live Radio.";return}
+ if(liveRadioRoom){try{await liveRadioRoom.disconnect()}catch{}liveRadioRoom=null;liveRadioAudio=null;if(host)host.replaceChildren();if(button)button.textContent="🔴 Listen to Live Radio";if(status)status.textContent="Disconnected from live Radio.";return}
  if(button){button.disabled=true;button.textContent="Station introduction…"}
  try{
   await new Promise(resolve=>playStationIntro(resolve));
@@ -15,16 +15,16 @@ async function connectLiveRadio(){
   let sdk,lastError;for(const source of ["https://cdn.jsdelivr.net/npm/livekit-client@2.25.0/+esm","https://esm.sh/livekit-client@2.25.0"]){try{sdk=await import(source);if(sdk?.Room&&sdk?.RoomEvent)break;throw new Error("LiveKit SDK loaded without required exports.")}catch(error){lastError=error;console.warn("LiveKit listener SDK source failed:",source,error)}}if(!sdk?.Room)throw new Error("Could not load the LiveKit listening library. Check your internet connection and try again. "+(lastError?.message||""));
   const response=await fetch("https://jqvwvayrjmwphgpdnrbm.supabase.co/functions/v1/thoci-livekit-token",{method:"POST",headers:{"Content-Type":"application/json","apikey":"sb_publishable_SH1gmg8dVbIFYZmiYeIDQA_ZLg8DnzP"},body:JSON.stringify({role:"viewer",identity:"thoci-radio-listener-"+crypto.randomUUID(),name:"THOCI Radio Listener",room:"thoci-radio-live"})});
   const credentials=await response.json();if(!response.ok)throw new Error(credentials.error||"Live Radio is not available.");
-  const room=new sdk.Room({adaptiveStream:true,dynacast:true});
-  room.on(sdk.RoomEvent.TrackSubscribed,(track)=>{
-   if(track.kind!=="audio")return;
-   if(host){const audio=track.attach();audio.autoplay=true;audio.controls=true;audio.style.cssText="width:100%;margin-top:10px";host.replaceChildren(audio);audio.play?.().catch(()=>{if(status)status.textContent="Connected. Tap Play on the audio control to hear the live programme."});}
-   if(status)status.textContent="🔴 Connected to THOCI Radio live. You are listening to the presenter now.";
-  });
+  const room=new sdk.Room({adaptiveStream:false,dynacast:false});
+  const attachRadioAudio=(track)=>{if(!track||track.kind!=="audio"||!host)return;try{if(liveRadioAudio)liveRadioAudio.remove();const audio=track.attach();liveRadioAudio=audio;audio.autoplay=true;audio.controls=true;audio.playsInline=true;audio.setAttribute("playsinline","");audio.style.cssText="width:100%;margin-top:10px";host.replaceChildren(audio);audio.play().then(()=>{if(status)status.textContent="🔴 Connected to THOCI Radio live. Audio is playing."}).catch(()=>{if(status)status.textContent="Connected to the live presenter. Tap Play below to enable audio."});if("mediaSession" in navigator){navigator.mediaSession.metadata=new MediaMetadata({title:"THOCI Radio Live",artist:"The Heirs of Christ International",album:"THOCI Radio"});navigator.mediaSession.playbackState="playing";}}catch(error){console.warn("THOCI Radio audio attach failed",error);if(status)status.textContent="Connected, but the audio player could not attach. Disconnect and reconnect.";}};
+  room.on(sdk.RoomEvent.TrackSubscribed,(track)=>attachRadioAudio(track));
+  room.on(sdk.RoomEvent.TrackUnsubscribed,(track)=>{try{track.detach().forEach(el=>el.remove())}catch{}liveRadioAudio=null;if(status)status.textContent="The presenter audio stopped. Waiting for the live audio track…"});
+  room.on(sdk.RoomEvent.TrackSubscriptionFailed,(sid,participant)=>{if(status)status.textContent="Could not subscribe to "+(participant?.identity||"the presenter")+" audio. Please reconnect."});
   room.on(sdk.RoomEvent.Disconnected,()=>{liveRadioRoom=null;if(host)host.replaceChildren();if(button){button.disabled=false;button.textContent="🔴 Listen to Live Radio"}if(status)status.textContent="The live Radio broadcast ended or connection was lost.";});
-  await room.connect(credentials.serverUrl,credentials.token);liveRadioRoom=room;
+  liveRadioRoom=room;await room.connect(credentials.serverUrl,credentials.token);
   player.pause();streamMode=true;
-  if(status)status.textContent="Connected to THOCI Radio. Waiting for the presenter to begin speaking…";
+  for(const participant of room.remoteParticipants.values()){for(const publication of participant.audioTrackPublications.values()){if(publication.track)attachRadioAudio(publication.track);else if(!publication.isSubscribed)await publication.setSubscribed(true)}}
+  if(status&&!liveRadioAudio)status.textContent=room.remoteParticipants.size?"Connected to THOCI Radio. Waiting for the presenter audio…":"Connected to THOCI Radio room. Waiting for the presenter to go live…";
   if(button){button.disabled=false;button.textContent="Disconnect Live Radio"}
  }catch(err){if(status)status.textContent=err.message||"Could not connect to live Radio.";if(button){button.disabled=false;button.textContent="🔴 Listen to Live Radio"}}
 }
@@ -76,7 +76,8 @@ player.addEventListener("ended",()=>{if(!streamMode&&tracks.length)playTrack(pos
 $("thociRadioLiveListenBtn")?.addEventListener("click",connectLiveRadio);
 playBtn?.addEventListener("click",()=>{if(!player.paused){player.pause();return}if(!player.src){if(tracks.length){playTrack(0,true);return}else{say("No radio stream or published audio is configured yet.");return}}speakIntroThenPlay();});
 player.addEventListener("pause",()=>{if(playBtn)playBtn.textContent="▶ Start Listening"});
-player.addEventListener("play",()=>{if(playBtn)playBtn.textContent="Ⅱ Pause Radio"});
+player.addEventListener("play",()=>{if(playBtn)playBtn.textContent="Ⅱ Pause Radio";if("mediaSession" in navigator){navigator.mediaSession.metadata=new MediaMetadata({title:now?.textContent||"THOCI Radio",artist:"The Heirs of Christ International",album:"THOCI Radio"});navigator.mediaSession.playbackState="playing";navigator.mediaSession.setActionHandler("play",()=>player.play().catch(()=>{}));navigator.mediaSession.setActionHandler("pause",()=>player.pause());}});
+player.addEventListener("pause",()=>{if("mediaSession" in navigator)navigator.mediaSession.playbackState="paused"});
 player.addEventListener("error",()=>say("Audio source unavailable. Check the stream or media URL."));
 player.addEventListener("play",()=>{if(streamMode)say("Radio stream playback started. Provider transmission is not independently verified.");});
 const form=$("thociRadioSettingsForm");
