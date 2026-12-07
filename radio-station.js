@@ -1,6 +1,6 @@
 (()=>{"use strict";
 const $=id=>document.getElementById(id),db=window.db;
-const player=$("thociRadioPlayer"),status=$("thociRadioStatus"),now=$("thociRadioNow"),queue=$("thociRadioQueue");
+const player=$("thociRadioPlayer"),status=$("thociRadioStatus"),now=$("thociRadioNow"),queue=$("thociRadioQueue"),playBtn=$("thociRadioPlayBtn");
 if(!player||!db)return;
 let tracks=[],position=0,streamMode=false,radioWasPlaying=false;
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -37,6 +37,9 @@ async function load(){
  }catch(e){say("Radio could not load: "+(e.message||"Please refresh."));}
 }
 player.addEventListener("ended",()=>{if(!streamMode&&tracks.length)playTrack(position+1,true)});
+playBtn?.addEventListener("click",()=>{if(!player.paused){player.pause();return}if(!player.src){if(tracks.length)playTrack(0,false);else{say("No radio stream or published audio is configured yet.");return}}player.play().catch(()=>say("Playback could not start. Check the audio source and try again."));});
+player.addEventListener("pause",()=>{if(playBtn)playBtn.textContent="▶ Start Listening"});
+player.addEventListener("play",()=>{if(playBtn)playBtn.textContent="Ⅱ Pause Radio"});
 player.addEventListener("error",()=>say("Audio source unavailable. Check the stream or media URL."));
 player.addEventListener("play",()=>{if(streamMode)say("Radio stream playback started. Provider transmission is not independently verified.");});
 const form=$("thociRadioSettingsForm");
@@ -56,6 +59,6 @@ if(tv){
 }
 window.addEventListener("thoci:media-loaded",()=>{if(!streamMode){tracks=(window.thociAudios||[]).filter(x=>/^https:\/\//i.test(x.media_url||""));paintQueue();if(!player.src&&tracks.length)playTrack(0,false)}});
 window.addEventListener("thoci-admin-ready",()=>{const f=$("thociRadioSettingsForm");if(f)f.hidden=window.isAdmin!==true});
-if(form)form.hidden=true;
+if(form)form.hidden=!(window.isAdmin===true);
 load();
 })();
