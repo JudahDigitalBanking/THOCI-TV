@@ -994,19 +994,25 @@ document.addEventListener('DOMContentLoaded',()=>{
    return data;
  }
  function clearRemote(){const box=$("thociLiveRemote");if(box)box.replaceChildren()}
+ let radioWakeLock=null;
+ async function releaseRadioWakeLock(){
+   try{if(radioWakeLock){await radioWakeLock.release();radioWakeLock=null;}}catch(error){console.warn("THOCI Radio wake lock release:",error);radioWakeLock=null;}
+ }
  async function startRadioStudio(){
    const button=$("thociStartRadioLive");if(button)button.disabled=true;
+   let pendingTrack=null,pendingRoom=null;
    try{
      if(!navigator.mediaDevices?.getUserMedia)throw new Error("Microphone access is unavailable. Open THOCI TV in Chrome over HTTPS.");
      const {Room,RoomEvent,createLocalAudioTrack}=await loadSDK();
      const status=$("thociRadioLiveStudioStatus");if(status)status.textContent="Requesting microphone permission…";
-     const track=await createLocalAudioTrack({echoCancellation:true,noiseSuppression:true,autoGainControl:true});
+     pendingTrack=await createLocalAudioTrack({echoCancellation:true,noiseSuppression:true,autoGainControl:true});
      const credentials=await getToken("publisher",radioRoomName);
-     const room=new Room({adaptiveStream:true,dynacast:true});
-     room.on(RoomEvent.Disconnected,()=>{const s=$("thociRadioLiveStudioStatus");if(s)s.textContent="Radio broadcast connection closed.";});
-     await room.connect(credentials.serverUrl,credentials.token);
-     await room.localParticipant.publishTrack(track);
-     radioStudioRoom=room;radioLocalTrack=track;radioMuted=false;
+     pendingRoom=new Room({adaptiveStream:false,dynacast:false});
+     pendingRoom.on(RoomEvent.Disconnected,()=>{releaseRadioWakeLock();const s=$("thociRadioLiveStudioStatus");if(s)s.textContent="Radio broadcast connection closed. Check your connection before going live again.";});
+     await pendingRoom.connect(credentials.serverUrl,credentials.token);
+     await pendingRoom.localParticipant.publishTrack(pendingTrack);
+     radioStudioRoom=pendingRoom;radioLocalTrack=pendingTrack;pendingRoom=null;pendingTrack=null;radioMuted=false;
+     try{if("wakeLock" in navigator)radioWakeLock=await navigator.wakeLock.request("screen");}catch(wakeError){console.info("Screen wake lock unavailable:",wakeError);}
      if($("thociMuteRadioMic")){$("thociMuteRadioMic").disabled=false;$("thociMuteRadioMic").textContent="Mute Radio Microphone";}
      if($("thociStopRadioLive"))$("thociStopRadioLive").disabled=false;
      if(button)button.textContent="🔴 RADIO LIVE";
@@ -1014,13 +1020,16 @@ document.addEventListener('DOMContentLoaded',()=>{
      const title=$("thociRadioLiveTitle")?.value?.trim()||"THOCI Radio Live Broadcast";
      try{
        activeRadioRecording=await recordingRequest("start",{title,room:radioRoomName});
-       if(status)status.textContent="🔴 LIVE ON THOCI RADIO. Automatic MP3 cloud recording is active. End the broadcast to finalise and publish it to the Radio playlist. Keep this page open.";
+       if(status)status.textContent="🔴 LIVE ON THOCI RADIO. Automatic MP3 cloud recording is active. Keep THOCI TV open and the phone powered. Screen-awake protection is enabled where supported; manually locking the phone may still interrupt this browser broadcast.";
      }catch(recordError){
        activeRadioRecording=null;
-       if(status)status.textContent="🔴 LIVE ON THOCI RADIO, but automatic recording did not start: "+recordError.message+". The live programme remains connected.";
+       if(status)status.textContent="🔴 LIVE ON THOCI RADIO, but automatic recording did not start: "+recordError.message+". The live programme remains connected. Keep this page open; locking the phone may interrupt the browser broadcast.";
      }
    }catch(err){
      console.error("THOCI Radio live start failed",err);
+     try{if(pendingRoom)await pendingRoom.disconnect()}catch{}
+     try{pendingTrack?.stop()}catch{}
+     await releaseRadioWakeLock();
      const status=$("thociRadioLiveStudioStatus");if(status)status.textContent=err.message||"Could not start the Radio broadcast.";
      if(button){button.disabled=false;button.textContent="🔴 GO LIVE ON RADIO ONLY";}
      try{radioLocalTrack?.stop()}catch{}radioLocalTrack=null;
@@ -1040,6 +1049,7 @@ document.addEventListener('DOMContentLoaded',()=>{
    }
    try{if(radioStudioRoom)await radioStudioRoom.disconnect()}catch{}
    radioStudioRoom=null;
+   await releaseRadioWakeLock();
    try{radioLocalTrack?.stop()}catch{}radioLocalTrack=null;radioMuted=false;
    const b=$("thociStartRadioLive");if(b){b.disabled=false;b.textContent="🔴 GO LIVE ON RADIO ONLY";}
    if($("thociStartBothLive"))$("thociStartBothLive").disabled=false;
