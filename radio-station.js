@@ -2,7 +2,7 @@
 const $=id=>document.getElementById(id),db=window.db;
 const player=$("thociRadioPlayer"),status=$("thociRadioStatus"),now=$("thociRadioNow"),queue=$("thociRadioQueue"),playBtn=$("thociRadioPlayBtn");
 if(!player||!db)return;
-let tracks=[],position=0,streamMode=false,radioWasPlaying=false,introPending=true,liveRadioRoom=null,liveRadioAudio=null,liveStatusTimer=null,radioLiveAvailable=false;
+let tracks=[],position=0,streamMode=false,externalMode=false,radioWasPlaying=false,introPending=true,liveRadioRoom=null,liveRadioAudio=null,liveStatusTimer=null,radioLiveAvailable=false;
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function say(t){if(status)status.textContent=t}
 const liveStyle=document.createElement("style");liveStyle.textContent="#thociRadioLiveIndicator{display:inline-flex;align-items:center;gap:9px;padding:8px 13px;margin:14px 0 4px;border-radius:30px;background:#e8f3ff;color:#075bb5;font-size:12px;font-weight:950;letter-spacing:.12em;border:1px solid #83c5ff}#thociRadioLiveIndicator[hidden],#thociRadioLiveListenBtn[hidden]{display:none!important}#thociRadioLiveIndicator .thoci-radio-live-dot{width:10px;height:10px;border-radius:50%;background:#0878e8;box-shadow:0 0 0 5px #0878e833;animation:thociRadioBluePulse 1.7s infinite}#thociRadioLiveListenBtn{background:#0878e8!important;color:#fff!important;border:2px solid #83c5ff!important;box-shadow:0 0 0 0 #1685ff88;animation:thociRadioBluePulse 1.7s infinite;font-weight:950;letter-spacing:.025em}#thociRadioLiveListenBtn:before{content:'';display:inline-block;width:10px;height:10px;margin-right:9px;border-radius:50%;background:#fff;box-shadow:0 0 0 4px #ffffff35;vertical-align:middle}@keyframes thociRadioBluePulse{0%{box-shadow:0 0 0 0 #1685ff88}70%{box-shadow:0 0 0 11px #1685ff00}100%{box-shadow:0 0 0 0 #1685ff00}}";
@@ -64,12 +64,22 @@ function playStationIntro(next){
 function speakIntroThenPlay(){
  playStationIntro(()=>player.play().catch(()=>say("Introduction finished. Tap Play to begin listening.")));
 }
+function youtubeId(url){try{const u=new URL(url);if(u.hostname.includes("youtu.be"))return u.pathname.split("/").filter(Boolean)[0]||"";if(u.pathname.startsWith("/embed/"))return u.pathname.split("/")[2]||"";return u.searchParams.get("v")||""}catch{return ""}}
+function externalHost(){let host=$("thociRadioExternalHost");if(!host){host=document.createElement("div");host.id="thociRadioExternalHost";host.style.cssText="width:100%;margin-top:14px;aspect-ratio:16/9;background:#020817;border-radius:12px;overflow:hidden";player.parentElement.insertBefore(host,player)}return host}
 function playTrack(i,autoplay=true){
  if(!tracks.length){say("No published audio programmes are available yet. The administrator can upload audio in the Audio Library.");return}
- position=(i+tracks.length)%tracks.length;const t=tracks[position];streamMode=false;introPending=true;
- player.pause();player.src=t.media_url;player.loop=false;now.textContent=t.title||"THOCI Radio";
- say("Playlist mode • "+(position+1)+" of "+tracks.length+" • On-device playback");
- if(autoplay)speakIntroThenPlay();
+ position=(i+tracks.length)%tracks.length;const t=tracks[position];streamMode=false;externalMode=false;introPending=true;
+ player.pause();player.loop=false;now.textContent=t.title||"THOCI Radio";
+ const videoId=youtubeId(t.media_url||"");
+ if(videoId){
+  player.removeAttribute("src");player.load();player.hidden=true;externalMode=true;
+  const host=externalHost();host.hidden=false;host.innerHTML='<iframe title="'+esc(t.title||"Radio programme")+'" src="https://www.youtube-nocookie.com/embed/'+encodeURIComponent(videoId)+'?autoplay='+(autoplay?'1':'0')+'&rel=0" style="width:100%;height:100%;border:0" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen loading="lazy"></iframe>';
+  say("Official YouTube prayer chant • Use the embedded player controls to listen.");
+ }else{
+  const host=$("thociRadioExternalHost");if(host){host.hidden=true;host.replaceChildren()}player.hidden=false;player.src=t.media_url;
+  say("Playlist mode • "+(position+1)+" of "+tracks.length+" • On-device playback");
+  if(autoplay)speakIntroThenPlay();
+ }
  paintQueue();
 }
 function paintQueue(){
@@ -95,7 +105,7 @@ async function load(){
   else{now.textContent="Station awaiting audio source";say("Connect an always-on stream or publish audio programmes in the THOCI Audio Library.");}
  }catch(e){say("Radio could not load: "+(e.message||"Please refresh."));}
 }
-player.addEventListener("ended",()=>{if(!streamMode&&tracks.length)playTrack(position+1,true)});
+player.addEventListener("ended",()=>{if(!streamMode&&!externalMode&&tracks.length)playTrack(position+1,true)});
 $("thociRadioLiveListenBtn")?.addEventListener("click",connectLiveRadio);
 playBtn?.addEventListener("click",()=>{if(!player.paused){player.pause();return}if(!player.src){if(tracks.length){playTrack(0,true);return}else{say("No radio stream or published audio is configured yet.");return}}speakIntroThenPlay();});
 player.addEventListener("pause",()=>{if(playBtn)playBtn.textContent="▶ Start Listening"});
@@ -118,8 +128,17 @@ if(tv){
  tv.addEventListener("play",()=>{radioWasPlaying=!player.paused;if(radioWasPlaying)player.pause();});
  tv.addEventListener("ended",()=>{if(radioWasPlaying){radioWasPlaying=false;player.play().catch(()=>say("TV broadcast ended. Tap Play to resume THOCI Radio."));}});
 }
-window.addEventListener("thoci:radio-recording-saved",()=>{load()});
-startRadioLiveStatus();
+async function loadRadioSchedule(){
+ let box=$("thociRadioWeeklySchedule");
+ if(!box){box=document.createElement("section");box.id="thociRadioWeeklySchedule";box.style.cssText="margin:24px 0;padding:18px;border:1px solid #dce6f5;border-radius:16px;background:#071b49;color:#fff";const parent=queue?.parentElement;if(parent)parent.insertBefore(box,queue);else return}
+ const {data,error}=await db.from("thoci_radio_schedule").select("day_of_week,start_time,end_time,title,description,schedule_kind,starts_at,ends_at").eq("is_active",true).order("day_of_week",{ascending:true}).order("start_time",{ascending:true}).limit(120);
+ if(error){box.innerHTML='<h3 style="margin-top:0;color:#f1cf7b">THOCI Radio Weekly Programme</h3><p>Programme schedule is temporarily unavailable.</p>';return}
+ const days=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"],weekly=(data||[]).filter(x=>x.schedule_kind==="weekly"),archives=(data||[]).filter(x=>x.schedule_kind==="broadcast").sort((a,b)=>new Date(b.starts_at)-new Date(a.starts_at)).slice(0,5);
+ const fmt=t=>String(t||"").slice(0,5);
+ box.innerHTML='<h3 style="margin:0 0 12px;color:#f1cf7b">📻 THOCI RADIO • WEEKLY PROGRAMME</h3>'+days.map((day,i)=>{const items=weekly.filter(x=>Number(x.day_of_week)===i);return '<details style="border-top:1px solid #ffffff30;padding:9px 0"><summary style="font-weight:850;cursor:pointer">'+day+'</summary><div style="padding:8px 0">'+items.map(x=>'<div style="padding:6px 0"><b>'+fmt(x.start_time)+'–'+fmt(x.end_time)+' WAT</b> • '+esc(x.title)+'<div style="font-size:12px;color:#d5e3f7">'+esc(x.description||"")+'</div></div>').join("")+'</div></details>'}).join("")+(archives.length?'<h4 style="color:#f1cf7b;margin:18px 0 8px">RECENT LIVE BROADCASTS</h4>'+archives.map(x=>'<div style="padding:6px 0;border-top:1px solid #ffffff30">'+esc(x.title)+' • '+new Date(x.starts_at).toLocaleString("en-NG",{dateStyle:"medium",timeStyle:"short",timeZone:"Africa/Lagos"})+' WAT</div>').join(""):"");
+}
+window.addEventListener("thoci:radio-recording-saved",()=>{load();loadRadioSchedule()});
+startRadioLiveStatus();\nloadRadioSchedule();
 window.addEventListener("thoci:media-loaded",()=>{if(!streamMode){tracks=(window.thociAudios||[]).filter(x=>/^https:\/\//i.test(x.media_url||"")&&/\.(mp3|m4a|aac|ogg|oga|wav)(?:$|[?#])/i.test(x.media_url||""));paintQueue();if(!player.src&&tracks.length)playTrack(0,false)}});
 window.addEventListener("thoci-admin-ready",()=>{const f=$("thociRadioSettingsForm");if(f)f.hidden=window.isAdmin!==true});
 if(form)form.hidden=!(window.isAdmin===true);
