@@ -10,7 +10,7 @@ async function connectLiveRadio(){
  if(liveRadioRoom){try{await liveRadioRoom.disconnect()}catch{}liveRadioRoom=null;if(host)host.replaceChildren();if(button)button.textContent="🔴 Listen to Live Radio";if(status)status.textContent="Disconnected from live Radio.";return}
  if(button){button.disabled=true;button.textContent="Connecting…"}
  try{
-  const sdk=await import("https://esm.sh/livekit-client@2.25.0");
+  let sdk,lastError;for(const source of ["https://cdn.jsdelivr.net/npm/livekit-client@2.25.0/+esm","https://esm.sh/livekit-client@2.25.0"]){try{sdk=await import(source);if(sdk?.Room&&sdk?.RoomEvent)break;throw new Error("LiveKit SDK loaded without required exports.")}catch(error){lastError=error;console.warn("LiveKit listener SDK source failed:",source,error)}}if(!sdk?.Room)throw new Error("Could not load the LiveKit listening library. Check your internet connection and try again. "+(lastError?.message||""));
   const response=await fetch("https://jqvwvayrjmwphgpdnrbm.supabase.co/functions/v1/thoci-livekit-token",{method:"POST",headers:{"Content-Type":"application/json","apikey":"sb_publishable_SH1gmg8dVbIFYZmiYeIDQA_ZLg8DnzP"},body:JSON.stringify({role:"viewer",identity:"thoci-radio-listener-"+crypto.randomUUID(),name:"THOCI Radio Listener",room:"thoci-radio-live"})});
   const credentials=await response.json();if(!response.ok)throw new Error(credentials.error||"Live Radio is not available.");
   const room=new sdk.Room({adaptiveStream:true,dynacast:true});
