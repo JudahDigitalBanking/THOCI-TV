@@ -2,9 +2,30 @@
 const $=id=>document.getElementById(id),db=window.db;
 const player=$("thociRadioPlayer"),status=$("thociRadioStatus"),now=$("thociRadioNow"),queue=$("thociRadioQueue"),playBtn=$("thociRadioPlayBtn");
 if(!player||!db)return;
-let tracks=[],position=0,streamMode=false,radioWasPlaying=false,introPending=true;
+let tracks=[],position=0,streamMode=false,radioWasPlaying=false,introPending=true,liveRadioRoom=null;
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-function say(t){if(status)status.textContent=t}
+function say(t){if(status)status.textContent=t}\nasync function connectLiveRadio(){
+ const button=$("thociRadioLiveListenBtn"),status=$("thociRadioLiveListenStatus"),host=$("thociRadioLiveAudioHost");
+ if(liveRadioRoom){try{await liveRadioRoom.disconnect()}catch{}liveRadioRoom=null;if(host)host.replaceChildren();if(button)button.textContent="🔴 Listen to Live Radio";if(status)status.textContent="Disconnected from live Radio.";return}
+ if(button){button.disabled=true;button.textContent="Connecting…"}
+ try{
+  const sdk=await import("https://esm.sh/livekit-client@2.25.0");
+  const response=await fetch("https://jqvwvayrjmwphgpdnrbm.supabase.co/functions/v1/thoci-livekit-token",{method:"POST",headers:{"Content-Type":"application/json","apikey":"sb_publishable_SH1gmg8dVbIFYZmiYeIDQA_ZLg8DnzP"},body:JSON.stringify({role:"viewer",identity:"thoci-radio-listener-"+crypto.randomUUID(),name:"THOCI Radio Listener",room:"thoci-radio-live"})});
+  const credentials=await response.json();if(!response.ok)throw new Error(credentials.error||"Live Radio is not available.");
+  const room=new sdk.Room({adaptiveStream:true,dynacast:true});
+  room.on(sdk.RoomEvent.TrackSubscribed,(track)=>{
+   if(track.kind!=="audio")return;
+   if(host){const audio=track.attach();audio.autoplay=true;audio.controls=true;audio.style.cssText="width:100%;margin-top:10px";host.replaceChildren(audio);audio.play?.().catch(()=>{if(status)status.textContent="Connected. Tap Play on the audio control to hear the live programme."});}
+   if(status)status.textContent="🔴 Connected to THOCI Radio live. You are listening to the presenter now.";
+  });
+  room.on(sdk.RoomEvent.Disconnected,()=>{liveRadioRoom=null;if(host)host.replaceChildren();if(button){button.disabled=false;button.textContent="🔴 Listen to Live Radio"}if(status)status.textContent="The live Radio broadcast ended or connection was lost.";});
+  await room.connect(credentials.serverUrl,credentials.token);liveRadioRoom=room;
+  player.pause();streamMode=true;
+  if(status)status.textContent="Connected to THOCI Radio. Waiting for the presenter to begin speaking…";
+  if(button){button.disabled=false;button.textContent="Disconnect Live Radio"}
+ }catch(err){if(status)status.textContent=err.message||"Could not connect to live Radio.";if(button){button.disabled=false;button.textContent="🔴 Listen to Live Radio"}}
+}
+
 function speakIntroThenPlay(){
  if(introPending&&window.speechSynthesis&&window.SpeechSynthesisUtterance){
   introPending=false;
@@ -44,7 +65,7 @@ async function load(){
  }catch(e){say("Radio could not load: "+(e.message||"Please refresh."));}
 }
 player.addEventListener("ended",()=>{if(!streamMode&&tracks.length)playTrack(position+1,true)});
-playBtn?.addEventListener("click",()=>{if(!player.paused){player.pause();return}if(!player.src){if(tracks.length){playTrack(0,true);return}else{say("No radio stream or published audio is configured yet.");return}}if(!streamMode)speakIntroThenPlay();else player.play().catch(()=>say("Playback could not start. Check the audio source and try again."));});
+$("thociRadioLiveListenBtn")?.addEventListener("click",connectLiveRadio);\nplayBtn?.addEventListener("click",()=>{if(!player.paused){player.pause();return}if(!player.src){if(tracks.length){playTrack(0,true);return}else{say("No radio stream or published audio is configured yet.");return}}if(!streamMode)speakIntroThenPlay();else player.play().catch(()=>say("Playback could not start. Check the audio source and try again."));});
 player.addEventListener("pause",()=>{if(playBtn)playBtn.textContent="▶ Start Listening"});
 player.addEventListener("play",()=>{if(playBtn)playBtn.textContent="Ⅱ Pause Radio"});
 player.addEventListener("error",()=>say("Audio source unavailable. Check the stream or media URL."));
