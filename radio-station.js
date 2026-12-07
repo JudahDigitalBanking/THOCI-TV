@@ -5,6 +5,9 @@ if(!player||!db)return;
 let tracks=[],position=0,streamMode=false,radioWasPlaying=false,introPending=true,liveRadioRoom=null,liveRadioAudio=null,liveStatusTimer=null,radioLiveAvailable=false;
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function say(t){if(status)status.textContent=t}
+const liveStyle=document.createElement("style");liveStyle.textContent="#thociRadioLiveListenBtn{background:#0878e8!important;color:#fff!important;border:2px solid #83c5ff!important;box-shadow:0 0 0 0 #1685ff88;animation:thociRadioBluePulse 1.7s infinite;font-weight:950;letter-spacing:.025em}#thociRadioLiveListenBtn:before{content:'';display:inline-block;width:10px;height:10px;margin-right:9px;border-radius:50%;background:#fff;box-shadow:0 0 0 4px #ffffff35;vertical-align:middle}@keyframes thociRadioBluePulse{0%{box-shadow:0 0 0 0 #1685ff88}70%{box-shadow:0 0 0 11px #1685ff00}100%{box-shadow:0 0 0 0 #1685ff00}}";
+document.head.appendChild(liveStyle);
+const initialLiveButton=$("thociRadioLiveListenBtn");if(initialLiveButton)initialLiveButton.hidden=true;
 function paintLiveIndicator(live){
  radioLiveAvailable=!!live;
  const button=$("thociRadioLiveListenBtn"),indicator=$("thociRadioLiveIndicator");
@@ -40,7 +43,7 @@ async function connectLiveRadio(){
   room.on(sdk.RoomEvent.TrackSubscribed,(track)=>attachRadioAudio(track));
   room.on(sdk.RoomEvent.TrackUnsubscribed,(track)=>{try{track.detach().forEach(el=>el.remove())}catch{}liveRadioAudio=null;if(status)status.textContent="The presenter audio stopped. Waiting for the live audio track…"});
   room.on(sdk.RoomEvent.TrackSubscriptionFailed,(sid,participant)=>{if(status)status.textContent="Could not subscribe to "+(participant?.identity||"the presenter")+" audio. Please reconnect."});
-  room.on(sdk.RoomEvent.Disconnected,()=>{liveRadioRoom=null;if(host)host.replaceChildren();if(button){button.disabled=false;button.textContent="🔵 LISTEN TO LIVE BROADCAST"}paintLiveIndicator(false);if(status)status.textContent="The live Radio broadcast ended or connection was lost.";});
+  room.on(sdk.RoomEvent.Disconnected,()=>{liveRadioRoom=null;if(host)host.replaceChildren();if(button){button.disabled=false;button.textContent="🔵 LISTEN TO LIVE BROADCAST"}paintLiveIndicator(radioLiveAvailable);if(status)status.textContent="The live Radio broadcast ended or connection was lost.";});
   liveRadioRoom=room;await room.connect(credentials.serverUrl,credentials.token);
   player.pause();streamMode=true;
   for(const participant of room.remoteParticipants.values()){for(const publication of participant.audioTrackPublications.values()){if(publication.track)attachRadioAudio(publication.track);else if(!publication.isSubscribed)await publication.setSubscribed(true)}}
