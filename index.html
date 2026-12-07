@@ -916,7 +916,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  let sdk=null,studioRoom=null,viewerRoom=null,localTracks=[],videoTrack=null,audioTrack=null,muted=false,cameraFacing="environment",activeRecording=null,activeFacebookRelay=null,socialSetupMessage="";
  const roomName="thoci-tv-main";
  const radioRoomName="thoci-radio-live";
- let radioStudioRoom=null,radioLocalTrack=null,radioMuted=false;
+ let radioStudioRoom=null,radioLocalTrack=null,radioMuted=false,activeRadioRecording=null;
  const audienceUrl="https://jqvwvayrjmwphgpdnrbm.supabase.co/functions/v1/thoci-audience";
  const visitorKey="thoci-tv-audience-visitor-v1",sessionKey="thoci-tv-audience-session-v1";
  let audienceTimer=null,audienceStartedAt=0;
@@ -989,7 +989,14 @@ document.addEventListener('DOMContentLoaded',()=>{
      if($("thociStopRadioLive"))$("thociStopRadioLive").disabled=false;
      if(button)button.textContent="🔴 RADIO LIVE";
      if($("thociStartBothLive"))$("thociStartBothLive").disabled=true;
-     if(status)status.textContent="🔴 LIVE ON THOCI RADIO. Your microphone is broadcasting audio only. Keep this page open and your phone powered.";
+     const title=$("thociRadioLiveTitle")?.value?.trim()||"THOCI Radio Live Broadcast";
+     try{
+       activeRadioRecording=await recordingRequest("start",{title,room:radioRoomName});
+       if(status)status.textContent="🔴 LIVE ON THOCI RADIO. Automatic MP3 cloud recording is active. End the broadcast to finalise and publish it to the Radio playlist. Keep this page open.";
+     }catch(recordError){
+       activeRadioRecording=null;
+       if(status)status.textContent="🔴 LIVE ON THOCI RADIO, but automatic recording did not start: "+recordError.message+". The live programme remains connected.";
+     }
    }catch(err){
      console.error("THOCI Radio live start failed",err);
      const status=$("thociRadioLiveStudioStatus");if(status)status.textContent=err.message||"Could not start the Radio broadcast.";
@@ -998,6 +1005,17 @@ document.addEventListener('DOMContentLoaded',()=>{
    }
  }
  async function stopRadioStudio(){
+   let message="Radio broadcast ended. Your microphone is off.";
+   if(activeRadioRecording){
+     const saved=activeRadioRecording;
+     const status=$("thociRadioLiveStudioStatus");if(status)status.textContent="Ending Radio broadcast and saving the MP3 to the Radio playlist. Please keep this page open…";
+     try{
+       const result=await recordingRequest("stop",{egressId:saved.egressId,filepath:saved.filepath,title:saved.title,room:radioRoomName});
+       message=result.message||"Radio recording saved to the THOCI Radio playlist.";
+       window.dispatchEvent(new Event("thoci:radio-recording-saved"));
+     }catch(recordError){message="Radio broadcast ended, but its recording needs attention: "+recordError.message;}
+     activeRadioRecording=null;
+   }
    try{if(radioStudioRoom)await radioStudioRoom.disconnect()}catch{}
    radioStudioRoom=null;
    try{radioLocalTrack?.stop()}catch{}radioLocalTrack=null;radioMuted=false;
@@ -1005,7 +1023,7 @@ document.addEventListener('DOMContentLoaded',()=>{
    if($("thociStartBothLive"))$("thociStartBothLive").disabled=false;
    if($("thociMuteRadioMic")){$("thociMuteRadioMic").disabled=true;$("thociMuteRadioMic").textContent="Mute Radio Microphone";}
    if($("thociStopRadioLive"))$("thociStopRadioLive").disabled=true;
-   const status=$("thociRadioLiveStudioStatus");if(status)status.textContent="Radio broadcast ended. Your microphone is off.";
+   const status=$("thociRadioLiveStudioStatus");if(status)status.textContent=message;
  }
  async function startBothStudios(){
    const both=$("thociStartBothLive");if(both)both.disabled=true;
@@ -1194,6 +1212,7 @@ document.addEventListener('DOMContentLoaded',()=>{
    catch(err){studioStatus("Microphone control failed: "+err.message,true)}
  }
  async function stopStudio(){
+   if(radioStudioRoom)await stopRadioStudio();
    let archiveMessage="Broadcast ended. Camera and microphone have been switched off.";
    if(activeFacebookRelay){try{await facebookRelayRequest("stop",{egressId:activeFacebookRelay.egressId});archiveMessage+=" Social simulcast stop requested.";}catch(socialError){archiveMessage+=" Social simulcast stop needs attention: "+socialError.message;}activeFacebookRelay=null;}
    if(activeRecording){
