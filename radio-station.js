@@ -2,15 +2,22 @@
 const $=id=>document.getElementById(id),db=window.db;
 const player=$("thociRadioPlayer"),status=$("thociRadioStatus"),now=$("thociRadioNow"),queue=$("thociRadioQueue"),playBtn=$("thociRadioPlayBtn");
 if(!player||!db)return;
-let tracks=[],position=0,streamMode=false,radioWasPlaying=false;
+let tracks=[],position=0,streamMode=false,radioWasPlaying=false,introPending=true;
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function say(t){if(status)status.textContent=t}
+function speakIntroThenPlay(){
+ if(introPending&&window.speechSynthesis&&window.SpeechSynthesisUtterance){
+  introPending=false;
+  try{window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance("You are listening to THOCI Radio, The Heirs of Christ International. Raising Heirs, Taking Nations. Stay tuned for worship, fervent prayer, sound biblical teaching and life-transforming messages. Featuring the ministry and teachings of Apostle Professor Judah One, also known as Apostle Paul Owobamirin. THOCI Radio. Christ in you, the hope of glory.");u.rate=0.96;u.pitch=0.95;u.onend=()=>player.play().catch(()=>say("Introduction finished. Tap Play to begin listening."));u.onerror=()=>player.play().catch(()=>say("Tap Play to begin listening."));window.speechSynthesis.speak(u);return;}catch(e){introPending=false;}
+ }
+ player.play().catch(()=>say("Playback could not start. Check the audio source and try again."));
+}
 function playTrack(i,autoplay=true){
  if(!tracks.length){say("No published audio programmes are available yet. The administrator can upload audio in the Audio Library.");return}
- position=(i+tracks.length)%tracks.length;const t=tracks[position];streamMode=false;
+ position=(i+tracks.length)%tracks.length;const t=tracks[position];streamMode=false;if(position===0)introPending=true;
  player.pause();player.src=t.media_url;player.loop=false;now.textContent=t.title||"THOCI Radio";
  say("Playlist mode • "+(position+1)+" of "+tracks.length+" • On-device playback");
- if(autoplay)player.play().catch(()=>say("Ready. Tap Play to start the THOCI Radio playlist."));
+ if(autoplay)speakIntroThenPlay();
  paintQueue();
 }
 function paintQueue(){
@@ -37,7 +44,7 @@ async function load(){
  }catch(e){say("Radio could not load: "+(e.message||"Please refresh."));}
 }
 player.addEventListener("ended",()=>{if(!streamMode&&tracks.length)playTrack(position+1,true)});
-playBtn?.addEventListener("click",()=>{if(!player.paused){player.pause();return}if(!player.src){if(tracks.length)playTrack(0,false);else{say("No radio stream or published audio is configured yet.");return}}player.play().catch(()=>say("Playback could not start. Check the audio source and try again."));});
+playBtn?.addEventListener("click",()=>{if(!player.paused){player.pause();return}if(!player.src){if(tracks.length){playTrack(0,true);return}else{say("No radio stream or published audio is configured yet.");return}}if(!streamMode)speakIntroThenPlay();else player.play().catch(()=>say("Playback could not start. Check the audio source and try again."));});
 player.addEventListener("pause",()=>{if(playBtn)playBtn.textContent="▶ Start Listening"});
 player.addEventListener("play",()=>{if(playBtn)playBtn.textContent="Ⅱ Pause Radio"});
 player.addEventListener("error",()=>say("Audio source unavailable. Check the stream or media URL."));
