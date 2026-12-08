@@ -27,7 +27,32 @@ window.db=window.supabase.createClient("https://jqvwvayrjmwphgpdnrbm.supabase.co
 <a class="portal-brand" href="./index.html"><img src="https://jqvwvayrjmwphgpdnrbm.supabase.co/storage/v1/object/public/thoci-media/homepage-slides/e51c9464-35dc-44fc-b167-c2dddf423eb9-85958.png" alt="THOCI logo"><span>HEIRS ONLINE CHURCH<small>THE GLOBAL ONLINE CONGREGATION</small></span></a>
 <div class="portal-links"><a href="./index.html">THOCI TV Home</a><a href="./index.html#live">Watch Live TV</a><a href="./advertise.html">Advertise on THOCI TV</a></div>
 </nav></header>
-<main id="public"></main>
+<main id="public"><section class="citizen-welcome" style="max-width:1160px;margin:22px auto 0;padding:22px 24px;border-radius:18px;background:linear-gradient(120deg,#071b49,#123c79);color:#fff;box-shadow:0 12px 30px #071b4920">
+<div style="font-size:11px;font-weight:800;letter-spacing:.14em;color:#d9b65d">CONNECT WITH THOCI</div>
+<h1 style="font:700 clamp(25px,4vw,36px)/1.15 Georgia,serif;margin:8px 0">There is a place for you in the Heirs family.</h1>
+<p style="margin:0;color:#e3eaf6">⛪ Heirs Online Church <span style="color:#d9b65d">|</span> Become Citizen</p>
+<p style="margin:7px 0 15px;color:#dce6f7">Worship and fellowship together.</p>
+<a href="#heirs-online-church" id="becomeCitizenCta" style="display:inline-block;background:#d9b65d;color:#071b49;text-decoration:none;font-weight:900;letter-spacing:.04em;padding:12px 20px;border-radius:10px">BECOME CITIZEN</a>
+</section>
+</main>
 <footer class="portal-footer">The Heirs Of Christ International · Heirs Online Church<br>One Church • One Family • One Kingdom • Worldwide</footer>
 <script defer src="./heirs-online-church.js?v=60"></script>
+<script>
+(function(){
+ const apply=()=>{
+  const root=document.getElementById('heirsOnlineChurch');
+  if(!root)return false;
+  const intro=root.querySelector('.heirs-auth-copy');
+  if(intro){const h=intro.querySelector('h3');if(h)h.textContent='Become a THOCI Citizen';const p=intro.querySelector('p');if(p)p.textContent='There is a place for you in the Heirs family. Register to worship, fellowship and grow with the global Heirs family.';}
+  const title=root.querySelector('#heirsAuthTitle'),submit=root.querySelector('#heirsAuthSubmit'),toggle=root.querySelector('#heirsAuthToggle');
+  if(title)title.textContent=root.querySelector('#heirsAuthForm')?.dataset.mode==='signup'?'Become a THOCI Citizen':'Citizen sign in';
+  if(submit&&root.querySelector('#heirsAuthForm')?.dataset.mode==='signup')submit.textContent='BECOME CITIZEN';
+  if(toggle&&root.querySelector('#heirsAuthForm')?.dataset.mode!=='signup')toggle.textContent='BECOME CITIZEN';
+  return true;
+ };
+ document.addEventListener('click',e=>{if(e.target.closest('#becomeCitizenCta'))setTimeout(apply,80);});
+ const observer=new MutationObserver(apply);observer.observe(document.getElementById('public'),{childList:true,subtree:true});
+ let n=0;const timer=setInterval(()=>{if(apply()||++n>80)clearInterval(timer);},250);
+})();
+</script>
 </body></html>
