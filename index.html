@@ -235,7 +235,7 @@
 </head>
 <body>
 <div class="top">THE HEIRS OF CHRIST INTERNATIONAL <b>• RAISING HEIRS • TAKING NATIONS</b></div>
-<div class="thoci-announcement" id="thociAnnouncementBar" role="region" aria-label="THOCI TV announcements" hidden><div class="thoci-announcement-track" id="thociAnnouncementTrack"></div></div>
+<div class="thoci-announcement" id="thociAnnouncementBar" role="region" aria-label="THOCI ministry announcements"><div class="thoci-announcement-track" id="thociAnnouncementTrack" aria-live="off"></div></div>
 <header class="header"><nav class="nav">
 <a class="brand" href="#home"><img class="brand-mark" src="./logo.svg" alt="THOCI TV crest"><span>THOCI TV<small>THE HEIRS OF CHRIST INTERNATIONAL TELEVISION</small></span></a>
 <button class="menu" id="menu" aria-label="Open menu">☰</button>
@@ -1800,4 +1800,33 @@ root.addEventListener('focusin',stop);root.addEventListener('focusout',start);
 document.addEventListener('visibilitychange',()=>document.hidden?stop():start());
 reduced.addEventListener?.('change',start);show(0);
 })();
-</script><script defer src="./crusade-gallery-home.js?v=1"></script></body></html>
+</script><script defer src="./crusade-gallery-home.js?v=1"></script>
+<script>
+/* THOCI ministry-wide rotating announcement ticker */
+(()=> {
+ const bar=document.getElementById("thociAnnouncementBar");
+ const track=document.getElementById("thociAnnouncementTrack");
+ if(!bar||!track||track.dataset.ready)return;
+ track.dataset.ready="1";
+ const announcements=[
+  {text:"WELCOME TO THE HEIRS OF CHRIST INTERNATIONAL — RAISING HEIRS • TAKING NATIONS. Stay connected with the work of the ministry.",url:"#home"},
+  {text:"THOCI TV: Watch ministry programmes, biblical teachings, Prophetic Words With Judah One, testimonies and special ministry features.",url:"#live"},
+  {text:"THOCI RADIO: Tune in for worship, the Word of God, prayer, Gospel praise and life-transforming teachings.",url:"#radio"},
+  {text:"WORD ENCOUNTER: Understanding God’s Original Purpose for Family — Love and Affection. Stay connected through THOCI Radio and ministry media.",url:"#radio"},
+  {text:"BECOME A THOCI CITIZEN: Join the Heirs family, register online and take your place in worship, fellowship and service.",url:"./online-church.html"},
+  {text:"THOCI LEADERSHIP & SERVICE ACADEMY: An opportunity to grow in spiritual formation, leadership, character and kingdom service. Follow ministry updates for enrolment information.",url:"#programmes"},
+  {text:"THOCI RADIO PROGRAMME PRESENTERS: Apply to host a programme. 30 minutes ₦2,000 • 1 hour ₦5,000 • 2 hours ₦10,000. Register and request an available slot.",url:"#radio"},
+  {text:"PRAYER & COUNSELLING: You are not alone. Connect with the ministry for prayer and pastoral support.",url:"#prayer"},
+  {text:"TESTIMONIES: Share what God has done in your life. Submitted testimonies are reviewed before publication.",url:"#testimonies"},
+  {text:"MISSIONS, OUTREACHES & CRUSADES: Follow ministry activities, outreach updates and photo stories as we continue raising heirs and taking nations.",url:"#crusades"},
+  {text:"GOSPEL HYMNS, TEACHINGS & MINISTRY RESOURCES: Explore faith-building content for your daily walk with Christ.",url:"#hymns"},
+  {text:"PARTNER WITH THE WORK: Support the mission and ministry initiatives through the official THOCI giving page.",url:"#giving"}
+ ];
+ const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+ const group=()=>announcements.map(a=>'<a class="thoci-announcement-text" href="'+esc(a.url)+'">'+esc(a.text)+'</a>').join("");
+ track.innerHTML='<div class="thoci-announcement-group">'+group()+'</div><div class="thoci-announcement-group" aria-hidden="true">'+group()+'</div>';
+ track.style.animationDuration=Math.max(58,announcements.reduce((n,a)=>n+a.text.length,0)/5.2)+"s";
+ bar.hidden=false;
+})();
+</script>
+</body></html>
