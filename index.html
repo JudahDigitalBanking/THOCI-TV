@@ -1283,6 +1283,39 @@ document.addEventListener('DOMContentLoaded',()=>{
  }
  // No orientation prompt or gate: the phone may broadcast in either orientation.
  // The TV player and recording layout remain widescreen; device/browser handles rotation.
+ const TV_RECORDING_SEGMENT_MS=60*1000;
+ let tvRecordingRotationTimer=null,tvRecordingRotationBusy=false,tvRecordingShutdown=false,tvRecordingPart=1;
+ function scheduleTvRecordingRotation(){
+  if(tvRecordingRotationTimer)clearTimeout(tvRecordingRotationTimer);
+  tvRecordingRotationTimer=null;
+  if(activeRecording&&studioRoom&&!tvRecordingShutdown){
+   tvRecordingRotationTimer=setTimeout(rotateTvRecording,TV_RECORDING_SEGMENT_MS);
+  }
+ }
+ async function rotateTvRecording(){
+  if(tvRecordingRotationBusy||tvRecordingShutdown||!studioRoom||!activeRecording)return;
+  tvRecordingRotationBusy=true;
+  const previous=activeRecording;
+  try{
+   const saved=await recordingRequest("stop",{egressId:previous.egressId,filepath:previous.filepath,title:previous.title});
+   activeRecording=null;
+   window.dispatchEvent(new Event("thoci:tv-recording-saved"));
+   if(tvRecordingShutdown||!studioRoom)return;
+   const nextPart=tvRecordingPart+1;
+   const baseTitle=$("thociLiveTitle")?.value?.trim()||"THOCI TV Live Broadcast";
+   const next=await recordingRequest("start",{title:baseTitle+" — Part "+nextPart});
+   tvRecordingPart=nextPart;
+   activeRecording=next;
+   studioStatus("🔴 TV LIVE • Part "+nextPart+" recording. Previous MP4 segment has been saved automatically to the THOCI TV playlist.");
+   scheduleTvRecordingRotation();
+  }catch(error){
+   if(activeRecording===previous)activeRecording=previous;
+   console.error("THOCI automatic TV recording split failed:",error);
+   studioStatus("🔴 TV IS STILL LIVE, but automatic recording split needs attention: "+error.message+". The current recording reference has been preserved.",true);
+  }finally{
+   tvRecordingRotationBusy=false;
+  }
+ }
  async function startStudio(){
    const button=$("thociStartPhoneLive");if(button)button.disabled=true;
    try{
@@ -1306,9 +1339,11 @@ document.addEventListener('DOMContentLoaded',()=>{
      await studioRoom.connect(credentials.serverUrl,credentials.token);
      for(const track of localTracks)await studioRoom.localParticipant.publishTrack(track,track.kind==="video"?{simulcast:true}:{});
      const title=$("thociLiveTitle")?.value?.trim()||"THOCI TV Live Broadcast";
+     tvRecordingShutdown=false;tvRecordingPart=1;
      try{
        activeRecording=await recordingRequest("start",{title});
-       studioStatus("🔴 LIVE on THOCI TV. YouTube simulcast is OFF until you choose GO LIVE ON YOUTUBE. Cloud recording is active; the finished MP4 will be published to THOCI TV playlists automatically.");
+       scheduleTvRecordingRotation();
+       studioStatus("🔴 LIVE on THOCI TV. Automatic MP4 recording is split into 1-minute parts to keep files small; each completed part is added to the THOCI TV playlist.");
      }catch(recordError){
        activeRecording=null;
        studioStatus("🔴 LIVE on THOCI TV. Cloud recording did not start: "+recordError.message+". The live session remains active.",true);
@@ -1409,6 +1444,9 @@ document.addEventListener('DOMContentLoaded',()=>{
    catch(err){studioStatus("Microphone control failed: "+err.message,true)}
  }
  async function stopStudio(){
+   tvRecordingShutdown=true;
+   if(tvRecordingRotationTimer){clearTimeout(tvRecordingRotationTimer);tvRecordingRotationTimer=null;}
+   while(tvRecordingRotationBusy)await new Promise(resolve=>setTimeout(resolve,200));
    if(radioStudioRoom)await stopRadioStudio();
    let archiveMessage="Broadcast ended. Camera and microphone have been switched off.";
    if(activeYoutubeRelay){try{await stopYoutubeSimulcast();archiveMessage+=" YouTube simulcast stopped.";}catch(socialError){archiveMessage+=" YouTube simulcast stop needs attention: "+socialError.message;}}
