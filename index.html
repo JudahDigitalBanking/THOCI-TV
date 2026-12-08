@@ -1412,7 +1412,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   host.prepend(box);
   const date=document.getElementById("dpDate");date.value=new Date().toLocaleDateString("en-CA",{timeZone:"Africa/Lagos"});
   document.getElementById("dailyPropheticForm").addEventListener("submit",async e=>{
-   e.preventDefault();const notice=document.getElementById("dpNotice"),button=e.currentTarget.querySelector("button[type=submit]");button.disabled=true;notice.classList.remove("show");
+   e.preventDefault();const submittedForm=e.currentTarget;const notice=document.getElementById("dpNotice"),button=e.currentTarget.querySelector("button[type=submit]");button.disabled=true;notice.classList.remove("show");
    try{
     if(!window.db||!window.isAdmin)throw Error("Please sign in with an authorised THOCI administrator account.");
     let image_url="";
@@ -1420,7 +1420,7 @@ document.addEventListener('DOMContentLoaded',()=>{
     if(file){if(file.size>8*1024*1024)throw Error("Please choose an image smaller than 8 MB.");const ext=(file.name.split(".").pop()||"jpg").toLowerCase().replace(/[^a-z0-9]/g,"");const path="prophetic-words/"+Date.now()+"-"+crypto.randomUUID()+"."+ext;const up=await window.db.storage.from("thoci-media").upload(path,file,{upsert:false,contentType:file.type});if(up.error)throw up.error;image_url=window.db.storage.from("thoci-media").getPublicUrl(path).data.publicUrl;}
     const row={content_type:"prophetic_word",title:document.getElementById("dpTitle").value.trim(),slug:"prophetic-word-"+Date.now(),body:document.getElementById("dpBody").value.trim(),summary:"Daily prophetic word from Apostle Professor Judah One",image_url:image_url||null,word_date:date.value,published:document.getElementById("dpPublish").checked,approved:document.getElementById("dpPublish").checked};
     const result=editingId?await window.db.from("thoci_content").update(row).eq("id",editingId):await window.db.from("thoci_content").insert(row);if(result.error)throw result.error;
-    editingId=null;button.textContent="Save prophetic word";notice.textContent="Prophetic word saved successfully.";notice.classList.add("show");e.currentTarget.reset();date.value=new Date().toLocaleDateString("en-CA",{timeZone:"Africa/Lagos"});await load();await adminArchive();
+    editingId=null;button.textContent="Save prophetic word";notice.textContent="Prophetic word saved successfully.";notice.classList.add("show");submittedForm.reset();date.value=new Date().toLocaleDateString("en-CA",{timeZone:"Africa/Lagos"});await load();await adminArchive();
    }catch(err){notice.textContent="Could not save: "+(err.message||"Please check your access and try again.");notice.classList.add("show");}
    finally{button.disabled=false;}
   });
