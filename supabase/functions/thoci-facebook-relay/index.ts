@@ -32,8 +32,10 @@ function destinations(){
  const list:{name:string,url:string,key:string}[]=[];
  const fbUrl=Deno.env.get("FACEBOOK_RTMPS_URL")||"",fbKey=Deno.env.get("FACEBOOK_STREAM_KEY")||"";
  const ytUrl=Deno.env.get("YOUTUBE_RTMPS_URL")||"",ytKey=Deno.env.get("YOUTUBE_STREAM_KEY")||"";
+ const ttUrl=Deno.env.get("TIKTOK_RTMP_URL")||"",ttKey=Deno.env.get("TIKTOK_STREAM_KEY")||"";
  if(fbUrl.startsWith("rtmps://")&&fbKey&&!fbUrl.includes("?"))list.push({name:"Facebook",url:fbUrl,key:fbKey});
  if(ytUrl.startsWith("rtmps://")&&ytKey&&!ytUrl.includes("?"))list.push({name:"YouTube",url:ytUrl,key:ytKey});
+ if((ttUrl.startsWith("rtmp://")||ttUrl.startsWith("rtmps://"))&&ttKey&&!ttUrl.includes("?"))list.push({name:"TikTok",url:ttUrl,key:ttKey});
  return list;
 }
 Deno.serve(async(req:Request)=>{
@@ -44,11 +46,11 @@ Deno.serve(async(req:Request)=>{
   const key=Deno.env.get("LIVEKIT_API_KEY"),secret=Deno.env.get("LIVEKIT_API_SECRET");
   if(!key||!secret)return json({error:"The live streaming service is not connected. The LiveKit credentials must be configured by the project owner."},503);
   const payload=await req.json(),action=payload?.action,targets=destinations();
-  if(action==="status")return json({ok:true,livekitConfigured:true,destinations:targets.map(x=>x.name),facebookConfigured:targets.some(x=>x.name==="Facebook"),youtubeConfigured:targets.some(x=>x.name==="YouTube")});
+  if(action==="status")return json({ok:true,livekitConfigured:true,destinations:targets.map(x=>x.name),facebookConfigured:targets.some(x=>x.name==="Facebook"),youtubeConfigured:targets.some(x=>x.name==="YouTube"),tiktokConfigured:targets.some(x=>x.name==="TikTok")});
   const token=await adminToken(key,secret);
   if(action==="start"){
    if(Deno.env.get("THOCI_ENABLE_EGRESS_ON_FREE_PLAN")!=="true")return json({error:"Social simulcast is safely disabled. The owner must first verify the LiveKit free Build plan and its usage caps, then explicitly set THOCI_ENABLE_EGRESS_ON_FREE_PLAN=true in Supabase Edge Function Secrets."},403);
-   if(!targets.length)return json({error:"THOCI TV phone live can work without social simulcast, but no Facebook or YouTube RTMPS destination is connected. Add the destination URL and stream key as Supabase Edge Function Secrets."},503);
+   if(!targets.length)return json({error:"THOCI TV phone live can work without social simulcast, but no external RTMP destination is connected. Add the destination URL and stream key as Supabase Edge Function Secrets."},503);
    const outputs=targets.map(x=>x.url.replace(/\/$/,"")+"/"+x.key.replace(/^\//,""));
    const result=await egress("StartRoomCompositeEgress",token,{room_name:"thoci-tv-main",layout:"speaker",stream_outputs:outputs});
    if(!result.egress_id)return json({error:"LiveKit did not return a social broadcast reference."},502);
