@@ -668,6 +668,29 @@
     if(location.hash!=="#heirs-online-church")history.replaceState(null,"",location.pathname+location.search+"#heirs-online-church");
     window.scrollTo(0,0);
   }
+  window.thociOpenCitizenRegistration=()=>{
+    earlyShowChurch(true);
+    const focusForm=()=>{
+      const form=document.getElementById("heirsAuthForm");
+      if(form){
+        const name=form.elements.namedItem("name");
+        if(name){name.required=true;name.closest("label")?.style.setProperty("display","grid","important");}
+        form.dataset.mode="signup";
+        const title=document.getElementById("heirsAuthTitle");
+        const submit=document.getElementById("heirsAuthSubmit");
+        const toggle=document.getElementById("heirsAuthToggle");
+        if(title)title.textContent="Become a THOCI Citizen";
+        if(submit)submit.textContent="BECOME CITIZEN";
+        if(toggle)toggle.textContent="Already a member? Sign in";
+        form.scrollIntoView({behavior:"smooth",block:"center"});
+        name?.focus({preventScroll:true});
+        return true;
+      }
+      return false;
+    };
+    let tries=0;
+    const retry=setInterval(()=>{if(focusForm()||++tries>=30)clearInterval(retry);},150);
+  };
   document.addEventListener("click",e=>{
     const a=e.target.closest&&e.target.closest('a[href="#heirs-online-church"]');
     if(a){e.preventDefault();earlyShowChurch(true);}
