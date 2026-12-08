@@ -66,5 +66,9 @@
   }
   window.addEventListener("thoci:media-loaded",load);
   if(Array.isArray(window.thociVideos)&&window.thociVideos.length)load();
-  else setTimeout(()=>{if(!slides.length)host.hidden=true;},12000);
+  else {
+    // The database session may finish before this deferred script is evaluated.
+    // Poll briefly as a fallback so the carousel never misses the first media-loaded event.
+    let checks=0;const wait=setInterval(()=>{checks++;if(Array.isArray(window.thociVideos)&&window.thociVideos.length){clearInterval(wait);load();}else if(checks>=20){clearInterval(wait);host.hidden=true;}},600);
+  }
 })();
