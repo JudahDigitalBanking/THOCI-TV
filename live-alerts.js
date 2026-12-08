@@ -4,17 +4,17 @@ const KEY="sb_publishable_SH1gmg8dVbIFYZmiYeIDQA_ZLg8DnzP";
 const ROOMS=[{id:"tv",name:"THOCI TV",room:"thoci-tv-main",hash:"#live",button:"thociJoinLive",label:"JOIN LIVE TV",description:"Watch the live television broadcast."},{id:"radio",name:"THOCI Radio",room:"thoci-radio-live",hash:"#radio",button:"thociRadioLiveListenBtn",label:"LISTEN LIVE RADIO",description:"Listen to the live radio broadcast."}];
 let sdkPromise=null,lastSignature="",dismissedSignature=sessionStorage.getItem("thoci-live-alert-dismissed-v1")||"",timer=null,checking=false;
 const css=`
-#thociLiveAlert{position:fixed;inset:0;z-index:99999;display:none;align-items:center;justify-content:center;padding:18px;background:#061638b8;backdrop-filter:blur(5px)}
+#thociLiveAlert{position:fixed;inset:0;z-index:99999;display:none;align-items:center;justify-content:center;padding:10px;background:#061638a8;backdrop-filter:blur(5px)}
 #thociLiveAlert.show{display:flex}
-#thociLiveAlert .live-alert-card{width:min(100%,340px);max-height:calc(100dvh - 32px);overflow-y:auto;border:1px solid #e3bd63;border-radius:16px;background:linear-gradient(145deg,#071b49,#123b79);color:#fff;padding:16px;box-shadow:0 18px 55px #0008;text-align:center;animation:thociLivePop .28s ease-out}
-#thociLiveAlert .live-alert-badge{display:inline-flex;align-items:center;gap:8px;background:#c52e39;border-radius:30px;padding:7px 13px;font-size:11px;font-weight:950;letter-spacing:.16em}
-#thociLiveAlert .live-alert-dot{width:8px;height:8px;border-radius:50%;background:#fff;box-shadow:0 0 0 5px #ffffff25;animation:thociLivePulse 1.2s infinite}
-#thociLiveAlert h2{font:25px Georgia,serif;margin:10px 0 6px;color:#fff}
-#thociLiveAlert p{color:#dce7f8;margin:0 0 12px;font-size:13px;line-height:1.4}
-#thociLiveAlert .live-alert-actions{display:grid;gap:10px}
-#thociLiveAlert .live-alert-join{border:0;border-radius:9px;padding:10px 12px;background:#e6bd61;color:#111b30;font-weight:950;font-size:12px}
+#thociLiveAlert .live-alert-card{width:min(100%,290px);max-height:calc(100dvh - 24px);overflow-y:auto;border:1px solid #e3bd63;border-radius:13px;background:linear-gradient(145deg,#071b49,#123b79);color:#fff;padding:12px;box-shadow:0 12px 36px #0008;text-align:center;animation:thociLivePop .28s ease-out}
+#thociLiveAlert .live-alert-badge{display:inline-flex;align-items:center;gap:8px;background:#c52e39;border-radius:30px;padding:5px 10px;font-size:10px;font-weight:950;letter-spacing:.16em}
+#thociLiveAlert .live-alert-dot{width:7px;height:7px;border-radius:50%;background:#fff;box-shadow:0 0 0 5px #ffffff25;animation:thociLivePulse 1.2s infinite}
+#thociLiveAlert h2{font:21px Georgia,serif;margin:8px 0 5px;color:#fff}
+#thociLiveAlert p{color:#dce7f8;margin:0 0 9px;font-size:12px;line-height:1.35}
+#thociLiveAlert .live-alert-actions{display:grid;gap:7px}
+#thociLiveAlert .live-alert-join{border:0;border-radius:9px;padding:8px 10px;background:#e6bd61;color:#111b30;font-weight:950;font-size:12px}
 #thociLiveAlert .live-alert-join span{display:block;font-size:10px;font-weight:600;opacity:.78;margin-top:2px}
-#thociLiveAlert .live-alert-close{border:1px solid #ffffff55;border-radius:9px;padding:8px;background:transparent;color:#fff;font-weight:750;font-size:12px;margin-top:10px;width:100%}
+#thociLiveAlert .live-alert-close{border:1px solid #ffffff55;border-radius:9px;padding:7px;background:transparent;color:#fff;font-weight:750;font-size:11px;margin-top:8px;width:100%}
 @keyframes thociLivePop{from{opacity:0;transform:translateY(12px) scale(.97)}to{opacity:1;transform:none}}
 @keyframes thociLivePulse{50%{opacity:.45;transform:scale(.8)}}
 `;
