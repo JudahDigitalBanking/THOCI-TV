@@ -53,3 +53,11 @@ Only publish THOCI-owned, public-domain, or properly licensed sermons, worship m
 
 ## Free-only operating boundary
 The app changes and open-source integration code do not require a new paid subscription. LiveKit Cloud's free Build plan has hard usage caps; once its included allowance is exhausted, new requests fail rather than converting automatically to overage charges. Paid plans can incur metered overages. Verify the actual project plan and usage in the LiveKit dashboard before enabling egress. The owner must explicitly enable `THOCI_ENABLE_EGRESS_ON_FREE_PLAN=true` only after confirming the free plan; this code does not set that flag. Supabase Storage and any separately provisioned service also have their own limits. No paid service or new paid resource has been activated by these changes.
+
+## TikTok LIVE external RTMP readiness
+
+The secure social relay also recognises a TikTok destination when the account is granted TikTok's external streaming permission and the owner configures these Supabase Edge Function Secrets:
+- `TIKTOK_RTMP_URL` — TikTok-provided RTMP/RTMPS server URL
+- `TIKTOK_STREAM_KEY` — TikTok-provided stream key
+
+The relay never exposes these values to the browser. Its authenticated status response reports whether TikTok credentials are configured, and a start request includes TikTok alongside any configured Facebook/YouTube destinations. TikTok eligibility is controlled by TikTok; this code cannot grant RTMP access or generate a stream key. Do not configure placeholder credentials. The existing `THOCI_ENABLE_EGRESS_ON_FREE_PLAN=true` owner gate still applies before any social egress can start, and must not be enabled until the LiveKit plan and usage caps have been checked.
