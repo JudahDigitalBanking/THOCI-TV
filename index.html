@@ -206,6 +206,16 @@
 /* THOCI TV station logo watermark: visible above the main video surfaces. */
 #thociLinearPlayer,#thociLiveRemote{position:relative!important;}
 #thociLinearPlayer::after,#thociLiveRemote::after{content:"";position:absolute;z-index:100;top:12px;right:12px;width:clamp(52px,7vw,88px);height:clamp(52px,7vw,88px);background:url("./logo.svg") center/contain no-repeat;filter:drop-shadow(0 2px 7px #000b);pointer-events:none;}
+
+/* Additional homepage discovery sections inspired by ministry-site editorial structure; preserve THOCI identity and existing destinations. */
+.thoci-mandates{padding-top:42px}.thoci-mandate-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+.thoci-mandate-grid .thumb{min-height:125px;aspect-ratio:auto;font-size:34px}
+.thoci-motion{padding-top:20px}.thoci-motion-card{display:block;transition:transform .2s ease,box-shadow .2s ease}
+.thoci-motion-card:hover{transform:translateY(-3px);box-shadow:0 18px 45px #071b4920}
+.thoci-motion-card .thumb{min-height:150px;aspect-ratio:auto}
+.thoci-motion-card .card-body>b{display:inline-block;margin-top:4px}
+@media(max-width:850px){.thoci-mandate-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.thoci-mandate-grid,.thoci-motion-grid{grid-template-columns:1fr}.thoci-mandates{padding-top:28px}.thoci-mandate-grid .thumb{min-height:95px}}
 </style>
 </head>
 <body>
@@ -243,6 +253,23 @@
 </section>
 <section class="section home-founder">
  <div class="home-founder-card"><img src="https://jqvwvayrjmwphgpdnrbm.supabase.co/storage/v1/object/public/thoci-media/leadership/88e143b9-630e-4f38-a0ba-e9a604b27496-728.jpg" alt="Apostle Professor Judah One" loading="lazy"><div><div class="tag">Our founder &amp; general overseer</div><h2>Apostle Professor Judah One</h2><p class="home-founder-title">Heir General • Founder, Setman &amp; General Overseer</p><p>Leading The Heirs Of Christ International in the vision of raising heirs of Christ and taking the Gospel of Jesus Christ to the nations.</p><a class="btn blue" href="#history">Discover our history →</a></div></div>
+</section>
+<section class="section thoci-mandates" aria-labelledby="thociMandatesTitle">
+ <div class="section-head"><div><div class="tag">One Gospel • A global mandate</div><h2 id="thociMandatesTitle">The THOCI Mandate</h2><p>Growing in Christ and carrying His message into homes, communities and nations.</p></div><a class="text-btn" href="#about">Discover THOCI →</a></div>
+ <div class="grid thoci-mandate-grid">
+  <article class="card"><div class="thumb">✦</div><div class="card-body"><small>01 • GROW IN THE WORD</small><h3>Word &amp; Discipleship</h3><p>Biblical teaching and ministry resources to help believers grow in faith, character and purpose.</p><a class="text-btn" href="#watch">Explore teachings →</a></div></article>
+  <article class="card"><div class="thumb gold">🙏</div><div class="card-body"><small>02 • STAND IN PRAYER</small><h3>Prayer &amp; Intercession</h3><p>Join the ministry in prayer, share your requests and find pastoral support through the prayer desk.</p><a class="text-btn" href="#prayer">Visit prayer centre →</a></div></article>
+  <article class="card"><div class="thumb light">♫</div><div class="card-body"><small>03 • WORSHIP TOGETHER</small><h3>Worship &amp; Fellowship</h3><p>Connect through Gospel music, radio, television broadcasts and the Heirs Online Church.</p><a class="text-btn" href="./online-church.html">Join the Heirs family →</a></div></article>
+  <article class="card"><div class="thumb">🌍</div><div class="card-body"><small>04 • TAKE THE GOSPEL</small><h3>Mission &amp; Outreach</h3><p>Support Gospel outreach, international crusades and practical service to communities.</p><a class="text-btn" href="#crusades">Explore outreach →</a></div></article>
+ </div>
+</section>
+<section class="section thoci-motion" aria-labelledby="thociMotionTitle">
+ <div class="section-head"><div><div class="tag">Faith expressed in action</div><h2 id="thociMotionTitle">THOCI Ministry in Motion</h2><p>Explore the work of the ministry across media, missions and community service.</p></div></div>
+ <div class="grid thoci-motion-grid">
+  <a class="card thoci-motion-card" href="#broadcast"><div class="thumb">▶</div><div class="card-body"><small>WATCH AGAIN</small><h3>Broadcast &amp; Media</h3><p>Revisit approved ministry broadcasts, messages and special programmes.</p><b class="text-btn">Open broadcast archive →</b></div></a>
+  <a class="card thoci-motion-card" href="#crusades"><div class="thumb gold">✦</div><div class="card-body"><small>TAKING NATIONS</small><h3>International Crusades</h3><p>Discover approved crusade updates, ministry reports, photographs and videos.</p><b class="text-btn">Explore crusades →</b></div></a>
+  <a class="card thoci-motion-card" href="#humanitarian"><div class="thumb light">♡</div><div class="card-body"><small>FAITH IN SERVICE</small><h3>Humanitarian Outreach</h3><p>Learn about education support, care initiatives and community development.</p><b class="text-btn">View humanitarian work →</b></div></a>
+ </div>
 </section>
 <section class="section home-connect">
  <div class="section-head"><div><div class="tag">Be part of the mission</div><h2>Connect with THOCI</h2><p>There is a place for you in the Heirs family.</p></div></div>
