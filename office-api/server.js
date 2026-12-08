@@ -628,7 +628,7 @@ app.get("/api/radio-presenters/availability", async (req,res) => {
     if (!RADIO_PRESENTER_PRICES[duration]) return res.status(400).json({ error: "Choose 30, 60 or 120 minutes." });
     const slots = await radioAvailability(duration, 30);
     res.json({ ok: true, duration_minutes: duration, amount_ngn: RADIO_PRESENTER_PRICES[duration], slots,
-      message: slots.length ? "Available broadcast slots are shown in Nigeria time (WAT)." : "There are currently no open slots. THOCI's published 24/7 radio schedule occupies the available hours. The Radio schedule administrator must open a time window before a presenter can book." });
+      message: slots.length ? "Available broadcast slots are shown in Nigeria time (WAT)." : "There are currently no open slots in the published schedule. Please refresh later or contact the THOCI Radio desk." });
   } catch (e) { console.error("radio availability",e); res.status(500).json({ error: "Could not check the Radio schedule." }); }
 });
 app.post("/api/radio-presenters/initialize", async (req,res) => {
