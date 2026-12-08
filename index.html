@@ -216,6 +216,19 @@
 .thoci-motion-card .card-body>b{display:inline-block;margin-top:4px}
 @media(max-width:850px){.thoci-mandate-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){.thoci-mandate-grid,.thoci-motion-grid{grid-template-columns:1fr}.thoci-mandates{padding-top:28px}.thoci-mandate-grid .thumb{min-height:95px}}
+
+/* THOCI editorial-style ministry photo mosaic */
+.thoci-motion-photo-wall{display:grid;grid-template-columns:1.45fr 1fr 1fr;grid-template-rows:190px 190px;gap:12px;margin-top:22px}
+.thoci-motion-photo-wall a{position:relative;display:block;overflow:hidden;border-radius:15px;background:linear-gradient(135deg,#092452,#1b4779);min-width:0}
+.thoci-motion-photo-wall a:first-child{grid-row:span 2}
+.thoci-motion-photo-wall img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .45s ease}
+.thoci-motion-photo-wall a:hover img{transform:scale(1.055)}
+.thoci-motion-photo-wall a:after{content:"";position:absolute;inset:35% 0 0;background:linear-gradient(transparent,#03112cdd)}
+.thoci-motion-photo-wall span{position:absolute;z-index:2;left:15px;bottom:14px;color:#fff;font-size:12px;font-weight:800;letter-spacing:.08em;text-shadow:0 2px 8px #000}
+.thoci-motion-placeholder{height:100%;display:grid;place-items:center;color:#e8c36d;font-size:44px;background:radial-gradient(circle at 50% 35%,#42648d,#0a2046 70%)}
+.thoci-motion-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:14px}
+.thoci-motion-footer p{margin:0;color:var(--muted,#667085);font-size:13px}
+@media(max-width:650px){.thoci-motion-photo-wall{grid-template-columns:1fr 1fr;grid-template-rows:180px 125px 125px;gap:8px}.thoci-motion-photo-wall a:first-child{grid-column:span 2;grid-row:auto}.thoci-motion-photo-wall span{left:10px;bottom:10px;font-size:10px}.thoci-motion-placeholder{font-size:32px}}
 </style>
 </head>
 <body>
@@ -265,11 +278,14 @@
 </section>
 <section class="section thoci-motion" aria-labelledby="thociMotionTitle">
  <div class="section-head"><div><div class="tag">Faith expressed in action</div><h2 id="thociMotionTitle">THOCI Ministry in Motion</h2><p>Explore the work of the ministry across media, missions and community service.</p></div></div>
- <div class="grid thoci-motion-grid">
-  <a class="card thoci-motion-card" href="#broadcast"><div class="thumb">▶</div><div class="card-body"><small>WATCH AGAIN</small><h3>Broadcast &amp; Media</h3><p>Revisit approved ministry broadcasts, messages and special programmes.</p><b class="text-btn">Open broadcast archive →</b></div></a>
-  <a class="card thoci-motion-card" href="#crusades"><div class="thumb gold">✦</div><div class="card-body"><small>TAKING NATIONS</small><h3>International Crusades</h3><p>Discover approved crusade updates, ministry reports, photographs and videos.</p><b class="text-btn">Explore crusades →</b></div></a>
-  <a class="card thoci-motion-card" href="#humanitarian"><div class="thumb light">♡</div><div class="card-body"><small>FAITH IN SERVICE</small><h3>Humanitarian Outreach</h3><p>Learn about education support, care initiatives and community development.</p><b class="text-btn">View humanitarian work →</b></div></a>
+ <div class="thoci-motion-photo-wall" id="thociMotionPhotoWall" aria-live="polite">
+  <a class="thoci-motion-feature" href="#crusades"><div class="thoci-motion-placeholder">✦</div><span>INTERNATIONAL CRUSADES</span></a>
+  <a class="thoci-motion-tile" href="#humanitarian"><div class="thoci-motion-placeholder">♡</div><span>HUMANITARIAN OUTREACH</span></a>
+  <a class="thoci-motion-tile" href="#broadcast"><div class="thoci-motion-placeholder">▶</div><span>MINISTRY BROADCASTS</span></a>
+  <a class="thoci-motion-tile" href="#crusades"><div class="thoci-motion-placeholder">🌍</div><span>TAKING NATIONS</span></a>
+  <a class="thoci-motion-tile" href="#about"><div class="thoci-motion-placeholder">🙏</div><span>WORSHIP &amp; FELLOWSHIP</span></a>
  </div>
+ <div class="thoci-motion-footer"><p>Moments from the work of The Heirs Of Christ International.</p><a class="text-btn" href="#crusades">View all crusade photographs →</a></div>
 </section>
 <section class="section home-connect">
  <div class="section-head"><div><div class="tag">Be part of the mission</div><h2>Connect with THOCI</h2><p>There is a place for you in the Heirs family.</p></div></div>
@@ -1681,4 +1697,4 @@ root.addEventListener('focusin',stop);root.addEventListener('focusout',start);
 document.addEventListener('visibilitychange',()=>document.hidden?stop():start());
 reduced.addEventListener?.('change',start);show(0);
 })();
-</script></body></html>
+</script><script defer src="./crusade-gallery-home.js?v=1"></script></body></html>
