@@ -1,6 +1,6 @@
-const CACHE_NAME = "thoci-tv-shell-v74";
+const CACHE_NAME = "thoci-tv-shell-v75";
 const APP_SHELL = [
-  "./", "./index.html", "/tv.html", "./manifest.webmanifest",
+  "./", "./index.html", "/tv.html", "./manifest.webmanifest", "./logo.svg",
   "./international-platform.js", "./media-library.js", "./newsletter-slides.js",
   "./linear-tv.js?v=8", "./heirs-online-church.js?v=59",
   "./heirs-online-church.css?v=46", "./data-saver.js?v=4",
@@ -52,8 +52,6 @@ self.addEventListener("fetch", event => {
           const isTvPage = url.pathname.endsWith("/tv.html");
           cache.put(isTvPage ? "./tv.html" : "./index.html", fresh.clone());
         }
-        // Television Mode is a self-contained TV interface; do not inject
-        // the online-church client into this dedicated player page.
         if (url.pathname.endsWith("/tv.html")) return fresh;
         return await addChurchAssets(fresh);
       } catch (_) {
@@ -67,8 +65,6 @@ self.addEventListener("fetch", event => {
     })());
     return;
   }
-  // Always check the network first for application scripts and styles so a
-  // successful deployment cannot leave users running stale JavaScript.
   if (/\.(?:js|css)$/i.test(url.pathname)) {
     event.respondWith((async () => {
       const cache = await caches.open(CACHE_NAME);
