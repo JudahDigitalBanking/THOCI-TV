@@ -202,6 +202,10 @@
 }
 @media(prefers-reduced-motion:reduce){.thoci-photo-slide>img,.thoci-photo-dots button{transition:none!important}}
 
+
+/* THOCI TV station logo watermark: visible above the main video surfaces. */
+#thociLinearPlayer,#thociLiveRemote{position:relative!important;}
+#thociLinearPlayer::after,#thociLiveRemote::after{content:"";position:absolute;z-index:100;top:12px;right:12px;width:clamp(52px,7vw,88px);height:clamp(52px,7vw,88px);background:url("./logo.svg") center/contain no-repeat;filter:drop-shadow(0 2px 7px #000b);pointer-events:none;}
 </style>
 </head>
 <body>
