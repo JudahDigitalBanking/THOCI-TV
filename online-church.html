@@ -32,7 +32,7 @@ window.db=window.supabase.createClient("https://jqvwvayrjmwphgpdnrbm.supabase.co
 <h1 style="font:700 clamp(25px,4vw,36px)/1.15 Georgia,serif;margin:8px 0">There is a place for you in the Heirs family.</h1>
 <p style="margin:0;color:#e3eaf6">⛪ Heirs Online Church <span style="color:#d9b65d">|</span> Become Citizen</p>
 <p style="margin:7px 0 15px;color:#dce6f7">Worship and fellowship together.</p>
-<a href="#heirs-online-church" id="becomeCitizenCta" style="display:inline-block;background:#d9b65d;color:#071b49;text-decoration:none;font-weight:900;letter-spacing:.04em;padding:12px 20px;border-radius:10px">BECOME CITIZEN</a>
+<a href="#heirs-online-church" id="becomeCitizenCta" onclick="if(window.thociOpenCitizenRegistration){window.thociOpenCitizenRegistration();return false}" style="display:inline-block;background:#d9b65d;color:#071b49;text-decoration:none;font-weight:900;letter-spacing:.04em;padding:12px 20px;border-radius:10px">BECOME CITIZEN</a>
 </section>
 </main>
 <footer class="portal-footer">The Heirs Of Christ International · Heirs Online Church<br>One Church • One Family • One Kingdom • Worldwide</footer>
