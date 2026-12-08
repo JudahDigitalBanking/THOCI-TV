@@ -992,7 +992,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  window.thociRenderVisitorAdmin=loadVisitors;
  const observer=new MutationObserver(()=>{if(document.getElementById('adminPanel')&&!document.getElementById('adminPanel').classList.contains('hide'))loadVisitors();});const panel=document.getElementById('adminPanel');if(panel)observer.observe(panel,{attributes:true,attributeFilter:['class']});
 });
-</script><script defer src="./linear-tv.js?v=9"></script>
+</script><script defer src="./linear-tv.js?v=10"></script>
 <script defer src="./data-saver.js?v=4"></script>
 <script defer src="./global-data-saver.js?v=3"></script><script type="module">
 (()=> {
@@ -1701,7 +1701,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  // Recover automatically if the administrator session becomes ready after this panel script.
  setInterval(()=>{if(!busy&&document.visibilityState!=="hidden"&&statusBox?.textContent.includes("Checking Facebook"))void refresh();},3000);
 })();
-</script><script src="./radio-station.js?v=1.0.20"></script>\n<script defer src="./live-alerts.js?v=5"></script>
+</script><script src="./radio-station.js?v=1.0.21"></script>\n<script defer src="./live-alerts.js?v=5"></script>
 <script>
 (()=>{const root=document.getElementById('thociPhotoCarousel');if(!root||root.dataset.ready)return;root.dataset.ready='1';
 const slides=[...root.querySelectorAll('.thoci-photo-slide')],dots=root.querySelector('#thociPhotoDots');let index=0,timer=null;
