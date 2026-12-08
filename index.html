@@ -1006,7 +1006,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  const roomName="thoci-tv-main";
  const radioRoomName="thoci-radio-live";
  let radioStudioRoom=null,radioLocalTrack=null,radioMuted=false,activeRadioRecording=(()=>{try{return JSON.parse(localStorage.getItem('thoci-radio-pending-recording-v1')||'null')}catch{return null}})();
- if(activeRadioRecording){const retryButton=$("thociStopRadioLive");if(retryButton){retryButton.disabled=false;retryButton.textContent="RETRY SAVE MP3";}}
+ if(activeRadioRecording){const retryButton=$("thociStopRadioLive");if(retryButton){retryButton.disabled=false;retryButton.hidden=false;retryButton.textContent="RETRY SAVE MP3";}}
  const audienceUrl="https://jqvwvayrjmwphgpdnrbm.supabase.co/functions/v1/thoci-audience";
  const visitorKey="thoci-tv-audience-visitor-v1",sessionKey="thoci-tv-audience-session-v1";
  let audienceTimer=null,audienceStartedAt=0;
@@ -1165,7 +1165,7 @@ document.addEventListener('DOMContentLoaded',()=>{
        message=result.message||"Radio recording saved to the THOCI Radio playlist.";
        activeRadioRecording=null;localStorage.removeItem('thoci-radio-pending-recording-v1');
        window.dispatchEvent(new Event("thoci:radio-recording-saved"));
-     }catch(recordError){message="Radio broadcast ended, but its recording needs attention: "+recordError.message+". Your recording reference has been kept. Tap RETRY SAVE MP3 to try again.";activeRadioRecording=saved;localStorage.setItem('thoci-radio-pending-recording-v1',JSON.stringify(saved));}
+     }catch(recordError){message="Radio broadcast ended, but its recording needs attention: "+recordError.message+". Your recording reference has been kept. Tap RETRY SAVE MP3 to try again.";activeRadioRecording=saved;localStorage.setItem('thoci-radio-pending-recording-v1',JSON.stringify(saved));const retryButton=$("thociStopRadioLive");if(retryButton){retryButton.disabled=false;retryButton.textContent="RETRY SAVE MP3";}}
    }
    try{if(radioStudioRoom)await radioStudioRoom.disconnect()}catch{}
    radioStudioRoom=null;
@@ -1392,7 +1392,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  $("thociStartPhoneLive")?.addEventListener("click",startStudio);
  $("thociStartRadioLive")?.addEventListener("click",startRadioStudio);
  $("thociStartBothLive")?.addEventListener("click",startBothStudios);
- $("thociStopRadioLive")?.addEventListener("click",stopRadioStudio);
+ $("thociStopRadioLive")?.addEventListener("click",async()=>{const button=$("thociStopRadioLive");if(activeRadioRecording&&!radioStudioRoom){const saved=activeRadioRecording;if(button){button.disabled=true;button.textContent="SAVING MP3…";}const status=$("thociRadioLiveStudioStatus");if(status)status.textContent="Retrying the saved Radio recording. Please keep this page open…";try{const result=await recordingRequest("stop",{egressId:saved.egressId,filepath:saved.filepath,title:saved.title,room:radioRoomName});activeRadioRecording=null;localStorage.removeItem("thoci-radio-pending-recording-v1");if(button){button.disabled=true;button.textContent="■ END RADIO";}if(status)status.textContent=result.message||"Radio recording saved to the THOCI Radio playlist.";window.dispatchEvent(new Event("thoci:radio-recording-saved"));}catch(error){activeRadioRecording=saved;localStorage.setItem("thoci-radio-pending-recording-v1",JSON.stringify(saved));if(button){button.disabled=false;button.textContent="RETRY SAVE MP3";}if(status)status.textContent="Recording retry did not complete: "+error.message+". Your recording reference is still kept; try again later.";}return;}stopRadioStudio();});
  $("thociMuteRadioMic")?.addEventListener("click",toggleRadioMic);
  $("thociStopPhoneLive")?.addEventListener("click",stopStudio);
  $("thociSwitchPhoneCamera")?.addEventListener("click",switchCamera);
