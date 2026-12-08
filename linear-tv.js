@@ -37,7 +37,11 @@ const CURATED=[];
 function buildChannels(rows){
  const map=new Map();
  rows.concat(CURATED).forEach(v=>{const cat=(v.playlist_category||"THOCI General").trim();if(!map.has(cat))map.set(cat,[]);map.get(cat).push(v)});
- channels=[...map.entries()].map(([name,videos])=>({name,videos})).sort((a,b)=>a.name.localeCompare(b.name));
+ const advert=rows.find(v=>/Apostle Professor Judah One Welcomes You/i.test(v.title||"")&&source(v.media_url)?.kind==="video");
+ const mainContent=rows.filter(v=>!advert||v.id!==advert.id);
+ const mainPlaylist=mainContent.flatMap(v=>advert?[v,advert]:[v]);
+ const categoryChannels=[...map.entries()].map(([name,videos])=>({name,videos})).sort((a,b)=>a.name.localeCompare(b.name));
+ channels=[{name:"THOCI TV • 24/7 Main Channel",videos:mainPlaylist},...categoryChannels];
  const tabs=$("thociChannelTabs"),cards=$("thociChannelCards");
  tabs.innerHTML=channels.map((c,i)=>'<button type="button" class="btn '+(i===0?"blue":"ghost")+'" data-channel="'+i+'" style="white-space:nowrap">'+esc(c.name)+'</button>').join("");
  cards.innerHTML=channels.map((c,i)=>'<article class="card"><div class="thumb"><span>▶ THOCI TV</span></div><div class="card-body"><small>CHANNEL '+String(i+1).padStart(2,"0")+'</small><h3>'+esc(c.name)+'</h3><p>'+c.videos.length+' programmes in this playlist</p><button class="btn blue" type="button" data-channel="'+i+'">Watch channel →</button></div></article>').join("");
@@ -278,12 +282,12 @@ async function applyScheduledProgramme(){
 async function init(){
  try{
  restoreState=readTvState();
- const res=await fetch(API+"?select=id,title,speaker,media_url,created_at,published,playlist_category&published=eq.true&order=created_at.asc&limit=200",{headers:{apikey:KEY,Accept:"application/json"}});
+ const res=await fetch(API+"?select=id,title,speaker,media_url,created_at,published,playlist_category&published=eq.true&order=created_at.desc&limit=200",{headers:{apikey:KEY,Accept:"application/json"}});
  if(!res.ok)throw new Error("Playlist request failed ("+res.status+")");
  const rows=await res.json();
  const usable=rows.filter(v=>source(v.media_url));
  buildChannels(usable);
- status("Loaded "+usable.length+" published programmes. Checking the live programme schedule…");
+ status("THOCI TV 24/7 Main Channel ready • "+usable.length+" published programmes • THOCI advert follows each programme. Tap Play if your browser blocks autoplay.");
  await applyScheduledProgramme();
  if(scheduleTimer)clearInterval(scheduleTimer);scheduleTimer=setInterval(applyScheduledProgramme,15000);
  }catch(e){console.error("THOCI linear TV:",e);status("TV channels could not load. Please refresh or contact the THOCI TV administrator.",true)}
