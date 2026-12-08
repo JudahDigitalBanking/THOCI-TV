@@ -87,7 +87,7 @@ function youtubeId(url){try{const u=new URL(url);if(u.hostname.includes("youtu.b
 function externalHost(){let host=$("thociRadioExternalHost");if(!host){host=document.createElement("div");host.id="thociRadioExternalHost";host.style.cssText="width:100%;margin-top:14px;aspect-ratio:16/9;background:#020817;border-radius:12px;overflow:hidden";player.parentElement.insertBefore(host,player)}return host}
 function playTrack(i,autoplay=true){
  if(!tracks.length){say("No published audio programmes are available yet. The administrator can upload audio in the Audio Library.");return}
- position=(i+tracks.length)%tracks.length;const t=tracks[position];streamMode=false;externalMode=false;introPending=true;setNowPlaying(t.title||"THOCI Radio", "Playlist • "+(position+1)+" of "+tracks.length+" • "+(autoplay?"Starting after station introduction":"Ready to play"),autoplay);
+ position=(i+tracks.length)%tracks.length;const t=tracks[position];streamMode=false;externalMode=false;setNowPlaying(t.title||"THOCI Radio", "Playlist • "+(position+1)+" of "+tracks.length+" • "+(autoplay?"Starting after station introduction":"Ready to play"),autoplay);
  player.pause();player.loop=false;now.textContent=t.title||"THOCI Radio";
  const videoId=youtubeId(t.media_url||"");
  if(videoId){
