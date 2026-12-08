@@ -3,6 +3,21 @@ const $=id=>document.getElementById(id),db=window.db;
 const player=$("thociRadioPlayer"),status=$("thociRadioStatus"),now=$("thociRadioNow"),queue=$("thociRadioQueue"),playBtn=$("thociRadioPlayBtn");
 if(!player||!db)return;
 let tracks=[],position=0,streamMode=false,externalMode=false,radioWasPlaying=false,introPending=true,liveRadioRoom=null,liveRadioAudio=null,liveStatusTimer=null,radioLiveAvailable=false;
+function activeRadioAudio(){return liveRadioAudio||player}
+function setRadioMediaSession(title,playing){
+ if(!("mediaSession" in navigator))return;
+ try{
+  if("MediaMetadata" in window)navigator.mediaSession.metadata=new MediaMetadata({title:title||"THOCI Radio",artist:"The Heirs of Christ International",album:"THOCI Radio • Raising Heirs • Taking Nations"});
+  navigator.mediaSession.playbackState=playing?"playing":"paused";
+  for(const [action,handler] of [
+   ["play",()=>{const a=activeRadioAudio();a?.play?.().catch(()=>say("Tap Play in THOCI Radio to resume listening."));}],
+   ["pause",()=>activeRadioAudio()?.pause?.()],
+   ["stop",()=>activeRadioAudio()?.pause?.()],
+   ["seekbackward",d=>{const a=activeRadioAudio();if(a&&Number.isFinite(a.duration))a.currentTime=Math.max(0,a.currentTime-(d.seekOffset||10));}],
+   ["seekforward",d=>{const a=activeRadioAudio();if(a&&Number.isFinite(a.duration))a.currentTime=Math.min(a.duration,a.currentTime+(d.seekOffset||10));}]
+  ]){try{navigator.mediaSession.setActionHandler(action,handler)}catch{}}
+ }catch(e){console.debug("THOCI Radio media session unavailable:",e)}
+}
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function say(t){if(status)status.textContent=t}
 function ensureNowPlaying(){
@@ -58,7 +73,7 @@ async function connectLiveRadio(){
   const response=await fetch("https://jqvwvayrjmwphgpdnrbm.supabase.co/functions/v1/thoci-livekit-token",{method:"POST",headers:{"Content-Type":"application/json","apikey":"sb_publishable_SH1gmg8dVbIFYZmiYeIDQA_ZLg8DnzP"},body:JSON.stringify({role:"viewer",identity:"thoci-radio-listener-"+crypto.randomUUID(),name:"THOCI Radio Listener",room:"thoci-radio-live"})});
   const credentials=await response.json();if(!response.ok)throw new Error(credentials.error||"Live Radio is not available.");
   const room=new sdk.Room({adaptiveStream:false,dynacast:false});
-  const attachRadioAudio=(track)=>{if(!track||track.kind!=="audio"||!host)return;try{if(liveRadioAudio)liveRadioAudio.remove();const audio=track.attach();liveRadioAudio=audio;audio.autoplay=true;audio.controls=true;audio.playsInline=true;audio.setAttribute("playsinline","");audio.style.cssText="width:100%;margin-top:10px";host.replaceChildren(audio);audio.play().then(()=>{if(status)status.textContent="🔴 Connected to THOCI Radio live. Audio is playing.";setNowPlaying("THOCI Radio • LIVE BROADCAST","Live with The Heirs of Christ International",true)}).catch(()=>{if(status)status.textContent="Connected to the live presenter. Tap Play below to enable audio.";setNowPlaying("THOCI Radio • LIVE BROADCAST","Live presenter connected • Tap Play to listen",false)});if("mediaSession" in navigator){navigator.mediaSession.metadata=new MediaMetadata({title:"THOCI Radio Live",artist:"The Heirs of Christ International",album:"THOCI Radio"});navigator.mediaSession.playbackState="playing";}}catch(error){console.warn("THOCI Radio audio attach failed",error);if(status)status.textContent="Connected, but the audio player could not attach. Disconnect and reconnect.";}};
+  const attachRadioAudio=(track)=>{if(!track||track.kind!=="audio"||!host)return;try{if(liveRadioAudio)liveRadioAudio.remove();const audio=track.attach();liveRadioAudio=audio;audio.autoplay=true;audio.controls=true;audio.playsInline=true;audio.setAttribute("playsinline","");audio.setAttribute("preload","auto");audio.setAttribute("aria-label","THOCI Radio live audio");audio.style.cssText="width:100%;margin-top:10px";audio.addEventListener("play",()=>setRadioMediaSession("THOCI Radio • LIVE BROADCAST",true));audio.addEventListener("pause",()=>setRadioMediaSession("THOCI Radio • LIVE BROADCAST",false));audio.addEventListener("ended",()=>setRadioMediaSession("THOCI Radio • LIVE BROADCAST",false));host.replaceChildren(audio);audio.play().then(()=>{if(status)status.textContent="🔴 Connected to THOCI Radio live. Audio is playing.";setNowPlaying("THOCI Radio • LIVE BROADCAST","Live with The Heirs of Christ International",true)}).catch(()=>{if(status)status.textContent="Connected to the live presenter. Tap Play below to enable audio.";setNowPlaying("THOCI Radio • LIVE BROADCAST","Live presenter connected • Tap Play to listen",false)});setRadioMediaSession("THOCI Radio • LIVE BROADCAST",true);}catch(error){console.warn("THOCI Radio audio attach failed",error);if(status)status.textContent="Connected, but the audio player could not attach. Disconnect and reconnect.";}};
   room.on(sdk.RoomEvent.TrackSubscribed,(track)=>attachRadioAudio(track));
   room.on(sdk.RoomEvent.TrackUnsubscribed,(track)=>{try{track.detach().forEach(el=>el.remove())}catch{}liveRadioAudio=null;if(status)status.textContent="The presenter audio stopped. Waiting for the live audio track…";setNowPlaying("Waiting for live audio…","Live broadcast connection is active",false)});
   room.on(sdk.RoomEvent.TrackSubscriptionFailed,(sid,participant)=>{if(status)status.textContent="Could not subscribe to "+(participant?.identity||"the presenter")+" audio. Please reconnect."});
@@ -130,8 +145,8 @@ player.addEventListener("ended",()=>{if(!streamMode&&!externalMode&&tracks.lengt
 $("thociRadioLiveListenBtn")?.addEventListener("click",connectLiveRadio);
 playBtn?.addEventListener("click",()=>{if(!player.paused){player.pause();return}if(!player.src){if(tracks.length){playTrack(0,true);return}else{say("No radio stream or published audio is configured yet.");return}}if(introPending){introPending=false;speakIntroThenPlay()}else player.play().catch(()=>say("Tap Play to start listening."));});
 player.addEventListener("pause",()=>{if(playBtn)playBtn.textContent="▶ Start Listening";$("thociRadioNowPlaying")?.classList.add("paused");if(!streamMode&&!externalMode&&tracks.length)setNowPlaying(tracks[position]?.title||"THOCI Radio","Playlist paused • Tap Start Listening to resume",false)});
-player.addEventListener("play",()=>{$("thociRadioNowPlaying")?.classList.remove("paused");if(playBtn)playBtn.textContent="Ⅱ Pause Radio";if(!streamMode&&!externalMode){setNowPlaying(tracks[position]?.title||"THOCI Radio","PLAYLIST PLAYING • On this device • "+(position+1)+" of "+tracks.length,true);say("THOCI Radio playlist is playing on this device. Tracks advance automatically while the player remains open.");}if("mediaSession" in navigator){navigator.mediaSession.metadata=new MediaMetadata({title:now?.textContent||"THOCI Radio",artist:"The Heirs of Christ International",album:"THOCI Radio"});navigator.mediaSession.playbackState="playing";navigator.mediaSession.setActionHandler("play",()=>player.play().catch(()=>{}));navigator.mediaSession.setActionHandler("pause",()=>player.pause());}});
-player.addEventListener("pause",()=>{if("mediaSession" in navigator)navigator.mediaSession.playbackState="paused"});
+player.addEventListener("play",()=>{$("thociRadioNowPlaying")?.classList.remove("paused");if(playBtn)playBtn.textContent="Ⅱ Pause Radio";if(!streamMode&&!externalMode){setNowPlaying(tracks[position]?.title||"THOCI Radio","PLAYLIST PLAYING • On this device • "+(position+1)+" of "+tracks.length,true);say("THOCI Radio playlist is playing on this device. Tracks advance automatically while the player remains open.");}setRadioMediaSession(now?.textContent||"THOCI Radio",true);});
+player.addEventListener("pause",()=>{if(!liveRadioAudio)setRadioMediaSession(now?.textContent||"THOCI Radio",false)});
 player.addEventListener("error",()=>{if(streamMode||externalMode){say("Audio source unavailable. Check the stream or media URL.");return}say("This track is unavailable. Moving to the next playlist item…");if(tracks.length>1)setTimeout(()=>playTrack(position+1,true),1400);});
 player.addEventListener("play",()=>{if(streamMode)say("Radio stream playback started. Provider transmission is not independently verified.");});
 const form=$("thociRadioSettingsForm");
@@ -144,7 +159,7 @@ form?.addEventListener("submit",async e=>{
  notice.textContent="Radio stream URL saved. The external provider must remain online and actively transmit for continuous broadcasting.";notice.classList.add("show");
  streamMode=true;player.pause();player.src=url;now.textContent="THOCI Radio • Live stream";say("Stream source configured. Tap Play to listen.");
 });
-ensureNowPlaying();
+ensureNowPlaying();\nsetRadioMediaSession("THOCI Radio",false);
 const tv=$("liveVideo");
 if(tv){
  tv.addEventListener("play",()=>{radioWasPlaying=!player.paused;if(radioWasPlaying)player.pause();});
