@@ -41,3 +41,11 @@ The existing `thoci-facebook-relay` Edge Function is a ministry-admin RTMP relay
 ## Release gate
 
 This feature is not production-ready until Meta App ID/secret are configured securely, the required permissions are approved for Live mode, the OAuth callback and token storage are deployed, and a real test Page broadcast has been started and stopped successfully.
+
+## Official Meta references checked (December 2026)
+
+- [Page Live Videos API](https://developers.facebook.com/docs/graph-api/reference/page/live_videos/) — creates a Page Live Video and returns RTMPS ingest URLs; Meta also documents the 60-day account and 100-follower eligibility thresholds.
+- [User Accounts / managed Pages](https://developers.facebook.com/docs/graph-api/reference/user/accounts/) — lists Pages a person has a role on.
+- [Page Videos API requirements](https://developers.facebook.com/docs/graph-api/reference/page/videos/) — confirms Page publishing requires a Page token and the relevant Page content task and permissions.
+
+Use the exact currently supported Graph API version and verify permissions in the Meta App Dashboard before implementation; do not assume a permission is approved merely because it is listed in code.
