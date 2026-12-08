@@ -1411,7 +1411,7 @@ document.addEventListener('DOMContentLoaded',()=>{
     "apostle professor judah one","prophetess aduragbemi judah",
     "reverend mother olufunke owobamirin","pastor samuel olaniyi",
     "elder olugboyega owobamirin","pastor abidemi david",
-    "pastor foluke odewole","pastor vera johnston","prophetess diane mack"
+    "pastor foluke odewole","prophetess vera johnston","prophetess diane mack"
   ];
   const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const role=x=>x.summary||"THOCI Ministry Leadership";
@@ -1422,8 +1422,8 @@ document.addEventListener('DOMContentLoaded',()=>{
     if(!res.ok) throw new Error("Directory service returned HTTP "+res.status);
     const rows=await res.json();
     rows.sort((a,b)=>{
-      const ai=hierarchy.findIndex(n=>(a.title||"").toLowerCase().includes(n));
-      const bi=hierarchy.findIndex(n=>(b.title||"").toLowerCase().includes(n));
+      const ai=hierarchy.findIndex(n=>((a.title||"")+" "+(a.summary||"")).toLowerCase().includes(n));
+      const bi=hierarchy.findIndex(n=>((b.title||"")+" "+(b.summary||"")).toLowerCase().includes(n));
       return (ai<0?999:ai)-(bi<0?999:bi);
     });
     if(!rows.length){target.innerHTML='<p class="empty">No approved and published leadership profiles are currently available.</p>';return;}
