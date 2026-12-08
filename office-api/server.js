@@ -761,9 +761,11 @@ function tvLocalDateTime(dayOffset, minute) {
 }
 async function tvAvailability(duration, days = 30) {
   const now = new Date();
+  const horizon = new Date(now.getTime() + days * 24 * 60 * 60 * 1000).toISOString();
   const { data: dated, error: datedError } = await db.from("thoci_broadcast_schedule")
     .select("starts_at,ends_at").eq("published", true).in("status", ["scheduled","live"])
-    .gte("ends_at", now.toISOString()).limit(2000);
+    .gte("ends_at", now.toISOString()).lte("starts_at", horizon)
+    .order("starts_at", { ascending: true }).limit(2000);
   if (datedError) throw datedError;
   const cutoff = new Date(Date.now() - 15 * 60 * 1000).toISOString();
   await db.from("thoci_tv_presenter_bookings").update({ status: "cancelled", payment_status: "failed", updated_at: new Date().toISOString() })
