@@ -738,5 +738,170 @@ app.patch("/api/radio-presenters/admin/:id", async (req,res) => {
   } catch(e){console.error("radio presenter admin update",e);res.status(500).json({error:"Could not update booking."});}
 });
 
+const TV_PRESENTER_PRICES = { 30: 2000, 60: 5000, 120: 10000 };
+const TV_TZ = "Africa/Lagos";
+const tvTokenHash = async value => {
+  const bytes = new TextEncoder().encode(String(value));
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  return [...new Uint8Array(digest)].map(x => x.toString(16).padStart(2, "0")).join("");
+};
+const tvDayKey = date => new Intl.DateTimeFormat("en-CA", { timeZone: TV_TZ, year: "numeric", month: "2-digit", day: "2-digit" }).format(date);
+const tvParts = date => {
+  const p = new Intl.DateTimeFormat("en-GB", { timeZone: TV_TZ, weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(date);
+  const get = t => p.find(x => x.type === t)?.value;
+  return { day: ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].indexOf(get("weekday")), minute: Number(get("hour")) * 60 + Number(get("minute")) };
+};
+function tvLocalDateTime(dayOffset, minute) {
+  const now = new Date(), localToday = tvDayKey(now);
+  const [y,m,d] = localToday.split("-").map(Number);
+  const date = new Date(Date.UTC(y, m - 1, d + dayOffset));
+  const day = date.toISOString().slice(0,10);
+  const hh = String(Math.floor(minute / 60)).padStart(2,"0"), mm = String(minute % 60).padStart(2,"0");
+  return new Date(day + "T" + hh + ":" + mm + ":00+01:00");
+}
+async function tvAvailability(duration, days = 30) {
+  const now = new Date();
+  const { data: dated, error: datedError } = await db.from("thoci_broadcast_schedule")
+    .select("starts_at,ends_at").eq("published", true).in("status", ["scheduled","live"])
+    .gte("ends_at", now.toISOString()).limit(2000);
+  if (datedError) throw datedError;
+  const cutoff = new Date(Date.now() - 15 * 60 * 1000).toISOString();
+  await db.from("thoci_tv_presenter_bookings").update({ status: "cancelled", payment_status: "failed", updated_at: new Date().toISOString() })
+    .eq("status", "pending_payment").lt("created_at", cutoff);
+  const { data: bookings, error: bookingError } = await db.from("thoci_tv_presenter_bookings")
+    .select("starts_at,ends_at,status").in("status", ["pending_payment","scheduled","live"]).gte("ends_at", now.toISOString()).limit(1000);
+  if (bookingError) throw bookingError;
+  const overlap = (a,b,c,d) => a < d && c < b;
+  const slots = [];
+  for (let offset = 1; offset <= days; offset++) {
+    for (let minute = 360; minute < 1320; minute += 30) {
+      if (minute + duration > 1320) continue;
+      const start = tvLocalDateTime(offset, minute), end = tvLocalDateTime(offset, minute + duration);
+      const busy = (dated || []).some(row => overlap(start.getTime(),end.getTime(),new Date(row.starts_at).getTime(),new Date(row.ends_at).getTime())) ||
+        (bookings || []).some(row => overlap(start.getTime(),end.getTime(),new Date(row.starts_at).getTime(),new Date(row.ends_at).getTime()));
+      if (!busy && start > now) slots.push({ starts_at:start.toISOString(), ends_at:end.toISOString(),
+        label:start.toLocaleString("en-NG",{timeZone:TV_TZ,weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})+" WAT" });
+    }
+  }
+  return slots.slice(0,120);
+}
+app.get("/api/tv-presenters/availability", async (req,res) => {
+  try {
+    if (!db) return res.status(503).json({ error: "TV booking is temporarily unavailable." });
+    const duration = Number(req.query.duration || 30);
+    if (!TV_PRESENTER_PRICES[duration]) return res.status(400).json({ error: "Choose 30, 60 or 120 minutes." });
+    const slots = await tvAvailability(duration, 30);
+    res.json({ ok: true, duration_minutes: duration, amount_ngn: TV_PRESENTER_PRICES[duration], slots,
+      message: slots.length ? "Available broadcast slots are shown in Nigeria time (WAT)." : "There are currently no open slots in the published schedule. Please refresh later or contact the THOCI TV desk." });
+  } catch (e) { console.error("tv availability",e); res.status(500).json({ error: "Could not check the TV schedule." }); }
+});
+app.post("/api/tv-presenters/initialize", async (req,res) => {
+  let bookingId = null;
+  try {
+    if (!db || !PAYSTACK_KEY) return res.status(503).json({ error: "TV presenter payments are not configured." });
+    const b = req.body || {};
+    const name = String(b.name || "").trim(), email = String(b.email || "").trim().toLowerCase();
+    const phone = String(b.phone || "").trim(), title = String(b.title || "").trim(), description = String(b.description || "").trim();
+    const duration = Number(b.duration_minutes), start = new Date(b.starts_at);
+    if (name.length < 2 || name.length > 120 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254 ||
+        phone.length < 7 || phone.length > 40 || title.length < 2 || title.length > 160 || description.length > 2000 ||
+        !TV_PRESENTER_PRICES[duration] || !Number.isFinite(start.getTime()) || start <= new Date()) {
+      return res.status(400).json({ error: "Please complete all presenter details and choose a valid available slot." });
+    }
+    const slots = await tvAvailability(duration, 30);
+    const chosen = slots.find(s => new Date(s.starts_at).getTime() === start.getTime());
+    if (!chosen) return res.status(409).json({ error: "That time is no longer available. Refresh the available slots and choose another time." });
+    const accessToken = crypto.randomUUID() + crypto.randomUUID();
+    const { data: booking, error: insertError } = await db.from("thoci_tv_presenter_bookings").insert({
+      access_token_hash: await tvTokenHash(accessToken), presenter_name: name, presenter_email: email,
+      presenter_phone: phone, programme_title: title, programme_description: description,
+      duration_minutes: duration, amount_ngn: TV_PRESENTER_PRICES[duration],
+      starts_at: chosen.starts_at, ends_at: chosen.ends_at, status: "pending_payment", payment_status: "pending",
+      livekit_room: "thoci-tv-main"
+    }).select("id,amount_ngn").single();
+    if (insertError) {
+      if (insertError.code === "23P01") return res.status(409).json({ error: "Another presenter has just reserved that time. Please choose a different slot." });
+      throw insertError;
+    }
+    bookingId = booking.id;
+    const callback = "https://thoci-tv.onrender.com/tv-presenter.html?booking=" + encodeURIComponent(bookingId) + "&access=" + encodeURIComponent(accessToken);
+    const pay = await fetch("https://api.paystack.co/transaction/initialize", {
+      method: "POST", headers: { Authorization: "Bearer " + PAYSTACK_KEY, "Content-Type": "application/json" },
+      body: JSON.stringify({ email, amount: String(booking.amount_ngn * 100), currency: "NGN", callback_url: callback,
+        metadata: { purpose: "THOCI TV Presenter Booking", booking_id: bookingId, duration_minutes: duration, programme_title: title } })
+    });
+    const result = await pay.json();
+    if (!pay.ok || !result?.status || !result?.data?.authorization_url || !result?.data?.reference) throw new Error("Paystack could not initialize the booking payment.");
+    const { error: refError } = await db.from("thoci_tv_presenter_bookings").update({ payment_reference: result.data.reference, updated_at: new Date().toISOString() }).eq("id", bookingId);
+    if (refError) throw refError;
+    res.json({ ok: true, booking_id: bookingId, access_token: accessToken, authorization_url: result.data.authorization_url, reference: result.data.reference });
+  } catch (e) {
+    if (bookingId && db) await db.from("thoci_tv_presenter_bookings").update({ status: "payment_failed", payment_status: "failed" }).eq("id", bookingId);
+    console.error("tv presenter initialize",e); res.status(500).json({ error: "Could not start the booking payment. Please try again." });
+  }
+});
+app.post("/api/tv-presenters/verify", async (req,res) => {
+  try {
+    if (!db || !PAYSTACK_KEY) return res.status(503).json({ error: "Payment verification is unavailable." });
+    const id = String(req.body?.booking_id || ""), access = String(req.body?.access_token || ""), reference = String(req.body?.reference || "");
+    if (!/^[0-9a-f-]{36}$/i.test(id) || access.length < 30 || reference.length < 5) return res.status(400).json({ error: "Invalid booking verification details." });
+    const { data: booking, error } = await db.from("thoci_tv_presenter_bookings").select("*").eq("id",id).eq("access_token_hash",await tvTokenHash(access)).single();
+    if (error || !booking) return res.status(404).json({ error: "Booking not found." });
+    if (booking.payment_status === "paid" && booking.payment_reference === reference) return res.json({ ok:true, message:"Payment already verified. Your TV slot is scheduled." });
+    if (booking.payment_reference !== reference) return res.status(400).json({ error: "Payment reference does not match this booking." });
+    const verify = await fetch("https://api.paystack.co/transaction/verify/" + encodeURIComponent(reference), { headers: { Authorization: "Bearer " + PAYSTACK_KEY } });
+    const result = await verify.json(), tx = result?.data;
+    const meta = typeof tx?.metadata === "string" ? (()=>{try{return JSON.parse(tx.metadata)}catch{return {}}})() : (tx?.metadata || {});
+    if (!verify.ok || !result?.status || tx?.status !== "success" || tx?.currency !== "NGN" ||
+        Number(tx?.amount) !== booking.amount_ngn * 100 || String(tx?.reference || "") !== reference ||
+        String(meta?.booking_id || "") !== id || String(tx?.customer?.email || "").toLowerCase() !== booking.presenter_email) {
+      return res.status(402).json({ error: "A successful payment matching this exact booking could not be verified." });
+    }
+    const { error: updateError } = await db.from("thoci_tv_presenter_bookings").update({ payment_status:"paid", status:"scheduled", updated_at:new Date().toISOString() }).eq("id",id);
+    if (updateError) throw updateError;
+    const starts = new Date(booking.starts_at), ends = new Date(booking.ends_at);
+    const weekday = tvParts(starts).day;
+    const { error: scheduleError } = await db.from("thoci_broadcast_schedule").insert({
+      title:booking.programme_title, description:booking.programme_description,
+      presenter:booking.presenter_name, starts_at:booking.starts_at, ends_at:booking.ends_at,
+      category:"Paid TV Presenter Programme", source_kind:"live", published:true, status:"scheduled", media_url:null
+    });
+    if (scheduleError) {
+      await db.from("thoci_tv_presenter_bookings").update({ status:"pending_payment", payment_status:"pending" }).eq("id",id);
+      throw scheduleError;
+    }
+    res.json({ ok:true, message:"Payment verified. Your presenter programme has been added to the THOCI TV schedule.", booking:{ id, title:booking.programme_title, starts_at:booking.starts_at, ends_at:booking.ends_at, duration_minutes:booking.duration_minutes, amount_ngn:booking.amount_ngn } });
+  } catch (e) { console.error("tv presenter verify",e); res.status(500).json({ error:"Could not verify or schedule this booking. Please contact the THOCI TV desk." }); }
+});
+app.post("/api/tv-presenters/status", async (req,res) => {
+  try {
+    if (!db) return res.status(503).json({ error:"Service unavailable." });
+    const id=String(req.body?.booking_id||""), access=String(req.body?.access_token||"");
+    if (!/^[0-9a-f-]{36}$/i.test(id)||access.length<30) return res.status(400).json({error:"Invalid booking access."});
+    const {data,error}=await db.from("thoci_tv_presenter_bookings").select("id,presenter_name,presenter_email,programme_title,duration_minutes,amount_ngn,starts_at,ends_at,status,payment_status,recording_url,recording_status,created_at").eq("id",id).eq("access_token_hash",await tvTokenHash(access)).single();
+    if(error||!data)return res.status(404).json({error:"Booking not found."});
+    res.json({ok:true,booking:data});
+  } catch(e){res.status(500).json({error:"Could not load booking."});}
+});
+app.get("/api/tv-presenters/admin", async (req,res) => {
+  try {
+    if (!(await requireThociAdmin(req))) return res.status(403).json({error:"Authorised THOCI administrator access required."});
+    const {data,error}=await db.from("thoci_tv_presenter_bookings").select("*").order("starts_at",{ascending:false}).limit(500);
+    if(error)throw error;res.json({ok:true,bookings:data||[]});
+  } catch(e){console.error("tv presenter admin",e);res.status(500).json({error:"Could not load presenter bookings."});}
+});
+app.patch("/api/tv-presenters/admin/:id", async (req,res) => {
+  try {
+    if (!(await requireThociAdmin(req))) return res.status(403).json({error:"Authorised THOCI administrator access required."});
+    const id=String(req.params.id||""), status=String(req.body?.status||"");
+    if(!/^[0-9a-f-]{36}$/i.test(id)||!["scheduled","cancelled","completed"].includes(status))return res.status(400).json({error:"Invalid booking action."});
+    const patch={status,updated_at:new Date().toISOString()};
+    if(typeof req.body?.recording_url==="string" && req.body.recording_url.startsWith("https://")){patch.recording_url=req.body.recording_url;patch.recording_status="ready";}
+    const {data,error}=await db.from("thoci_tv_presenter_bookings").update(patch).eq("id",id).select("id,status,recording_url,recording_status").single();
+    if(error)throw error;res.json({ok:true,booking:data});
+  } catch(e){console.error("tv presenter admin update",e);res.status(500).json({error:"Could not update booking."});}
+});
+
+
 const port = process.env.PORT || 10000;
 app.listen(port, "0.0.0.0", () => console.log("THOCI Office API listening on " + port));
