@@ -159,7 +159,8 @@ form?.addEventListener("submit",async e=>{
  notice.textContent="Radio stream URL saved. The external provider must remain online and actively transmit for continuous broadcasting.";notice.classList.add("show");
  streamMode=true;player.pause();player.src=url;now.textContent="THOCI Radio • Live stream";say("Stream source configured. Tap Play to listen.");
 });
-ensureNowPlaying();\nsetRadioMediaSession("THOCI Radio",false);
+ensureNowPlaying();
+setRadioMediaSession("THOCI Radio",false);
 const tv=$("liveVideo");
 if(tv){
  tv.addEventListener("play",()=>{radioWasPlaying=!player.paused;if(radioWasPlaying)player.pause();});
