@@ -529,9 +529,9 @@
 <div class="panel" style="padding:16px"><strong>📻 THOCI Radio</strong><p class="muted" style="margin:6px 0 0">Separate radio studio and listener stream</p><small style="color:#17643a;font-weight:800">SEPARATE CHANNEL</small></div>
 <div class="panel" style="padding:16px"><strong>🎵 TikTok LIVE</strong><p class="muted" style="margin:6px 0 0">RTMP relay is prepared. Your TikTok account must first be granted external streaming access.</p><small style="color:#9a6412;font-weight:800">AWAITING TIKTOK ACCESS</small></div>
 <div class="panel" style="padding:16px"><strong>Facebook LIVE</strong><p class="muted" style="margin:6px 0 0">Available when official RTMPS credentials are configured.</p><small style="color:#64748b;font-weight:800">CREDENTIALS REQUIRED</small></div>
-<div class="panel" style="padding:16px"><strong>YouTube LIVE</strong><p class="muted" style="margin:6px 0 0">Check whether the official YouTube RTMPS credentials are recognised by the secure relay.</p><button class="btn ghost" type="button" id="thociCheckYoutubeStatus" style="margin-top:10px">Check YouTube Connection</button><small id="thociYoutubeStatus" role="status" aria-live="polite" style="display:block;margin-top:9px;color:#64748b;font-weight:800">NOT YET CHECKED</small></div>
+<div class="panel" style="padding:16px"><strong>▶️ YouTube LIVE — OPTIONAL</strong><p class="muted" style="margin:6px 0 0">Use only for selected live programmes. THOCI TV does not start YouTube automatically.</p><button class="btn ghost" type="button" id="thociCheckYoutubeStatus" style="margin-top:10px">Check YouTube Connection</button><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn blue" type="button" id="thociStartYoutubeLive" disabled>▶ GO LIVE ON YOUTUBE</button><button class="btn ghost" type="button" id="thociStopYoutubeLive" disabled>■ END YOUTUBE</button></div><small id="thociYoutubeStatus" role="status" aria-live="polite" style="display:block;margin-top:9px;color:#64748b;font-weight:800">CHECK CONNECTION FIRST</small></div>
 </div>
-<div class="notice show" style="margin-top:12px">Security: never paste stream keys into this dashboard or chat. For YouTube, configure <code>YOUTUBE_RTMPS_URL</code> and <code>YOUTUBE_STREAM_KEY</code> as Supabase Edge Function Secrets. For TikTok, use <code>TIKTOK_RTMP_URL</code> and <code>TIKTOK_STREAM_KEY</code> only after TikTok grants external streaming access. The social simulcast free-plan egress safety gate remains enabled until the owner verifies plan limits and explicitly authorises it.</div>
+<div class="notice show" style="margin-top:12px">Security: never paste stream keys into this dashboard or chat. For YouTube, configure <code>YOUTUBE_RTMPS_URL</code> and <code>YOUTUBE_STREAM_KEY</code> as Supabase Edge Function Secrets. For TikTok, use <code>TIKTOK_RTMP_URL</code> and <code>TIKTOK_STREAM_KEY</code> only after TikTok grants external streaming access. YouTube simulcasting is manual and optional. It starts only when an authorised administrator selects GO LIVE ON YOUTUBE during an active THOCI TV broadcast, and it stops when END YOUTUBE or END BROADCAST is selected. Free-plan safety gate remains enabled until monthly allowance is verified.</div>
 </div>
 <div class="admin-box" id="thociRadioAdminControl"><h3>📻 THOCI Radio Station Control</h3><p class="muted">Choose exactly where your live programme goes. Radio Only uses your microphone without camera. TV + Radio sends the programme to both separate channels. TV Only remains available in the Phone Live Studio above.</p><div class="form"><input id="thociRadioLiveTitle" maxlength="120" value="THOCI Radio Live Broadcast" placeholder="Radio programme title"><div style="display:flex;gap:9px;flex-wrap:wrap"><button class="btn blue" type="button" id="thociStartRadioLive">🔴 GO LIVE ON RADIO ONLY</button><button class="btn blue" type="button" id="thociStartBothLive">📺📻 GO LIVE ON TV + RADIO</button><button class="btn ghost" type="button" id="thociMuteRadioMic" disabled>Mute Radio Microphone</button><button class="btn ghost" type="button" id="thociStopRadioLive" disabled>■ END RADIO</button></div><div id="thociRadioLiveStudioStatus" class="notice show" role="status" aria-live="polite">Radio studio ready. Choose Radio Only or TV + Radio when you are ready.</div></div><hr style="margin:18px 0;border:0;border-top:1px solid #e5eaf2"><p class="muted">Optional always-on external stream / AutoDJ source:</p><form class="form" id="thociRadioSettingsForm"><input name="url" type="url" inputmode="url" placeholder="https://your-radio-provider.example/live.mp3" required><button class="btn blue" type="submit">Save Radio Stream</button><div class="notice" id="thociRadioSettingsNotice"></div></form><p class="muted">Live microphone broadcasting runs while your phone and browser remain connected. An external AutoDJ stream is needed for unattended 24/7 playback.</p><div class="panel" style="margin-top:14px;padding:16px;background:#f5f8ff;border:1px solid #d6dfef"><h4 style="margin:0 0 8px;color:#071b49">Finish the 24/7 AutoDJ connection</h4><p style="margin:0 0 8px;color:#34415a">Your FreeSHOUTcast account is recorded as eu4.fastcast4u.com:8612 (96 kbps, up to 100 listeners, 1 GB AutoDJ storage). In Centova Cast, confirm AutoDJ is enabled, upload MP3 programmes, add them to an enabled General Rotation playlist, and start/restart the server. Then copy the public listener stream URL from Quick Links and save its HTTPS version in the field above.</p><div style="display:flex;gap:9px;flex-wrap:wrap;margin-top:12px"><a class="btn blue" href="https://fastcast4u.com/login" target="_blank" rel="noopener noreferrer">Open FreeSHOUTcast / Centova</a><a class="btn ghost" href="https://freeshoutcast.com/" target="_blank" rel="noopener noreferrer">FreeSHOUTcast Help</a></div><small style="display:block;margin-top:10px;color:#59677c">Do not enter your Centova password here. Only paste the public listener URL. If Quick Links gives only HTTP, ask the provider for its HTTPS/proxy stream URL before saving it in this HTTPS app.</small></div></div><div class="admin-box"><h3>THOCI TV Programme Scheduler & EPG</h3><p class="muted">Build the channel's electronic programme guide. Set start/end times in Nigeria time (WAT). For live broadcasts, add the live stream in the Broadcast Control Room and schedule the programme here as Live.</p><form class="form" id="broadcastScheduleForm"><input type="hidden" name="edit_id"><input name="title" placeholder="Programme title" required><input name="presenter" placeholder="Presenter / minister"><select name="category"><option>Ministry Programme</option><option>Live Service</option><option>Worship</option><option>Teaching</option><option>Sermon</option><option>Testimony</option><option>Christian Movie</option><option>Special Event</option></select><select name="source_kind"><option value="video">Recorded video (MP4 / YouTube URL)</option><option value="hls">HLS stream (.m3u8)</option><option value="embed">Provider embed URL</option><option value="live">Live broadcast (uses Live TV source)</option></select><input name="media_url" type="url" placeholder="HTTPS media / embed URL (not required for Live broadcast)"><label>Start time (Nigeria time)<input name="starts_at" type="datetime-local" required></label><label>End time (Nigeria time)<input name="ends_at" type="datetime-local" required></label><textarea name="description" placeholder="Programme description"></textarea><button class="btn blue" type="submit">Add to TV schedule</button><div class="notice" id="broadcastScheduleNotice"></div></form><div id="broadcastScheduleAdmin"></div></div><div class="admin-box"><h3>Add a video message</h3><form class="form" id="videoForm"><input name="title" placeholder="Message title" required><input name="speaker" placeholder="Speaker / minister"><input name="url" type="url" placeholder="Video URL (MP4 or supported embed)" required><button class="btn blue">Add video</button></form><div id="adminVideos"></div></div>
 <div class="admin-box"><h3>Audio Library Manager</h3><p class="muted">Upload new audio in the Upload Ministry Media section above. Your saved audio appears here with an in-page player and controls to edit its title or URL, replace its audio file, publish or unpublish it, and delete it.</p><div id="adminAudios"></div></div>
@@ -911,7 +911,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  const tokenUrl="https://jqvwvayrjmwphgpdnrbm.supabase.co/functions/v1/thoci-livekit-token";
  const recordingUrl="https://jqvwvayrjmwphgpdnrbm.supabase.co/functions/v1/thoci-livekit-recording";
  const supabaseKey="sb_publishable_SH1gmg8dVbIFYZmiYeIDQA_ZLg8DnzP";
- let sdk=null,studioRoom=null,viewerRoom=null,localTracks=[],videoTrack=null,audioTrack=null,muted=false,cameraFacing="environment",activeRecording=null,activeFacebookRelay=null,socialSetupMessage="";
+ let sdk=null,studioRoom=null,viewerRoom=null,localTracks=[],videoTrack=null,audioTrack=null,muted=false,cameraFacing="environment",activeRecording=null,activeFacebookRelay=null,activeYoutubeRelay=null,socialSetupMessage="";
  const roomName="thoci-tv-main";
  const radioRoomName="thoci-radio-live";
  let radioStudioRoom=null,radioLocalTrack=null,radioMuted=false,activeRadioRecording=null;
@@ -960,8 +960,48 @@ document.addEventListener('DOMContentLoaded',()=>{
    return data;
  }
  async function facebookRelayRequest(action,details={}){const session=await window.db?.auth.getSession(),accessToken=session?.data?.session?.access_token||"";if(!accessToken)throw new Error("Administrator session expired.");const response=await fetch("https://jqvwvayrjmwphgpdnrbm.supabase.co/functions/v1/thoci-facebook-relay",{method:"POST",headers:{"Content-Type":"application/json","apikey":supabaseKey,"Authorization":"Bearer "+accessToken},body:JSON.stringify({action,...details})});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||"Facebook relay request failed.");return data;}
- const youtubeCheckButton=$("thociCheckYoutubeStatus");
- if(youtubeCheckButton)youtubeCheckButton.addEventListener("click",async()=>{const label=$("thociYoutubeStatus");youtubeCheckButton.disabled=true;if(label)label.textContent="CHECKING SECURE CONFIGURATION…";try{const status=await facebookRelayRequest("status");const ready=!!status.youtubeConfigured;if(label){label.textContent=ready?"YOUTUBE CREDENTIALS DETECTED — SIMULCAST STILL SAFETY-LOCKED":"YOUTUBE CREDENTIALS NOT DETECTED";label.style.color=ready?"#17643a":"#9a6412";} }catch(error){if(label){label.textContent="CHECK FAILED: "+(error.message||"Unable to verify");label.style.color="#b42318";}}finally{youtubeCheckButton.disabled=false;}});
+ const youtubeCheckButton=$("thociCheckYoutubeStatus"),youtubeStartButton=$("thociStartYoutubeLive"),youtubeStopButton=$("thociStopYoutubeLive");
+ if(youtubeCheckButton)youtubeCheckButton.addEventListener("click",async()=>{const label=$("thociYoutubeStatus");youtubeCheckButton.disabled=true;if(label)label.textContent="CHECKING SECURE CONFIGURATION…";try{const status=await facebookRelayRequest("status");const ready=!!status.youtubeConfigured,enabled=!!status.egressEnabled;if(label){label.textContent=ready?(enabled?"YOUTUBE CREDENTIALS READY — START ONLY WHEN THOCI TV IS LIVE":"YOUTUBE CREDENTIALS DETECTED — FREE-PLAN SAFETY LOCK STILL ON"):"YOUTUBE CREDENTIALS NOT DETECTED";label.style.color=ready&&enabled?"#17643a":"#9a6412";}if(youtubeStartButton)youtubeStartButton.disabled=!(ready&&enabled&&!!studioRoom&&!activeYoutubeRelay);if(youtubeStopButton)youtubeStopButton.disabled=!activeYoutubeRelay;}catch(error){if(label){label.textContent="CHECK FAILED: "+(error.message||"Unable to verify");label.style.color="#b42318";}}finally{youtubeCheckButton.disabled=false;}});
+ async function startYoutubeSimulcast(){
+   const label=$("thociYoutubeStatus");
+   if(!studioRoom)throw new Error("Start the THOCI TV broadcast first. YouTube is an optional add-on.");
+   if(activeYoutubeRelay)throw new Error("YouTube simulcast is already running.");
+   if(youtubeStartButton)youtubeStartButton.disabled=true;
+   if(label)label.textContent="STARTING YOUTUBE SIMULCAST…";
+   try{
+     const result=await facebookRelayRequest("start_youtube",{title:$("thociLiveTitle")?.value?.trim()||"THOCI TV Live Broadcast"});
+     if(!result.egressId)throw new Error("YouTube relay did not return a broadcast reference.");
+     activeYoutubeRelay=result;
+     if(label){label.textContent="🔴 YOUTUBE SIMULCAST REQUESTED — LIVEKIT IS CONNECTING";label.style.color="#17643a";}
+     if(youtubeStopButton)youtubeStopButton.disabled=false;
+     if(youtubeStartButton)youtubeStartButton.disabled=true;
+     studioStatus("THOCI TV remains LIVE. YouTube simulcast has been started separately.");
+   }catch(error){
+     if(label){label.textContent="YOUTUBE NOT STARTED: "+(error.message||"Unknown error");label.style.color="#b42318";}
+     if(youtubeStartButton)youtubeStartButton.disabled=false;
+     throw error;
+   }
+ }
+ async function stopYoutubeSimulcast(){
+   if(!activeYoutubeRelay)return;
+   const saved=activeYoutubeRelay,label=$("thociYoutubeStatus");
+   if(youtubeStopButton)youtubeStopButton.disabled=true;
+   if(label)label.textContent="STOPPING YOUTUBE SIMULCAST…";
+   try{
+     await facebookRelayRequest("stop_youtube",{egressId:saved.egressId});
+     activeYoutubeRelay=null;
+     if(label){label.textContent="YOUTUBE SIMULCAST STOPPED";label.style.color="#17643a";}
+     if(youtubeStartButton)youtubeStartButton.disabled=!studioRoom;
+     studioStatus("YouTube simulcast ended. THOCI TV broadcast continues.");
+   }catch(error){
+     if(label){label.textContent="YOUTUBE STOP NEEDS ATTENTION: "+(error.message||"Unknown error");label.style.color="#b42318";}
+     if(youtubeStopButton)youtubeStopButton.disabled=false;
+     throw error;
+   }
+ }
+ youtubeStartButton?.addEventListener("click",async()=>{try{await startYoutubeSimulcast()}catch(error){console.warn("YouTube simulcast start:",error)}});
+ youtubeStopButton?.addEventListener("click",async()=>{try{await stopYoutubeSimulcast()}catch(error){console.warn("YouTube simulcast stop:",error)}});
+
  async function loadSDK(){if(sdk)return sdk;const sources=["https://cdn.jsdelivr.net/npm/livekit-client@2.25.0/+esm","https://unpkg.com/livekit-client@2.25.0/dist/livekit-client.esm.mjs","https://esm.sh/livekit-client@2.25.0"];let lastError;for(const source of sources){try{sdk=await import(source);if(sdk?.Room&&sdk?.RoomEvent)return sdk;throw new Error("LiveKit SDK loaded without required exports.")}catch(error){lastError=error;console.warn("LiveKit SDK source failed:",source,error)}}throw new Error("Could not load the LiveKit broadcasting library. Check your internet connection and try again. "+(lastError?.message||""))}
  async function getToken(role,targetRoom=roomName){
    const session=await window.db?.auth.getSession();
@@ -1121,12 +1161,13 @@ document.addEventListener('DOMContentLoaded',()=>{
      for(const track of localTracks)await studioRoom.localParticipant.publishTrack(track,track.kind==="video"?{simulcast:true}:{});
      const title=$("thociLiveTitle")?.value?.trim()||"THOCI TV Live Broadcast";
      try{
-       try{activeFacebookRelay=await facebookRelayRequest("start");const outlets=(activeFacebookRelay.destinations||[]).join(" + ")||"social channels";socialSetupMessage="Social simulcast connected to "+outlets+".";}catch(socialError){activeFacebookRelay=null;socialSetupMessage="Social simulcast is not connected: "+socialError.message;console.warn(socialSetupMessage);}activeRecording=await recordingRequest("start",{title});
-       studioStatus("🔴 LIVE on THOCI TV. "+socialSetupMessage+" Cloud recording is active; the finished MP4 will be published to THOCI TV playlists automatically.");
+       activeRecording=await recordingRequest("start",{title});
+       studioStatus("🔴 LIVE on THOCI TV. YouTube simulcast is OFF until you choose GO LIVE ON YOUTUBE. Cloud recording is active; the finished MP4 will be published to THOCI TV playlists automatically.");
      }catch(recordError){
        activeRecording=null;
-       studioStatus("🔴 LIVE on THOCI TV. "+socialSetupMessage+" Cloud recording did not start: "+recordError.message+". The live session remains active.",true);
+       studioStatus("🔴 LIVE on THOCI TV. Cloud recording did not start: "+recordError.message+". The live session remains active.",true);
      }
+     if(youtubeStartButton)youtubeStartButton.disabled=!studioRoom;
      $("thociStopPhoneLive").disabled=false;$("thociSwitchPhoneCamera").disabled=false;$("thociMutePhoneMic").disabled=!audioTrack;
      if(button)button.textContent="LIVE NOW";
    }catch(err){
@@ -1224,6 +1265,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  async function stopStudio(){
    if(radioStudioRoom)await stopRadioStudio();
    let archiveMessage="Broadcast ended. Camera and microphone have been switched off.";
+   if(activeYoutubeRelay){try{await stopYoutubeSimulcast();archiveMessage+=" YouTube simulcast stopped.";}catch(socialError){archiveMessage+=" YouTube simulcast stop needs attention: "+socialError.message;}activeYoutubeRelay=null;}
    if(activeFacebookRelay){try{await facebookRelayRequest("stop",{egressId:activeFacebookRelay.egressId});archiveMessage+=" Social simulcast stop requested.";}catch(socialError){archiveMessage+=" Social simulcast stop needs attention: "+socialError.message;}activeFacebookRelay=null;}
    if(activeRecording){
      const saved=activeRecording;
@@ -1241,6 +1283,7 @@ document.addEventListener('DOMContentLoaded',()=>{
    localTracks=[];videoTrack=null;audioTrack=null;muted=false;
    const preview=$("thociLivePreview");if(preview){preview.pause();preview.srcObject=null}
    $("thociStartPhoneLive").disabled=false;$("thociStartPhoneLive").textContent="● START LIVE";
+   if(youtubeStartButton)youtubeStartButton.disabled=true;if(youtubeStopButton)youtubeStopButton.disabled=true;
    $("thociStopPhoneLive").disabled=true;$("thociSwitchPhoneCamera").disabled=true;$("thociMutePhoneMic").disabled=true;$("thociMutePhoneMic").textContent="Mute microphone";
    studioStatus(archiveMessage,archiveMessage.includes("needs attention"));
  }
