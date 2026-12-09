@@ -121,8 +121,8 @@ function bindComingSoon(media){
 function ensureTvWatermark(){const box=$('screen');if(!box.querySelector('.tv-watermark')){const mark=document.createElement('img');mark.className='tv-watermark';mark.src='./logo.svg';mark.alt='THOCI TV';mark.setAttribute('aria-hidden','true');box.appendChild(mark);}}
 function status(s,bad=false){$('status').textContent=s;$('status').className='status'+(bad?' error':'');}
 function stopPlayer(){if(youtubePlayer){try{youtubePlayer.destroy()}catch{}youtubePlayer=null;}if(activeHls){try{activeHls.destroy()}catch{}activeHls=null;}}
-function seekToScheduledPoint(el){if(!scheduledId||!scheduledStartTime||!['video','audio'].includes(scheduledSourceKind))return;const seek=()=>{const target=Math.max(0,(Date.now()-scheduledStartTime)/1000);try{if(Number.isFinite(el.duration)&&el.duration>target+1)el.currentTime=target;}catch{}};if(el.readyState>=1)seek();else el.addEventListener('loadedmetadata',seek,{once:true});}
-function alignCurrentScheduledPosition(){if(!scheduledId||!scheduledStartTime||document.hidden)return;const target=Math.max(0,(Date.now()-scheduledStartTime)/1000);if(['video','audio'].includes(scheduledSourceKind)){const media=$('screen').querySelector('video,audio');if(media&&Number.isFinite(media.duration)&&media.duration>target+1&&Math.abs(media.currentTime-target)>5){try{media.currentTime=target;}catch{}}}else if(scheduledSourceKind==='youtube'&&youtubePlayer?.seekTo){try{if(Math.abs(youtubePlayer.getCurrentTime()-target)>5)youtubePlayer.seekTo(target,true);}catch{}}}
+function seekToScheduledPoint(el){if(!scheduledId||!scheduledStartTime||!['video','audio'].includes(scheduledSourceKind))return;const seek=()=>{const elapsed=Math.max(0,(Date.now()-scheduledStartTime)/1000);try{if(Number.isFinite(el.duration)&&el.duration>0)el.currentTime=elapsed%el.duration;}catch{}};if(el.readyState>=1)seek();else el.addEventListener('loadedmetadata',seek,{once:true});}
+function alignCurrentScheduledPosition(){if(!scheduledId||!scheduledStartTime||document.hidden)return;const elapsed=Math.max(0,(Date.now()-scheduledStartTime)/1000);if(['video','audio'].includes(scheduledSourceKind)){const media=$('screen').querySelector('video,audio');if(media&&Number.isFinite(media.duration)&&media.duration>0){const target=elapsed%media.duration;if(Math.abs(media.currentTime-target)>5){try{media.currentTime=target;}catch{}}}}else if(scheduledSourceKind==='youtube'&&youtubePlayer?.seekTo){try{const duration=youtubePlayer.getDuration?.()||0,target=duration>0?elapsed%duration:elapsed;if(Math.abs(youtubePlayer.getCurrentTime()-target)>5)youtubePlayer.seekTo(target,true);}catch{}}}
 async function startMediaAutoplay(el){const soundButton=$('enableSound');if(soundButton){soundButton.hidden=true;soundButton.onclick=()=>{el.muted=false;el.volume=1;el.play().then(()=>{soundButton.hidden=true;status('Sound enabled.');}).catch(()=>status('Use the player controls to start sound.',true));};}try{await el.play();}catch(firstError){el.muted=true;try{await el.play();if(soundButton)soundButton.hidden=false;status('Programme started automatically in silent mode. Tap Enable sound once to hear it.');}catch(secondError){if(soundButton)soundButton.hidden=true;status('Your browser blocked automatic playback. Tap Play once to begin.',true);}}}
 function drawChannels(){$('channels').innerHTML=groups.map((g,i)=>'<button class="channel" data-group="'+i+'" aria-pressed="'+(i===active)+'">'+esc(g.name)+'</button>').join('');$('channels').querySelectorAll('[data-group]').forEach(b=>b.onclick=()=>selectGroup(+b.dataset.group));}
 function thociEpisodeOrder(a,b){
@@ -148,7 +148,7 @@ if(!s){box.innerHTML='<div class="welcome"><h2>Unsupported programme source</h2>
 if(s.kind==='video'||s.kind==='audio'){const el=document.createElement(s.kind);el.controls=true;el.autoplay=true;el.playsInline=true;el.src=s.url;el.style.cssText='width:100%;height:100%;object-fit:contain;background:#000';box.appendChild(el);bindNativeMedia(el,s.url);seekToScheduledPoint(el);el.addEventListener('ended',advance);el.addEventListener('error',()=>status('This media could not be played. Moving on is available with Next.',true));startMediaAutoplay(el);}
 else if(s.kind==='hls'){const el=document.createElement('video');el.controls=true;el.autoplay=true;el.playsInline=true;el.muted=true;el.style.cssText='width:100%;height:100%;object-fit:contain';box.appendChild(el);bindNativeMedia(el,s.url);if(el.canPlayType('application/vnd.apple.mpegurl')){el.src=s.url;startMediaAutoplay(el);}else{try{const m=await import('https://cdn.jsdelivr.net/npm/hls.js@1.5.20/+esm');if(m.default.isSupported()){const h=new m.default({enableWorker:true,backBufferLength:12,maxBufferLength:12,capLevelToPlayerSize:true});activeHls=h;window.__thociTvHls=h;h.loadSource(s.url);h.attachMedia(el);h.on(m.default.Events.MANIFEST_PARSED,()=>{applyQuality(h);startMediaAutoplay(el);});h.on(m.default.Events.ERROR,(_,d)=>{if(d.fatal)status('The HLS stream is unavailable.',true);});}else status('This TV browser does not support HLS playback.',true);}catch{status('HLS playback support could not load.',true);}}}
 else if(s.kind==='youtube_playlist'){const f=document.createElement('iframe');f.title=v.title;f.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';f.allowFullscreen=true;f.src='https://www.youtube-nocookie.com/embed/videoseries?list='+encodeURIComponent(s.list)+'&autoplay=1&mute=1&playsinline=1&rel=0&loop=1&playlist='+encodeURIComponent(s.list);f.style.cssText='width:100%;height:100%;border:0';box.appendChild(f);status('Playing YouTube playlist. YouTube will advance within its own playlist.');}
-else if(s.kind==='youtube'){const mount=document.createElement('div');mount.id='youtubePlayer';mount.style.cssText='width:100%;height:100%;min-height:260px';box.appendChild(mount);try{await loadYouTubeApi();if(!document.getElementById('youtubePlayer'))return;youtubePlayer=new YT.Player('youtubePlayer',{videoId:s.id,playerVars:{autoplay:1,mute:1,playsinline:1,rel:0,...(scheduledId?{start:Math.floor(scheduledStartOffset)}:{})},events:{onReady:e=>e.target.playVideo(),onStateChange:e=>{if(e.data===YT.PlayerState.ENDED)advance();},onError:()=>status('YouTube could not play this programme. Use Next to continue.',true)}});}catch{status('YouTube player could not load. Check the TV internet connection.',true);}}
+else if(s.kind==='youtube'){const mount=document.createElement('div');mount.id='youtubePlayer';mount.style.cssText='width:100%;height:100%;min-height:260px';box.appendChild(mount);try{await loadYouTubeApi();if(!document.getElementById('youtubePlayer'))return;youtubePlayer=new YT.Player('youtubePlayer',{videoId:s.id,playerVars:{autoplay:1,mute:1,playsinline:1,rel:0,...(scheduledId?{start:Math.floor(scheduledStartOffset)}:{})},events:{onReady:e=>{e.target.mute();e.target.playVideo();if(scheduledId){setTimeout(()=>{try{const duration=e.target.getDuration?.()||0,elapsed=Math.max(0,(Date.now()-scheduledStartTime)/1000),target=duration>0?elapsed%duration:elapsed;e.target.seekTo(Math.floor(target),true);}catch{}},800);}},onStateChange:e=>{if(e.data===YT.PlayerState.ENDED)advance();},onError:()=>status('YouTube could not play this programme. Use Next to continue.',true)}});}catch{status('YouTube player could not load. Check the TV internet connection.',true);}}
 else if(s.kind==='tiktok'){const f=document.createElement('iframe');f.title=v.title;f.allow='autoplay; fullscreen';f.allowFullscreen=true;f.src='https://www.tiktok.com/player/v1/'+encodeURIComponent(s.id)+'?autoplay=1';f.style.cssText='width:100%;height:100%;border:0';box.appendChild(f);status('Playing Apostle Judah One programme. Automatic rotation will continue shortly.');if(scheduledId&&scheduledQueueLoop)fallbackTimer=setTimeout(advance,300000);else if(!scheduledId)fallbackTimer=setTimeout(()=>{if(!scheduledId)advance();},120000);}
 ensureTvWatermark();status('Now playing: '+v.title);}
 async function refreshSchedule(){
@@ -211,7 +211,7 @@ async function thociConnectTvLive(){const b=$('thociTvLiveListenBtn'),s=$('thoci
 $('thociTvLiveListenBtn').addEventListener('click',thociConnectTvLive);
 thociTvLiveTimer=setInterval(thociCheckTvLive,12000);thociCheckTvLive();
 function dayIndexInLagos(date=new Date()){const day=new Intl.DateTimeFormat('en-US',{timeZone:LAGOS_TZ,weekday:'long'}).format(date);return ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'].indexOf(day);}
-function renderDayProgrammes(dayIndex){
+function renderDayProgrammes(dayIndex,autoPlayDefault=true){
  const dayNames=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
  const dayCategories=[
   ['Revelation Time'],
@@ -230,7 +230,9 @@ function renderDayProgrammes(dayIndex){
   const videos=rows.filter(v=>(v.playlist_category||'').trim()===category);
   if(videos.length)groupsForDay.push({name:category,videos:videos.slice().sort(thociEpisodeOrder)});
  });
- groups=groupsForDay;active=0;scheduledId=null;scheduledQueueLoop=false;index=0;
+ const scheduleIsPlaying=!!scheduledId;
+ groups=groupsForDay;active=0;
+ if(!scheduleIsPlaying){scheduledQueueLoop=false;index=0;}
  const select=$('dailyDaySelect');if(select)select.value=String(dayIndex);
  const note=$('dailyProgrammeNote');
  const scheduleText=[
@@ -254,8 +256,16 @@ function renderDayProgrammes(dayIndex){
    }).join(''):'<p class="hint">No broadcast slots are scheduled for this day in the coming 7-day timetable.</p>');
  }
  drawChannels();
- if(groups.length){$('channelName').textContent='THOCI TV • '+dayNames[dayIndex];items=groups[0].videos;drawQueue();play(0);}
- else{$('channelName').textContent='THOCI TV • '+dayNames[dayIndex];items=[];$('queue').innerHTML='<p class="hint">No published programmes are available for this day yet.</p>';$('programmeTitle').textContent='No programmes scheduled';$('presenter').textContent='';$('screen').innerHTML='<div class="welcome"><img src="./logo.svg" alt=""><h1>'+esc(dayNames[dayIndex])+' PROGRAMMES</h1><p>There are no published programmes in this day’s playlist yet.</p></div>';status('No published programmes are available for '+dayNames[dayIndex]+'.');}
+ if(groups.length){
+  if(!scheduledId){
+   $('channelName').textContent='THOCI TV • '+dayNames[dayIndex];
+   items=groups[0].videos;index=0;drawQueue();
+   if(autoPlayDefault)play(0);
+   else{selectVideo(0);status('Checking the live broadcast schedule…');}
+  }
+ }else if(!scheduledId){
+  $('channelName').textContent='THOCI TV • '+dayNames[dayIndex];items=[];$('queue').innerHTML='<p class="hint">No published programmes are available for this day yet.</p>';$('programmeTitle').textContent='No programmes scheduled';$('presenter').textContent='';$('screen').innerHTML='<div class="welcome"><img src="./logo.svg" alt=""><h1>'+esc(dayNames[dayIndex])+' PROGRAMMES</h1><p>There are no published programmes in this day’s playlist yet.</p></div>';status('No published programmes are available for '+dayNames[dayIndex]+'.');
+ }
 }
 async function init(){try{
  const r=await fetch(BASE+'thoci_videos?select=id,title,speaker,media_url,playlist_category,published,created_at&published=eq.true&order=created_at.desc&limit=200',{headers:{apikey:KEY,Accept:'application/json'}});
@@ -268,9 +278,12 @@ async function init(){try{
  const sr=await fetch(scheduleUrl,{headers:{apikey:KEY,Accept:'application/json'}});
  if(!sr.ok)throw Error('Broadcast timetable '+sr.status);
  publishedScheduleRows=await sr.json();
- renderDayProgrammes(dayIndexInLagos());
+ renderDayProgrammes(dayIndexInLagos(),false);
  $('dailyDaySelect')?.addEventListener('change',e=>renderDayProgrammes(Number(e.target.value)));
- await refreshSchedule();scheduleTimer=setInterval(refreshSchedule,15000);
+ await refreshSchedule();
+ if(!scheduledId&&groups.length){items=groups[0].videos;index=0;drawQueue();play(0);}
+ scheduleTimer=setInterval(refreshSchedule,5000);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshSchedule();});
  status('THOCI TV connected. '+publishedRows.filter(v=>source(v.media_url)).length+' published programmes found • showing one day’s playlists at a time.');
  }catch(e){console.error(e);status('Could not load the THOCI TV programme library. Check the internet connection and refresh.',true);}}
 $('tvQuality').addEventListener('change',()=>{quality=$('tvQuality').value;localStorage.setItem(qualityKey,quality);applyQuality(activeHls);updateQualityUI();});
