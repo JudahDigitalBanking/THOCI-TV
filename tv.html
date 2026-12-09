@@ -124,6 +124,19 @@ function seekToScheduledPoint(el){if(!scheduledId||!scheduledStartTime||!['video
 function alignCurrentScheduledPosition(){if(!scheduledId||!scheduledStartTime||document.hidden)return;const target=Math.max(0,(Date.now()-scheduledStartTime)/1000);if(['video','audio'].includes(scheduledSourceKind)){const media=$('screen').querySelector('video,audio');if(media&&Number.isFinite(media.duration)&&media.duration>target+1&&Math.abs(media.currentTime-target)>5){try{media.currentTime=target;}catch{}}}else if(scheduledSourceKind==='youtube'&&youtubePlayer?.seekTo){try{if(Math.abs(youtubePlayer.getCurrentTime()-target)>5)youtubePlayer.seekTo(target,true);}catch{}}}
 async function startMediaAutoplay(el){const soundButton=$('enableSound');if(soundButton){soundButton.hidden=true;soundButton.onclick=()=>{el.muted=false;el.volume=1;el.play().then(()=>{soundButton.hidden=true;status('Sound enabled.');}).catch(()=>status('Use the player controls to start sound.',true));};}try{await el.play();}catch(firstError){el.muted=true;try{await el.play();if(soundButton)soundButton.hidden=false;status('Programme started automatically in silent mode. Tap Enable sound once to hear it.');}catch(secondError){if(soundButton)soundButton.hidden=true;status('Your browser blocked automatic playback. Tap Play once to begin.',true);}}}
 function drawChannels(){$('channels').innerHTML=groups.map((g,i)=>'<button class="channel" data-group="'+i+'" aria-pressed="'+(i===active)+'">'+esc(g.name)+'</button>').join('');$('channels').querySelectorAll('[data-group]').forEach(b=>b.onclick=()=>selectGroup(+b.dataset.group));}
+function thociEpisodeOrder(a,b){
+ const parse=t=>{
+  const title=String(t||'').toUpperCase();
+  const season=title.match(/\\bSEASON\\s*(\\d+)\\b|\\bS(\\d+)\\b/);
+  const episode=title.match(/\\bEP(?:ISODE)?\\s*(\\d+)\\b|\\bE(\\d+)\\b/);
+  const clean=title.replace(/\\s*[—–-]?\\s*(?:SEASON\\s*\\d+|S\\d+).*$/,'').replace(/\\s*[—–-]?\\s*(?:EP(?:ISODE)?\\s*\\d+|E\\d+).*$/,'').trim();
+  return {series:clean,season:season?Number(season[1]||season[2]):0,episode:episode?Number(episode[1]||episode[2]):0,serial:!!(season||episode)};
+ };
+ const x=parse(a),y=parse(b);
+ if(x.serial&&y.serial&&x.series===y.series)return x.season-y.season||x.episode-y.episode||String(a.title).localeCompare(String(b.title));
+ if(x.serial!==y.serial)return x.serial?-1:1;
+ return String(a.title).localeCompare(String(b.title),undefined,{numeric:true,sensitivity:'base'});
+}
 function drawQueue(){$('queue').innerHTML=items.map((v,i)=>'<button class="programme" data-index="'+i+'" aria-current="'+(i===index)+'"><small>'+(i===index?'▶ ON AIR NOW':'PROGRAMME '+(i+1))+'</small>'+esc(v.title)+'</button>').join('')||'<p class="hint">No programmes in this channel yet.</p>';$('queue').querySelectorAll('[data-index]').forEach(b=>b.onclick=()=>play(+b.dataset.index));}
 function advance(){if(scheduledId&&scheduledQueueLoop&&items.length){play((index+1)%items.length);return;}if(scheduledId){status('This scheduled programme has ended. Waiting for the next scheduled programme.');return;}play(index+1);}
 function selectGroup(i){active=i;scheduledId=null;scheduledQueueLoop=false;items=groups[i].videos;index=0;drawChannels();$('channelName').textContent=groups[i].name;drawQueue();if(items.length)play(0);else $('programmeTitle').textContent='No programmes published yet';}
@@ -151,7 +164,7 @@ try{
    const cr=await fetch(BASE+'thoci_videos?'+params.toString(),{headers:{apikey:KEY,Accept:'application/json'}});
    if(!cr.ok)throw Error('Programme category '+cr.status);
    const found=await cr.json();
-   categoryItems=found.filter(x=>source(x.media_url));
+   categoryItems=found.filter(x=>source(x.media_url)).sort((a,b)=>thociEpisodeOrder(a.title,b.title));
    if(!categoryItems.length)categoryItems=null;
   }
   if(categoryItems){
