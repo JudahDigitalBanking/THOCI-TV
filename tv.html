@@ -125,6 +125,18 @@ function seekToScheduledPoint(el){if(!scheduledId||!scheduledStartTime||!['video
 function alignCurrentScheduledPosition(){if(!scheduledId||!scheduledStartTime||document.hidden)return;const elapsed=Math.max(0,(Date.now()-scheduledStartTime)/1000);if(['video','audio'].includes(scheduledSourceKind)){const media=$('screen').querySelector('video,audio');if(media&&Number.isFinite(media.duration)&&media.duration>0){const target=elapsed%media.duration;if(Math.abs(media.currentTime-target)>5){try{media.currentTime=target;}catch{}}}}else if(scheduledSourceKind==='youtube'&&youtubePlayer?.seekTo){try{const duration=youtubePlayer.getDuration?.()||0,target=duration>0?elapsed%duration:elapsed;if(Math.abs(youtubePlayer.getCurrentTime()-target)>5)youtubePlayer.seekTo(target,true);}catch{}}}
 async function startMediaAutoplay(el){const soundButton=$('enableSound');if(soundButton){soundButton.hidden=true;soundButton.onclick=()=>{el.muted=false;el.volume=1;el.play().then(()=>{soundButton.hidden=true;status('Sound enabled.');}).catch(()=>status('Use the player controls to start sound.',true));};}try{await el.play();}catch(firstError){el.muted=true;try{await el.play();if(soundButton)soundButton.hidden=false;status('Programme started automatically in silent mode. Tap Enable sound once to hear it.');}catch(secondError){if(soundButton)soundButton.hidden=true;status('Your browser blocked automatic playback. Tap Play once to begin.',true);}}}
 function drawChannels(){$('channels').innerHTML=groups.map((g,i)=>'<button class="channel" data-group="'+i+'" aria-pressed="'+(i===active)+'">'+esc(g.name)+'</button>').join('');$('channels').querySelectorAll('[data-group]').forEach(b=>b.onclick=()=>selectGroup(+b.dataset.group));}
+function thociWorshipOrder(a,b){
+ const rank=[
+  'SINACH NEW WORSHIP','OLUWA NI: THE SPONTANEOUS WORSHIP',
+  'LOOKING UNTO JESUS','PRAYER — BIDEMI OLAOBA','ISI GINI',
+  'AMIN (AMEN)','ORO FT. TOPE ALABI','IGBOWO EDA','SE BEBE',
+  'GIVE ME CHANCE','MASTER PONMO PONMO',
+  'OFFICIAL SINACH UNENDING PRAISE','WAY MAKER'
+ ];
+ const title=v=>String(v?.title||'').toUpperCase();
+ const score=v=>{const i=rank.findIndex(k=>title(v).includes(k));return i<0?rank.length+1:i;};
+ return score(a)-score(b)||title(a).localeCompare(title(b),undefined,{numeric:true,sensitivity:'base'});
+}
 function thociEpisodeOrder(a,b){
  const parse=t=>{
   const title=String(t||'').toUpperCase();
@@ -231,7 +243,7 @@ function renderDayProgrammes(dayIndex,autoPlayDefault=true){
   ['Adverts & Testimonies','Movies — Nigerian Christian Films']
  ];
  const rows=publishedRows.filter(v=>source(v.media_url));
- const music=rows.filter(v=>(v.playlist_category||'').trim().toLowerCase().startsWith('gospel music'));
+ const music=rows.filter(v=>(v.playlist_category||'').trim().toLowerCase().startsWith('gospel music')).sort(thociWorshipOrder);
  const groupsForDay=[];
  if(music.length)groupsForDay.push({name:'Gospel Music • Daily 6:00 AM–10:00 AM',videos:music});
  (dayCategories[dayIndex]||[]).forEach(category=>{
