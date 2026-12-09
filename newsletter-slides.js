@@ -27,11 +27,28 @@
     return '<article class="hero-slide'+(slides.indexOf(s)===slideIndex?' active':'')+'"'+style+'><div class="hero-slide-copy"><div class="eyebrow">THE HEIRS OF CHRIST INTERNATIONAL • THOCI TV</div><h1>'+esc(s.title)+'</h1><p>'+esc(s.subtitle||"Raising Heirs • Taking Nations.")+'</p>'+(s.button_text&&s.button_url?'<a class="btn" href="'+esc(s.button_url)+'">'+esc(s.button_text)+' →</a>':'')+'</div></article>';
   };
   function paintSlide(){
-    const track=$("heroSlides"); if(!track||!slides.length)return;
-    track.innerHTML=slides.map(slideMarkup).join("");
-    const dots=$("heroDots"); if(dots)dots.innerHTML=slides.map((s,i)=>'<button type="button" class="hero-dot'+(i===slideIndex?' active':'')+'" aria-label="Show slide '+(i+1)+'" data-slide-index="'+i+'"></button>').join("");
-    const current=slides[slideIndex]; if(slideTimer)clearTimeout(slideTimer);
-    slideTimer=setTimeout(()=>{slideIndex=(slideIndex+1)%slides.length;paintSlide()},Math.max(3,Math.min(30,Number(current.duration_seconds)||7))*1000);
+    const photoRoot=$("thociPhotoCarousel"),photoTrack=photoRoot?.querySelector(".thoci-photo-track");
+    const track=$("heroSlides"),current=slides[slideIndex];
+    if(photoTrack&&slides.length){
+      photoTrack.innerHTML=slides.map((s,i)=>{
+        const image=s.image_url?safeHttps(s.image_url):"";
+        return '<article class="thoci-photo-slide'+(i===slideIndex?' is-active':'')+'" aria-hidden="'+(i===slideIndex?'false':'true')+'">'+
+          (image?'<img src="'+esc(image)+'" alt="'+esc(s.title)+'" loading="'+(i===slideIndex?'eager':'lazy')+'">':'')+
+          '<div class="thoci-photo-copy"><div class="eyebrow">THE HEIRS OF CHRIST INTERNATIONAL • THOCI TV</div><h2>'+esc(s.title)+'</h2><p>'+esc(s.subtitle||"Raising Heirs • Taking Nations.")+'</p>'+
+          (s.button_text&&s.button_url?'<div class="actions"><a class="btn home-gold-btn" href="'+esc(s.button_url)+'">'+esc(s.button_text)+' →</a></div>':'')+'</div></article>';
+      }).join("");
+      const dots=$("thociPhotoDots");
+      if(dots)dots.innerHTML=slides.map((s,i)=>'<button type="button" aria-label="Show slide '+(i+1)+'" aria-current="'+(i===slideIndex?'true':'false')+'" data-slide-index="'+i+'"></button>').join("");
+      const prev=$("thociPhotoPrev"),next=$("thociPhotoNext");
+      if(prev&&!prev.dataset.dbSlidesBound){prev.dataset.dbSlidesBound="1";prev.addEventListener("click",()=>{slideIndex=(slideIndex-1+slides.length)%slides.length;paintSlide();});}
+      if(next&&!next.dataset.dbSlidesBound){next.dataset.dbSlidesBound="1";next.addEventListener("click",()=>{slideIndex=(slideIndex+1)%slides.length;paintSlide();});}
+    } else if(track&&slides.length){
+      track.innerHTML=slides.map(slideMarkup).join("");
+      const dots=$("heroDots"); if(dots)dots.innerHTML=slides.map((s,i)=>'<button type="button" class="hero-dot'+(i===slideIndex?' active':'')+'" aria-label="Show slide '+(i+1)+'" data-slide-index="'+i+'"></button>').join("");
+    }
+    if(!slides.length)return;
+    if(slideTimer)clearTimeout(slideTimer);
+    slideTimer=setTimeout(()=>{slideIndex=(slideIndex+1)%slides.length;paintSlide()},Math.max(3,Math.min(30,Number(current?.duration_seconds)||7))*1000);
   }
   const fallbackSlides=[{title:"2027: Our Year of Divine Visitation",subtitle:"A season of faith, prayer and expectation as we follow the leading of the Holy Spirit.",button_text:"Explore the Ministry",button_url:"#programmes",duration_seconds:8},{title:"The Heirs of Christ International",subtitle:"One family in Christ, committed to raising heirs and taking the Gospel to the nations.",button_text:"Discover THOCI",button_url:"#history",duration_seconds:8},{title:"Apostle Professor Judah One",subtitle:"Heir General • Founder, Setman & General Overseer. Teaching the Word and raising heirs of Christ.",button_text:"Meet Our Founder",button_url:"#history",duration_seconds:8},{title:"THOCI TV • 24/7 Television",subtitle:"Watch live broadcasts, biblical teachings, worship, testimonies and ministry programmes.",button_text:"Watch THOCI TV",button_url:"#live",duration_seconds:8},{title:"Heirs Online Church",subtitle:"Worship, fellowship and grow together with the Heirs family from wherever you are.",button_text:"Join Online Church",button_url:"./online-church.html",duration_seconds:8},{title:"Upcoming Programmes",subtitle:"Stay connected with weekly services, prayer gatherings, special broadcasts and ministry events.",button_text:"View Programme Guide",button_url:"#programmes",duration_seconds:8}];
   async function loadSlides(){
