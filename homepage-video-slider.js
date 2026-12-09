@@ -18,7 +18,7 @@
     if(u.hostname.includes("tiktok.com")){const t=u.pathname.match(/video\\/(\\d+)/);if(t)return{type:"tiktok",id:t[1],thumb:""}}
     return null;
   };
-  let slides=[],active=0,timer=null,paused=false,refreshTimer=null,loading=false;
+  let slides=[],active=0,timer=null,paused=false,refreshTimer=null,loading=false,currentSchedule=null;
   const track=host.querySelector("[data-featured-track]"),dots=host.querySelector("[data-featured-dots]");
   const modal=()=>document.getElementById("thociFeaturedVideoModal");
   function closeModal(){const m=modal();if(m){m.remove();document.body.style.overflow="";}}
@@ -27,12 +27,13 @@
     closeModal();
     const m=document.createElement("div");m.id="thociFeaturedVideoModal";m.className="thoci-featured-modal";m.setAttribute("role","dialog");m.setAttribute("aria-modal","true");m.setAttribute("aria-label","Watch "+(item.title||"featured THOCI video"));
     let player="";
-    if(src.type==="youtube")player='<iframe title="'+esc(item.title)+'" src="https://www.youtube-nocookie.com/embed/'+src.id+'?autoplay=1&rel=0&modestbranding=1&playsinline=1" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>';
+    if(src.type==="youtube"){const offset=item._scheduled&&!item._isLive?Math.max(0,Math.floor((Date.now()-new Date(item.starts_at).getTime())/1000)):0;player='<iframe title="'+esc(item.title)+'" src="https://www.youtube-nocookie.com/embed/'+src.id+'?autoplay=1&mute=1&start='+offset+'&rel=0&modestbranding=1&playsinline=1" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>';}
     else if(src.type==="youtube_playlist")player='<iframe title="'+esc(item.title)+'" src="https://www.youtube-nocookie.com/embed/videoseries?list='+encodeURIComponent(src.list)+'&autoplay=1&rel=0&playsinline=1" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>';
     else if(src.type==="tiktok")player='<iframe title="'+esc(item.title)+'" src="https://www.tiktok.com/player/v1/'+src.id+'?controls=1&description=1" allow="autoplay; encrypted-media; fullscreen" allowfullscreen></iframe>';
-    else player='<video id="thociHomeFeaturedPlayer" controls autoplay playsinline preload="metadata" src="'+esc(url)+'"></video>';
+    else player='<video id="thociHomeFeaturedPlayer" controls autoplay muted playsinline preload="metadata" src="'+esc(url)+'"></video>';
     m.innerHTML='<div class="thoci-featured-modal-box"><button class="thoci-featured-close" type="button" aria-label="Close video">×</button><div class="thoci-featured-player">'+player+'</div><div class="thoci-featured-modal-caption"><b>'+esc(item.title||"THOCI TV Featured Video")+'</b><span>'+esc(item.speaker||"The Heirs Of Christ International")+'</span></div></div>';
     document.body.appendChild(m);document.body.style.overflow="hidden";
+    if(item._scheduled&&!item._isLive){const video=m.querySelector('#thociHomeFeaturedPlayer');if(video){const seek=()=>{if(Number.isFinite(video.duration)&&video.duration>0){const elapsed=Math.max(0,(Date.now()-new Date(item.starts_at).getTime())/1000);try{video.currentTime=elapsed%video.duration;}catch{}}};video.addEventListener('loadedmetadata',seek,{once:true});if(video.readyState>=1)seek();video.play().catch(()=>{});}}
     if(src.type==="hls"){
       const video=m.querySelector("#thociHomeFeaturedPlayer");
       if(video&&video.canPlayType("application/vnd.apple.mpegurl"))video.play().catch(()=>{});
@@ -51,13 +52,13 @@
       const src=getSource(safeUrl(x.media_url)),thumb=src?.thumb;
       return '<article class="thoci-featured-slide'+(i===active?' active':'')+'" aria-hidden="'+(i===active?'false':'true')+'">'+
         (thumb?'<img class="thoci-featured-thumb" src="'+thumb+'" alt="" loading="'+(i===0?'eager':'lazy')+'">':'<div class="thoci-featured-placeholder" aria-hidden="true"><span>THOCI TV • '+esc(x.playlist_category||"PROGRAMME")+'</span><b>RAISING HEIRS<br>TAKING NATIONS</b></div>')+
-        '<div class="thoci-featured-shade"></div><div class="thoci-featured-copy"><span class="thoci-featured-kicker">THOCI TV • 24/7 PLAYLIST • '+esc(x.playlist_category||"GENERAL")+'</span><h3>'+esc(x.title||"Featured Ministry Video")+'</h3><p>'+esc(x.speaker||"The Heirs Of Christ International")+'</p><button class="thoci-featured-play" type="button" data-play="'+i+'"><span>▶</span> Watch programme</button></div>'+
+        '<div class="thoci-featured-shade"></div><div class="thoci-featured-copy"><span class="thoci-featured-kicker">'+(x._scheduled?'🔴 THOCI TV • ON AIR NOW • '+esc(x._scheduleTime||'LIVE SCHEDULE'):'THOCI TV • 24/7 PLAYLIST • '+esc(x.playlist_category||"GENERAL"))+'+'</span><h3>'+esc(x.title||"Featured Ministry Video")+'</h3><p>'+esc(x.speaker||"The Heirs Of Christ International")+'</p><button class="thoci-featured-play" type="button" data-play="'+i+'"><span>▶</span> '+(x._scheduled?'Watch what is airing now':'Watch programme')+'</button></div>'+
         '<div class="thoci-featured-count">'+String(i+1).padStart(2,"0")+' / '+String(slides.length).padStart(2,"0")+'</div></article>';
     }).join("");
     dots.innerHTML=slides.map((x,i)=>'<button type="button" aria-label="Show programme '+(i+1)+'" aria-current="'+(i===active?'true':'false')+'" data-dot="'+i+'"></button>').join("");
   }
   function go(n){if(!slides.length)return;active=(n+slides.length)%slides.length;draw();restart();}
-  function restart(){clearInterval(timer);if(!paused&&slides.length>1&&!document.hidden)timer=setInterval(()=>go(active+1),7500);}
+  function restart(){clearInterval(timer);if(currentSchedule||paused||slides.length<2||document.hidden)return;timer=setInterval(()=>go(active+1),7500);}
   host.addEventListener("click",e=>{
     const playBtn=e.target.closest("[data-play]");if(playBtn){paused=true;clearInterval(timer);play(slides[Number(playBtn.dataset.play)]);return;}
     const dot=e.target.closest("[data-dot]");if(dot){go(Number(dot.dataset.dot));return;}
@@ -92,9 +93,9 @@
         if(sr.ok){const current=(await sr.json())[0];if(current){
           let url=current.media_url;
           if(current.source_kind==="live"){const lr=await fetch(API+"thoci_settings?select=value&key=eq.live_stream",{headers:{apikey:KEY,Accept:"application/json"}});if(lr.ok){const settings=(await lr.json())[0]?.value;url=settings?.url||url;}}
-          if(url&&getSource(safeUrl(url)))slides=[{id:"scheduled-"+current.id,title:current.title,speaker:current.presenter||"THOCI TV",media_url:url,playlist_category:current.category||"NOW AIRING"},...slides.filter(v=>v.media_url!==url)].slice(0,20);
+          if(url&&getSource(safeUrl(url))){currentSchedule=current;slides=[{id:"scheduled-"+current.id,title:current.title,speaker:current.presenter||"THOCI TV",media_url:url,playlist_category:current.category||"NOW AIRING",_scheduled:true,starts_at:current.starts_at,_isLive:current.source_kind==="live",_scheduleTime:new Intl.DateTimeFormat('en-NG',{timeZone:'Africa/Lagos',hour:'numeric',minute:'2-digit',hour12:true}).format(new Date(current.starts_at))+' WAT'},...slides.filter(v=>v.media_url!==url)].slice(0,20);}else currentSchedule=null;
         }}
-      }catch(e){console.debug("THOCI homepage schedule sync:",e);}
+      }catch(e){console.debug("THOCI homepage schedule sync:",e);currentSchedule=null;}
       active=0;draw();restart();
     }catch(e){console.warn("THOCI homepage playlist sync:",e);host.hidden=true;}
     finally{loading=false;}
