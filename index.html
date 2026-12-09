@@ -1828,4 +1828,29 @@ reduced.addEventListener?.('change',start);show(0);
 })();
 </script>
 <script type="module" src="./dream-centre-home.js"></script>
+
+<style id="thoci-remove-home-now-playing">
+/* The homepage must not show the standalone continuous-TV/now-playing player panel. */
+#home .thoci-continuous-programmes,#home .thoci-now-playing,#home #thociNowPlaying,#home #thociContinuousProgrammes{display:none!important}
+</style>
+<script>
+(()=>{
+ const removeObsoleteHomePlayer=()=>{
+  const root=document.getElementById('home');if(!root)return;
+  const headings=[...root.querySelectorAll('h1,h2,h3,h4,[role="heading"]')];
+  for(const h of headings){
+   const t=(h.textContent||'').replace(/\\s+/g,' ').trim().toLowerCase();
+   if(t==='now playing on thoci tv'||t==='now playing'){
+    const section=h.closest('section')||h.closest('[class*="now-playing" i]')||h.parentElement?.parentElement;
+    if(section&&section!==root&&!section.contains(root))section.remove();
+   }
+  }
+  for(const el of [...root.querySelectorAll('[class*="continuous-programme" i],[id*="continuous-programme" i],[class*="now-playing" i],[id*="now-playing" i]')]){
+   if(el!==root)el.remove();
+  }
+ };
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',removeObsoleteHomePlayer,{once:true});else removeObsoleteHomePlayer();
+ const root=document.getElementById('home');if(root)new MutationObserver(removeObsoleteHomePlayer).observe(root,{childList:true,subtree:true});
+})();
+</script>
 </body></html>
