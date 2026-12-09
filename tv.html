@@ -23,7 +23,7 @@
 <div class="controls"><button id="previous">◀ Previous</button><button id="play" class="primary">▶ Play selected</button><button id="next">Next ▶</button><button id="enableSound" hidden>🔊 Enable sound</button></div>
 <div class="controls" style="align-items:center"><label for="tvQuality" class="hint">Streaming quality</label><select id="tvQuality" aria-label="Choose streaming quality" style="padding:10px;border-radius:10px;background:#10264c;color:#fff;border:1px solid #50678e"><option value="144p">144p — Ultra Saver</option><option value="240p">240p — Data Saver</option><option value="360p">360p — Standard</option><option value="480p">480p</option><option value="720p">720p HD</option><option value="auto">Auto (adaptive)</option></select><span id="tvQualityHint" class="hint">Ultra Saver is selected by default.</span></div>
 <p class="hint">TV remote support: use the remote's arrow keys to move between programmes and Enter/OK to play. Press Backspace or Escape to return to the programme list. For the best experience, open this page in your television's web browser or use YouTube on your Smart TV.</p>
-</main><aside class="side"><h3>THOCI TV Programme Line-up</h3><div id="queue" class="queue"><p class="hint">Published programmes will appear here.</p></div><hr style="border:0;border-top:1px solid #2a426a;margin:20px 0"><h3>Daily Programme List</h3><label for="dailyDaySelect" class="hint">View one day at a time</label><select id="dailyDaySelect" aria-label="Choose programme day" style="width:100%;margin:10px 0 14px;padding:11px;border-radius:10px;background:#10264c;color:#fff;border:1px solid #50678e"><option value="0">Sunday</option><option value="1">Monday</option><option value="2">Tuesday</option><option value="3">Wednesday</option><option value="4">Thursday</option><option value="5">Friday</option><option value="6">Saturday</option></select><div id="dailyProgrammeNote" class="hint" style="line-height:1.55" aria-live="polite">Loading today’s programme list…</div></aside></div>
+</main><aside class="side"><h3>THOCI TV Programme Line-up</h3><div id="queue" class="queue"><p class="hint">Published programmes will appear here.</p></div><hr style="border:0;border-top:1px solid #2a426a;margin:20px 0"><h3>Daily Programme List</h3><label for="dailyDaySelect" class="hint">View one day at a time</label><select id="dailyDaySelect" aria-label="Choose programme day" style="width:100%;margin:10px 0 14px;padding:11px;border-radius:10px;background:#10264c;color:#fff;border:1px solid #50678e"><option value="0">Sunday</option><option value="1">Monday</option><option value="2">Tuesday</option><option value="3">Wednesday</option><option value="4">Thursday</option><option value="5">Friday</option><option value="6">Saturday</option></select><div id="dailyProgrammeNote" class="hint" style="line-height:1.55" aria-live="polite">Loading today’s programme list…</div><div id="dailyScheduleList" style="margin-top:12px" aria-live="polite"><p class="hint">Loading broadcast times…</p></div></aside></div>
 <div class="footer">THOCI TV • Free international online viewing • Available worldwide wherever internet access is available.</div>
 </div>
 <script>
@@ -31,7 +31,7 @@
 const BASE='https://jqvwvayrjmwphgpdnrbm.supabase.co/rest/v1/',KEY='sb_publishable_SH1gmg8dVbIFYZmiYeIDQA_ZLg8DnzP';
 const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let groups=[],active=0,items=[],index=0,scheduledId=null,scheduledQueueLoop=false,scheduleTimer=null,fallbackTimer=null,youtubePlayer=null,youtubeApiPromise=null,activeHls=null,scheduledStartTime=null,scheduledStartOffset=0,scheduledSourceKind=null;
-let publishedRows=[];const LAGOS_TZ='Africa/Lagos';
+let publishedRows=[],publishedScheduleRows=[];const LAGOS_TZ='Africa/Lagos';
 let nativePreparedUrl='',nativeBackgroundActive=false,resumePlaybackOnReturn=false,nativeResumeBusy=false;
 function nativeBridge(){return !!(window.ThociNativePlayer&&typeof window.ThociNativePlayer.isAvailable==='function'&&window.ThociNativePlayer.isAvailable());}
 function bindNativeMedia(el,url){
@@ -237,12 +237,22 @@ function renderDayProgrammes(dayIndex){
   'Sunday • Revelation Time — Apostle Professor Judah One’s published teachings.',
   'Monday • Documentaries — Bible & Fathers of Faith.',
   'Tuesday • Word Encounter — Apostle Professor Judah One’s published teachings.',
-  'Wednesday • Christian Movies.',
+  'Wednesday • American & International Christian Movies, including special premieres.',
   'Thursday • Solution Hour.',
   'Friday • Prayer & Intercessions.',
   'Saturday • Adverts & Testimonies and Nigerian Christian Movies.'
  ];
- if(note)note.textContent=scheduleText[dayIndex]+' Gospel music is also available daily from 6:00 AM–10:00 AM. Only this day’s playlists are shown below.';
+ if(note)note.textContent=scheduleText[dayIndex]+' Gospel music is also available daily from 6:00 AM–10:00 AM. The broadcast timetable and only this day’s playlists are shown below.';
+ const daySchedule=publishedScheduleRows.filter(v=>dayIndexInLagos(new Date(v.starts_at))===dayIndex).sort((a,b)=>new Date(a.starts_at)-new Date(b.starts_at));
+ const scheduleBox=$('dailyScheduleList');
+ if(scheduleBox){
+  scheduleBox.innerHTML='<h4 style="margin:8px 0">📅 '+esc(dayNames[dayIndex])+' Broadcast Timetable</h4>'+
+   (daySchedule.length?daySchedule.map(v=>{
+    const start=new Intl.DateTimeFormat('en-NG',{timeZone:LAGOS_TZ,hour:'numeric',minute:'2-digit',hour12:true}).format(new Date(v.starts_at));
+    const end=new Intl.DateTimeFormat('en-NG',{timeZone:LAGOS_TZ,hour:'numeric',minute:'2-digit',hour12:true}).format(new Date(v.ends_at));
+    return '<div class="programme" style="margin:7px 0;cursor:default"><small>'+esc(start)+' – '+esc(end)+' WAT</small>'+esc(v.title)+'</div>';
+   }).join(''):'<p class="hint">No broadcast slots are scheduled for this day in the coming 7-day timetable.</p>');
+ }
  drawChannels();
  if(groups.length){$('channelName').textContent='THOCI TV • '+dayNames[dayIndex];items=groups[0].videos;drawQueue();play(0);}
  else{$('channelName').textContent='THOCI TV • '+dayNames[dayIndex];items=[];$('queue').innerHTML='<p class="hint">No published programmes are available for this day yet.</p>';$('programmeTitle').textContent='No programmes scheduled';$('presenter').textContent='';$('screen').innerHTML='<div class="welcome"><img src="./logo.svg" alt=""><h1>'+esc(dayNames[dayIndex])+' PROGRAMMES</h1><p>There are no published programmes in this day’s playlist yet.</p></div>';status('No published programmes are available for '+dayNames[dayIndex]+'.');}
@@ -251,6 +261,13 @@ async function init(){try{
  const r=await fetch(BASE+'thoci_videos?select=id,title,speaker,media_url,playlist_category,published,created_at&published=eq.true&order=created_at.desc&limit=200',{headers:{apikey:KEY,Accept:'application/json'}});
  if(!r.ok)throw Error('Programme library '+r.status);
  publishedRows=await r.json();
+ const lagosDate=new Intl.DateTimeFormat('en-CA',{timeZone:LAGOS_TZ,year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+ const windowStart=new Date(lagosDate+'T00:00:00+01:00');
+ const windowEnd=new Date(windowStart.getTime()+7*24*60*60*1000);
+ const scheduleUrl=BASE+'thoci_broadcast_schedule?select=id,title,presenter,category,media_url,source_kind,starts_at,ends_at,published,status&published=eq.true&starts_at=gte.'+encodeURIComponent(windowStart.toISOString())+'&starts_at=lt.'+encodeURIComponent(windowEnd.toISOString())+'&order=starts_at.asc&limit=500';
+ const sr=await fetch(scheduleUrl,{headers:{apikey:KEY,Accept:'application/json'}});
+ if(!sr.ok)throw Error('Broadcast timetable '+sr.status);
+ publishedScheduleRows=await sr.json();
  renderDayProgrammes(dayIndexInLagos());
  $('dailyDaySelect')?.addEventListener('change',e=>renderDayProgrammes(Number(e.target.value)));
  await refreshSchedule();scheduleTimer=setInterval(refreshSchedule,15000);
