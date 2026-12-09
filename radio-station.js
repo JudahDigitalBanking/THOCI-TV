@@ -3,6 +3,10 @@ const $=id=>document.getElementById(id),db=window.db;
 const player=$("thociRadioPlayer"),status=$("thociRadioStatus"),now=$("thociRadioNow"),queue=$("thociRadioQueue"),playBtn=$("thociRadioPlayBtn");
 if(!player||!db)return;
 let tracks=[],position=0,streamMode=false,externalMode=false,radioWasPlaying=false,introPending=true,liveRadioRoom=null,liveRadioAudio=null,liveStatusTimer=null,radioLiveAvailable=false;
+let radioWeeklyRows=[],scheduledRadioTrackId=null,lastScheduledSlotKey="";
+function activeScheduledRadioSlot(){const now=new Date(),day=now.getDay(),minutes=now.getHours()*60+now.getMinutes();return radioWeeklyRows.find(x=>Number(x.day_of_week)===day&&x.media_url&&minutes>=Number(String(x.start_time||"00:00").slice(0,2))*60+Number(String(x.start_time||"00:00").slice(3,5))&&minutes<Number(String(x.end_time||"00:00").slice(0,2))*60+Number(String(x.end_time||"00:00").slice(3,5)))||null;}
+function playScheduledRadioSlot(slot){if(!slot?.media_url||!/^https:\/\//i.test(slot.media_url))return false;const found=tracks.findIndex(t=>t.media_url===slot.media_url);if(found>=0){scheduledRadioTrackId=tracks[found].id;playTrack(found,true);say("Scheduled programme • "+slot.title);return true;}return false;}
+function applyScheduledRadioSlot(){const slot=activeScheduledRadioSlot();if(!slot)return;const key=[slot.day_of_week,slot.start_time,slot.title].join("|");if(key===lastScheduledSlotKey)return;lastScheduledSlotKey=key;if(!player.paused&&!streamMode&&!externalMode)playScheduledRadioSlot(slot);}
 function activeRadioAudio(){return liveRadioAudio||player}
 function setRadioMediaSession(title,playing){
  if(!("mediaSession" in navigator))return;
@@ -137,13 +141,13 @@ async function load(){
   if(url&&/^https:\/\//i.test(url)){
    streamMode=true;player.pause();player.src=url;player.loop=false;now.textContent="THOCI Radio • Live stream";
    say("Stream URL connected. Actual on-air status depends on the external radio provider transmitting.");
-  }else if(tracks.length){playTrack(0,false);say("No continuous stream is configured. Published audio is available as a listener-side playlist.");}
+  }else if(tracks.length){const slot=activeScheduledRadioSlot();if(slot&&playScheduledRadioSlot(slot)){}else{playTrack(0,false);say("No continuous stream is configured. Published audio is available as a listener-side playlist.");}}
   else{now.textContent="Station awaiting audio source";say("Connect an always-on stream or publish audio programmes in the THOCI Audio Library.");}
  }catch(e){say("Radio could not load: "+(e.message||"Please refresh."));}
 }
 player.addEventListener("ended",()=>{if(!streamMode&&!externalMode&&tracks.length)playTrack(position+1,true)});
 $("thociRadioLiveListenBtn")?.addEventListener("click",connectLiveRadio);
-playBtn?.addEventListener("click",()=>{if(!player.paused){player.pause();return}if(!player.src){if(tracks.length){playTrack(0,true);return}else{say("No radio stream or published audio is configured yet.");return}}if(introPending){introPending=false;speakIntroThenPlay()}else player.play().catch(()=>say("Tap Play to start listening."));});
+playBtn?.addEventListener("click",()=>{if(!player.paused){player.pause();return}if(!player.src){const slot=activeScheduledRadioSlot();if(slot&&playScheduledRadioSlot(slot))return;if(tracks.length){playTrack(0,true);return}else{say("No radio stream or published audio is configured yet.");return}}if(introPending){introPending=false;speakIntroThenPlay()}else player.play().catch(()=>say("Tap Play to start listening."));});
 player.addEventListener("pause",()=>{if(playBtn)playBtn.textContent="▶ Start Listening";$("thociRadioNowPlaying")?.classList.add("paused");if(!streamMode&&!externalMode&&tracks.length)setNowPlaying(tracks[position]?.title||"THOCI Radio","Playlist paused • Tap Start Listening to resume",false)});
 player.addEventListener("play",()=>{$("thociRadioNowPlaying")?.classList.remove("paused");if(playBtn)playBtn.textContent="Ⅱ Pause Radio";if(!streamMode&&!externalMode){setNowPlaying(tracks[position]?.title||"THOCI Radio","PLAYLIST PLAYING • On this device • "+(position+1)+" of "+tracks.length,true);say("THOCI Radio playlist is playing on this device. Tracks advance automatically while the player remains open.");}setRadioMediaSession(now?.textContent||"THOCI Radio",true);});
 player.addEventListener("pause",()=>{if(!liveRadioAudio)setRadioMediaSession(now?.textContent||"THOCI Radio",false)});
@@ -174,7 +178,7 @@ async function loadRadioSchedule(){
   db.from("thoci_radio_schedule").select("title,starts_at,ends_at,media_url").eq("is_active",true).eq("schedule_kind","broadcast").order("starts_at",{ascending:false}).limit(5)
  ]);
  if(weeklyResult.error||archiveResult.error){box.innerHTML='<h3 style="margin-top:0;color:#f1cf7b">THOCI Radio Weekly Programme</h3><p>Programme schedule is temporarily unavailable.</p>';return}
- const days=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"],weekly=weeklyResult.data||[],archives=archiveResult.data||[];
+ const days=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"],weekly=weeklyResult.data||[],archives=archiveResult.data||[];radioWeeklyRows=weekly;
  const fmt=t=>String(t||"").slice(0,5);
  box.innerHTML='<h3 style="margin:0 0 12px;color:#f1cf7b">📻 THOCI RADIO • WEEKLY PROGRAMME</h3>'+days.map((day,i)=>{const items=weekly.filter(x=>Number(x.day_of_week)===i);return '<details style="border-top:1px solid #ffffff30;padding:9px 0"><summary style="font-weight:850;cursor:pointer">'+day+'</summary><div style="padding:8px 0">'+items.map(x=>'<div style="padding:6px 0"><b>'+fmt(x.start_time)+'–'+fmt(x.end_time)+' WAT</b> • '+esc(x.title)+'<div style="font-size:12px;color:#d5e3f7">'+esc(x.description||"")+'</div></div>').join("")+'</div></details>'}).join("")+(archives.length?'<h4 style="color:#f1cf7b;margin:18px 0 8px">RECENT LIVE BROADCASTS</h4>'+archives.map(x=>'<div style="padding:6px 0;border-top:1px solid #ffffff30">'+esc(x.title)+' • '+new Date(x.starts_at).toLocaleString("en-NG",{dateStyle:"medium",timeStyle:"short",timeZone:"Africa/Lagos"})+' WAT</div>').join(""):"");
 }
