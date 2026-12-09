@@ -52,7 +52,7 @@
       const src=getSource(safeUrl(x.media_url)),thumb=src?.thumb;
       return '<article class="thoci-featured-slide'+(i===active?' active':'')+'" aria-hidden="'+(i===active?'false':'true')+'">'+
         (thumb?'<img class="thoci-featured-thumb" src="'+thumb+'" alt="" loading="'+(i===0?'eager':'lazy')+'">':'<div class="thoci-featured-placeholder" aria-hidden="true"><span>THOCI TV • '+esc(x.playlist_category||"PROGRAMME")+'</span><b>RAISING HEIRS<br>TAKING NATIONS</b></div>')+
-        '<div class="thoci-featured-shade"></div><div class="thoci-featured-copy"><span class="thoci-featured-kicker">'+(x._scheduled?'🔴 THOCI TV • ON AIR NOW • '+esc(x._scheduleTime||'LIVE SCHEDULE'):'THOCI TV • 24/7 PLAYLIST • '+esc(x.playlist_category||"GENERAL"))+'+'</span><h3>'+esc(x.title||"Featured Ministry Video")+'</h3><p>'+esc(x.speaker||"The Heirs Of Christ International")+'</p><button class="thoci-featured-play" type="button" data-play="'+i+'"><span>▶</span> '+(x._scheduled?'Watch what is airing now':'Watch programme')+'</button></div>'+
+        '<div class="thoci-featured-shade"></div><div class="thoci-featured-copy"><span class="thoci-featured-kicker">'+(x._scheduled?'🔴 THOCI TV • ON AIR NOW • '+esc(x._scheduleTime||'LIVE SCHEDULE'):'THOCI TV • 24/7 PLAYLIST • '+esc(x.playlist_category||"GENERAL"))+'</span><h3>'+esc(x.title||"Featured Ministry Video")+'</h3><p>'+esc(x.speaker||"The Heirs Of Christ International")+'</p><button class="thoci-featured-play" type="button" data-play="'+i+'"><span>▶</span> '+(x._scheduled?'Watch what is airing now':'Watch programme')+'</button></div>'+
         '<div class="thoci-featured-count">'+String(i+1).padStart(2,"0")+' / '+String(slides.length).padStart(2,"0")+'</div></article>';
     }).join("");
     dots.innerHTML=slides.map((x,i)=>'<button type="button" aria-label="Show programme '+(i+1)+'" aria-current="'+(i===active?'true':'false')+'" data-dot="'+i+'"></button>').join("");
@@ -85,6 +85,7 @@
       const mainPlaylist=content.flatMap(v=>advert?[v,advert]:[v]);
       // Keep the homepage carousel in the same order as the 24/7 main TV channel.
       slides=mainPlaylist.slice(0,20);
+      currentSchedule=null;
       // If a programme is currently scheduled, surface that exact programme first.
       try{
         const now=new Date().toISOString();
