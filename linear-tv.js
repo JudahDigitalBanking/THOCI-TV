@@ -55,7 +55,7 @@ function buildChannels(rows){
 }
 function paintQueue(){
  const q=$("thociChannelQueue");if(!q)return;
- q.innerHTML=items.map((v,i)=>'<div style="padding:10px 0;border-bottom:1px solid #e5e7eb;'+(i===index?"font-weight:900;color:#9a701c":"")+'"><button type="button" data-play-index="'+i+'" style="border:0;background:none;text-align:left;padding:0;color:inherit;width:100%"><small>'+(i===index?"▶ NOW PLAYING":i===index+1?"UP NEXT":"PROGRAMME "+(i+1))+'</small><br>'+esc(v.title)+'</button></div>').join("")||'<p class="empty">This channel has no programmes.</p>';
+ q.innerHTML=items.map((v,i)=>'<div style="padding:10px 0;border-bottom:1px solid #e5e7eb;'+(i===index?"font-weight:900;color:#9a701c":"")+'"><button type="button" data-play-index="'+i+'" style="border:0;background:none;text-align:left;padding:0;color:inherit;width:100%"><small>'+(i===index?"▶ ON AIR NOW":i===index+1?"UP NEXT":"PROGRAMME "+(i+1))+'</small><br>'+esc(v.title)+'</button></div>').join("")||'<p class="empty">This channel has no programmes.</p>';
  q.querySelectorAll("[data-play-index]").forEach(b=>b.addEventListener("click",()=>play(Number(b.dataset.playIndex))));
 }
 let resumePlaybackOnReturn=false;
