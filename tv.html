@@ -160,7 +160,16 @@ try{
  const rows=await r.json(),v=rows[0];
  if(v&&v.id!==scheduledId){
   let media=v.media_url,categoryItems=null;
-  if(v.category){
+  // A schedule row's own media_url is authoritative. Never replace a special
+  // premiere/movie with the first item in its broad category playlist.
+  if(v.source_kind==='live'){
+   const sr=await fetch(BASE+'thoci_settings?select=value&key=eq.live_stream',{headers:{apikey:KEY,Accept:'application/json'}});
+   if(!sr.ok)throw Error('Live stream settings '+sr.status);
+   const settings=await sr.json();
+   media=settings[0]?.value?.url||media;
+  }
+  // Use a category playlist only when this schedule row has no usable direct source.
+  if(!source(media)&&v.category){
    const params=new URLSearchParams({select:'id,title,speaker,media_url,playlist_category,created_at,published',published:'eq.true',playlist_category:'eq.'+v.category,order:'created_at.asc',limit:'200'});
    const cr=await fetch(BASE+'thoci_videos?'+params.toString(),{headers:{apikey:KEY,Accept:'application/json'}});
    if(!cr.ok)throw Error('Programme category '+cr.status);
@@ -175,12 +184,6 @@ try{
    scheduledSourceKind='category';
   }else{
    scheduledQueueLoop=false;
-   if(v.source_kind==='live'){
-    const sr=await fetch(BASE+'thoci_settings?select=value&key=eq.live_stream',{headers:{apikey:KEY,Accept:'application/json'}});
-    if(!sr.ok)throw Error('Live stream settings '+sr.status);
-    const settings=await sr.json();
-    media=settings[0]?.value?.url||null;
-   }
    if(!source(media)){status('A scheduled programme is active but its broadcast URL is missing or unsupported. Add it in Broadcast Control Room.',true);return;}
    items=[{title:v.title,speaker:v.presenter||'THOCI TV',media_url:media}];
    scheduledSourceKind=source(media)?.kind||null;
