@@ -23,7 +23,7 @@
 <div class="controls"><button id="previous">◀ Previous</button><button id="play" class="primary">▶ Play selected</button><button id="next">Next ▶</button><button id="enableSound" hidden>🔊 Enable sound</button></div>
 <div class="controls" style="align-items:center"><label for="tvQuality" class="hint">Streaming quality</label><select id="tvQuality" aria-label="Choose streaming quality" style="padding:10px;border-radius:10px;background:#10264c;color:#fff;border:1px solid #50678e"><option value="144p">144p — Ultra Saver</option><option value="240p">240p — Data Saver</option><option value="360p">360p — Standard</option><option value="480p">480p</option><option value="720p">720p HD</option><option value="auto">Auto (adaptive)</option></select><span id="tvQualityHint" class="hint">Ultra Saver is selected by default.</span></div>
 <p class="hint">TV remote support: use the remote's arrow keys to move between programmes and Enter/OK to play. Press Backspace or Escape to return to the programme list. For the best experience, open this page in your television's web browser or use YouTube on your Smart TV.</p>
-</main><aside class="side"><h3>THOCI TV Programme Line-up</h3><div id="queue" class="queue"><p class="hint">Published programmes will appear here.</p></div><hr style="border:0;border-top:1px solid #2a426a;margin:20px 0"><h3>7-Day TV Programme Guide</h3><div class="hint" style="display:grid;gap:9px;line-height:1.45"><div><b style="color:var(--gold)">Every day</b><br>Gospel Music • 6:00 AM–10:00 AM</div><div><b style="color:var(--gold)">Monday</b><br>Documentaries — Bible & Fathers of Faith</div><div><b style="color:var(--gold)">Tuesday</b><br>Word Encounter • Apostle Judah One’s videos</div><div><b style="color:var(--gold)">Wednesday</b><br>Movies</div><div><b style="color:var(--gold)">Thursday</b><br>Solution Hour</div><div><b style="color:var(--gold)">Friday</b><br>Prayer & Intercessions</div><div><b style="color:var(--gold)">Saturday</b><br>Adverts & Testimonies • Nigerian Christian Movies (11:00 AM–1:00 PM)</div><div><b style="color:var(--gold)">Sunday</b><br>Revelation Time • Apostle Judah One’s videos</div><p>Daily featured programmes: 10:00 AM, 3:00 PM and 7:00 PM WAT.</p></div></aside></div>
+</main><aside class="side"><h3>THOCI TV Programme Line-up</h3><div id="queue" class="queue"><p class="hint">Published programmes will appear here.</p></div><hr style="border:0;border-top:1px solid #2a426a;margin:20px 0"><h3>Daily Programme List</h3><label for="dailyDaySelect" class="hint">View one day at a time</label><select id="dailyDaySelect" aria-label="Choose programme day" style="width:100%;margin:10px 0 14px;padding:11px;border-radius:10px;background:#10264c;color:#fff;border:1px solid #50678e"><option value="0">Sunday</option><option value="1">Monday</option><option value="2">Tuesday</option><option value="3">Wednesday</option><option value="4">Thursday</option><option value="5">Friday</option><option value="6">Saturday</option></select><div id="dailyProgrammeNote" class="hint" style="line-height:1.55" aria-live="polite">Loading today’s programme list…</div></aside></div>
 <div class="footer">THOCI TV • Free international online viewing • Available worldwide wherever internet access is available.</div>
 </div>
 <script>
@@ -31,6 +31,7 @@
 const BASE='https://jqvwvayrjmwphgpdnrbm.supabase.co/rest/v1/',KEY='sb_publishable_SH1gmg8dVbIFYZmiYeIDQA_ZLg8DnzP';
 const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let groups=[],active=0,items=[],index=0,scheduledId=null,scheduledQueueLoop=false,scheduleTimer=null,fallbackTimer=null,youtubePlayer=null,youtubeApiPromise=null,activeHls=null,scheduledStartTime=null,scheduledStartOffset=0,scheduledSourceKind=null;
+let publishedRows=[];const LAGOS_TZ='Africa/Lagos';
 let nativePreparedUrl='',nativeBackgroundActive=false,resumePlaybackOnReturn=false,nativeResumeBusy=false;
 function nativeBridge(){return !!(window.ThociNativePlayer&&typeof window.ThociNativePlayer.isAvailable==='function'&&window.ThociNativePlayer.isAvailable());}
 function bindNativeMedia(el,url){
@@ -206,7 +207,52 @@ async function thociCheckTvLive(){if(document.hidden||thociTvLiveRoom)return;try
 async function thociConnectTvLive(){const b=$('thociTvLiveListenBtn'),s=$('thociTvLiveListenStatus'),box=$('screen');if(thociTvLiveRoom){try{await thociTvLiveRoom.disconnect();}catch{}thociTvLiveRoom=null;thociTvLiveAudio=null;thociTvLiveVideo=null;box.innerHTML='<div class="welcome"><img src="./logo.svg" alt=""><h1>WELCOME TO THOCI TV</h1><p>Select a programme below to continue watching.</p></div>';b.textContent='🔵 WATCH LIVE BROADCAST';s.textContent='Disconnected from live TV.';thociCheckTvLive();return;}b.disabled=true;b.textContent='Connecting to live TV…';s.textContent='Connecting to the live broadcast…';try{let sdk,last;for(const u of ['https://cdn.jsdelivr.net/npm/livekit-client@2.25.0/+esm','https://unpkg.com/livekit-client@2.25.0/dist/livekit-client.esm.mjs','https://esm.sh/livekit-client@2.25.0']){try{sdk=await import(u);if(sdk?.Room&&sdk?.RoomEvent)break;}catch(e){last=e;}}if(!sdk?.Room)throw last||Error('LiveKit player unavailable.');const r=await fetch('https://jqvwvayrjmwphgpdnrbm.supabase.co/functions/v1/thoci-livekit-token',{method:'POST',headers:{'Content-Type':'application/json',apikey:KEY},body:JSON.stringify({role:'viewer',identity:'thoci-tv-viewer-'+crypto.randomUUID(),name:'THOCI TV Viewer',room:'thoci-tv-main'})});const d=await r.json();if(!r.ok||!d.token||!d.serverUrl)throw Error(d.error||'Live TV is not available right now.');const room=new sdk.Room({adaptiveStream:false,dynacast:false});const attach=(track)=>{if(!track)return;const el=track.attach();el.autoplay=true;el.playsInline=true;el.controls=true;el.style.cssText='width:100%;height:100%;max-height:75vh;object-fit:contain;background:#000';if(track.kind==='video'){thociTvLiveVideo=el;box.replaceChildren(el);if(thociTvLiveAudio){const audio=thociTvLiveAudio;audio.style.cssText='position:absolute;width:1px;height:1px;opacity:.01';box.appendChild(audio);}}else if(track.kind==='audio'){thociTvLiveAudio=el;el.style.cssText='position:absolute;width:1px;height:1px;opacity:.01';box.appendChild(el);}el.play().catch(()=>{s.textContent='Connected. Tap the player Play control if playback is blocked.';});};room.on(sdk.RoomEvent.TrackSubscribed,attach);room.on(sdk.RoomEvent.Disconnected,()=>{thociTvLiveRoom=null;thociPaintTvLive(false);s.textContent='The live TV broadcast ended or connection was lost.';});thociTvLiveRoom=room;await room.connect(d.serverUrl,d.token);for(const p of room.remoteParticipants.values()){for(const pub of p.videoTrackPublications.values()){if(pub.track)attach(pub.track);else if(!pub.isSubscribed)await pub.setSubscribed(true);}for(const pub of p.audioTrackPublications.values()){if(pub.track)attach(pub.track);else if(!pub.isSubscribed)await pub.setSubscribed(true);}}b.disabled=false;b.textContent='Disconnect Live TV';s.textContent='Connected to THOCI TV live broadcast.';thociPaintTvLive(true);if(!thociTvLiveVideo)s.textContent='Connected. Waiting for the live video to arrive…';else ensureTvWatermark();}catch(e){s.textContent=e.message||'Could not connect to the live TV broadcast.';b.disabled=false;b.textContent='🔵 WATCH LIVE BROADCAST';thociPaintTvLive(false);}}
 $('thociTvLiveListenBtn').addEventListener('click',thociConnectTvLive);
 thociTvLiveTimer=setInterval(thociCheckTvLive,12000);thociCheckTvLive();
-async function init(){try{const r=await fetch(BASE+'thoci_videos?select=id,title,speaker,media_url,playlist_category,published,created_at&published=eq.true&order=created_at.desc&limit=200',{headers:{apikey:KEY,Accept:'application/json'}});if(!r.ok)throw Error('Programme library '+r.status);const rows=await r.json(),map=new Map();rows.filter(v=>source(v.media_url)).forEach(v=>{const n=(v.playlist_category||'THOCI General').trim();if(!map.has(n))map.set(n,[]);map.get(n).push(v);});const original=rows.filter(v=>source(v.media_url)&&((v.speaker||'').toLowerCase().includes('apostle judah one')||v.media_url.includes('/storage/v1/object/public/thoci-media/')));const advert=rows.find(v=>/Apostle Professor Judah One Welcomes You/i.test(v.title||'')&&source(v.media_url)?.kind==='video');const mainContent=rows.filter(v=>!advert||v.id!==advert.id);const mainPlaylist=mainContent.flatMap(v=>advert?[v,advert]:[v]);groups=[{name:'THOCI TV • 24/7 Main Channel',videos:mainPlaylist},{name:'THOCI 24/7 • Original Programmes',videos:original},...[...map].map(([name,videos])=>({name,videos}))];if(groups.length){drawChannels();selectGroup(0);}else status('THOCI TV is online, but no published TV-ready programmes are available yet. Publish approved programmes in the THOCI TV dashboard.');await refreshSchedule();scheduleTimer=setInterval(refreshSchedule,15000);status('THOCI TV connected. '+rows.filter(v=>source(v.media_url)).length+' published programmes found • latest programmes first.');}catch(e){console.error(e);status('Could not load the THOCI TV programme library. Check the internet connection and refresh.',true);}}
+function dayIndexInLagos(date=new Date()){const day=new Intl.DateTimeFormat('en-US',{timeZone:LAGOS_TZ,weekday:'long'}).format(date);return ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'].indexOf(day);}
+function renderDayProgrammes(dayIndex){
+ const dayNames=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+ const dayCategories=[
+  ['Revelation Time'],
+  ['Documentaries — Bible & Fathers of Faith','BibleProject Series Library'],
+  ['Word Encounter'],
+  ['Movies'],
+  ['Solution Hour'],
+  ['Prayer & Intercessions'],
+  ['Adverts & Testimonies','Movies — Nigerian Christian Films']
+ ];
+ const rows=publishedRows.filter(v=>source(v.media_url));
+ const music=rows.filter(v=>(v.playlist_category||'').trim().toLowerCase().startsWith('gospel music'));
+ const groupsForDay=[];
+ if(music.length)groupsForDay.push({name:'Gospel Music • Daily 6:00 AM–10:00 AM',videos:music});
+ (dayCategories[dayIndex]||[]).forEach(category=>{
+  const videos=rows.filter(v=>(v.playlist_category||'').trim()===category);
+  if(videos.length)groupsForDay.push({name:category,videos:videos.slice().sort(thociEpisodeOrder)});
+ });
+ groups=groupsForDay;active=0;scheduledId=null;scheduledQueueLoop=false;index=0;
+ const select=$('dailyDaySelect');if(select)select.value=String(dayIndex);
+ const note=$('dailyProgrammeNote');
+ const scheduleText=[
+  'Sunday • Revelation Time — Apostle Professor Judah One’s published teachings.',
+  'Monday • Documentaries — Bible & Fathers of Faith.',
+  'Tuesday • Word Encounter — Apostle Professor Judah One’s published teachings.',
+  'Wednesday • Christian Movies.',
+  'Thursday • Solution Hour.',
+  'Friday • Prayer & Intercessions.',
+  'Saturday • Adverts & Testimonies and Nigerian Christian Movies.'
+ ];
+ if(note)note.textContent=scheduleText[dayIndex]+' Gospel music is also available daily from 6:00 AM–10:00 AM. Only this day’s playlists are shown below.';
+ drawChannels();
+ if(groups.length){$('channelName').textContent='THOCI TV • '+dayNames[dayIndex];items=groups[0].videos;drawQueue();play(0);}
+ else{$('channelName').textContent='THOCI TV • '+dayNames[dayIndex];items=[];$('queue').innerHTML='<p class="hint">No published programmes are available for this day yet.</p>';$('programmeTitle').textContent='No programmes scheduled';$('presenter').textContent='';$('screen').innerHTML='<div class="welcome"><img src="./logo.svg" alt=""><h1>'+esc(dayNames[dayIndex])+' PROGRAMMES</h1><p>There are no published programmes in this day’s playlist yet.</p></div>';status('No published programmes are available for '+dayNames[dayIndex]+'.');}
+}
+async function init(){try{
+ const r=await fetch(BASE+'thoci_videos?select=id,title,speaker,media_url,playlist_category,published,created_at&published=eq.true&order=created_at.desc&limit=200',{headers:{apikey:KEY,Accept:'application/json'}});
+ if(!r.ok)throw Error('Programme library '+r.status);
+ publishedRows=await r.json();
+ renderDayProgrammes(dayIndexInLagos());
+ $('dailyDaySelect')?.addEventListener('change',e=>renderDayProgrammes(Number(e.target.value)));
+ await refreshSchedule();scheduleTimer=setInterval(refreshSchedule,15000);
+ status('THOCI TV connected. '+publishedRows.filter(v=>source(v.media_url)).length+' published programmes found • showing one day’s playlists at a time.');
+ }catch(e){console.error(e);status('Could not load the THOCI TV programme library. Check the internet connection and refresh.',true);}}
 $('tvQuality').addEventListener('change',()=>{quality=$('tvQuality').value;localStorage.setItem(qualityKey,quality);applyQuality(activeHls);updateQualityUI();});
 updateQualityUI();
 $('previous').onclick=()=>play(index-1);$('next').onclick=()=>play(index+1);$('play').onclick=()=>play(index);$('fullscreen').onclick=()=>{if(!document.fullscreenElement)document.documentElement.requestFullscreen?.();else document.exitFullscreen?.();};
