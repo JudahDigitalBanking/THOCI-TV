@@ -911,6 +911,7 @@ app.post("/api/dreams/initialize", async (req, res) => {
     const user = await requireSessionUser(req);
     if (!user) return res.status(401).json({ error: "Please sign in before making an offering." });
     const amount = Number(req.body?.amount_ngn);
+    const requestType = req.body?.request_type === "personal_prophecy" ? "personal_prophecy" : "dream";
     const contact = String(req.body?.contact || "").trim();
     if (!Number.isSafeInteger(amount) || amount < 1 || amount > 100000000 || contact.length < 7 || contact.length > 50) {
       return res.status(400).json({ error: "Enter a valid offering amount and WhatsApp/phone number." });
@@ -921,7 +922,7 @@ app.post("/api/dreams/initialize", async (req, res) => {
     const memberName = String(user.user_metadata?.full_name || user.user_metadata?.name || email.split("@")[0]).slice(0,120);
     const { data: dream, error: insertError } = await db.from("thoci_dream_offerings").insert({
       user_id: user.id, member_name: memberName, member_email: email, member_contact: contact,
-      amount_ngn: amount, payment_status: "pending", status: "awaiting_payment"
+      amount_ngn: amount, request_type: requestType, payment_status: "pending", status: "awaiting_payment"
     }).select("id").single();
     if (insertError || !dream?.id) throw insertError || new Error("Could not create your dream request.");
     const response = await fetch("https://api.paystack.co/transaction/initialize", {
@@ -929,7 +930,7 @@ app.post("/api/dreams/initialize", async (req, res) => {
       body: JSON.stringify({
         email, amount: String(amount * 100), currency: "NGN",
         callback_url: "https://thoci-tv.onrender.com/dream-centre.html?payment=return&dream_id=" + encodeURIComponent(dream.id),
-        metadata: { purpose: "Voluntary offering for THOCI Dream Interpretation and Revelation Centre", dream_id: dream.id, user_id: user.id, amount_ngn: amount }
+        metadata: { purpose: requestType === "personal_prophecy" ? "THOCI personal prophecy request" : "THOCI dream interpretation request", request_type: requestType, dream_id: dream.id, user_id: user.id, amount_ngn: amount }
       })
     });
     const result = await response.json();
@@ -951,7 +952,7 @@ app.post("/api/dreams/verify", async (req, res) => {
     if (!dream_id || !reference || !PAYSTACK_KEY || !db) return res.status(400).json({ error: "Missing payment details." });
     const { data: dream, error } = await db.from("thoci_dream_offerings").select("*").eq("id", dream_id).eq("user_id", user.id).single();
     if (error || !dream) return res.status(404).json({ error: "Your dream request could not be found." });
-    if (dream.payment_status === "paid" && dream.payment_reference === reference) return res.json({ ok: true, message: "Offering already verified. You can submit your dream privately." });
+    if (dream.payment_status === "paid" && dream.payment_reference === reference) return res.json({ ok: true, message: "Offering already verified. You can submit your private request." });
     if (dream.payment_reference !== reference) return res.status(400).json({ error: "This payment reference does not match your offering." });
     const verify = await fetch("https://api.paystack.co/transaction/verify/" + encodeURIComponent(reference), { headers: { Authorization: "Bearer " + PAYSTACK_KEY } });
     const result = await verify.json(), tx = result?.data;
@@ -960,7 +961,7 @@ app.post("/api/dreams/verify", async (req, res) => {
     }
     const { error: updateError } = await db.from("thoci_dream_offerings").update({ payment_status: "paid", status: "awaiting_dream", paid_at: tx.paid_at || new Date().toISOString(), updated_at: new Date().toISOString() }).eq("id", dream.id).eq("user_id", user.id);
     if (updateError) throw updateError;
-    res.json({ ok: true, message: "Offering verified successfully. The private dream submission form is now available." });
+    res.json({ ok: true, message: "Offering verified successfully. Your private request form is now available." });
   } catch (err) { console.error("dream offering verify", err); res.status(500).json({ error: "Could not verify your offering. Please try again." }); }
 });
 
@@ -969,13 +970,13 @@ app.post("/api/dreams/submit", async (req, res) => {
     const user = await requireSessionUser(req);
     if (!user) return res.status(401).json({ error: "Please sign in to submit your dream." });
     const dreamId = req.body?.dream_id, dreamText = String(req.body?.dream_text || "").trim();
-    if (!dreamId || dreamText.length < 10 || dreamText.length > 10000) return res.status(400).json({ error: "Please describe your dream in at least 10 characters (maximum 10,000)." });
+    if (!dreamId || dreamText.length < 10 || dreamText.length > 10000) return res.status(400).json({ error: "Please enter at least 10 characters (maximum 10,000)." });
     const { data: dream, error } = await db.from("thoci_dream_offerings").select("id,payment_status,status").eq("id", dreamId).eq("user_id", user.id).single();
     if (error || !dream) return res.status(404).json({ error: "Dream request not found." });
-    if (dream.payment_status !== "paid" || dream.status !== "awaiting_dream") return res.status(403).json({ error: "A verified offering is required before this dream can be submitted." });
+    if (dream.payment_status !== "paid" || dream.status !== "awaiting_dream") return res.status(403).json({ error: "A verified offering is required before this request can be submitted." });
     const { error: updateError } = await db.from("thoci_dream_offerings").update({ dream_text: dreamText, status: "submitted", submitted_at: new Date().toISOString(), updated_at: new Date().toISOString() }).eq("id", dreamId).eq("user_id", user.id);
     if (updateError) throw updateError;
-    res.json({ ok: true, message: "Your dream has been submitted privately to the THOCI Office." });
+    res.json({ ok: true, message: "Your request has been submitted privately to the THOCI Office." });
   } catch (err) { console.error("dream submission", err); res.status(500).json({ error: "Could not submit your dream at this time." }); }
 });
 
@@ -984,11 +985,11 @@ app.post("/api/dreams/respond", async (req, res) => {
     const user = await requireSessionUser(req);
     if (!user) return res.status(401).json({ error: "Please sign in." });
     const { data: admin } = await db.from("thoci_admins").select("email,enabled").eq("email", user.email || "").eq("enabled", true).maybeSingle();
-    if (!admin) return res.status(403).json({ error: "Only an authorised THOCI administrator can interpret submitted dreams." });
+    if (!admin) return res.status(403).json({ error: "Only an authorised THOCI administrator can respond to submitted requests." });
     const dreamId = req.body?.dream_id, interpretation = String(req.body?.interpretation || "").trim();
     if (!dreamId || interpretation.length < 10 || interpretation.length > 10000) return res.status(400).json({ error: "Enter an interpretation of at least 10 characters (maximum 10,000)." });
     const { data: target, error: findError } = await db.from("thoci_dream_offerings").select("id,payment_status,status").eq("id", dreamId).single();
-    if (findError || !target || target.payment_status !== "paid" || !["submitted","responded"].includes(target.status)) return res.status(404).json({ error: "A paid and submitted dream could not be found." });
+    if (findError || !target || target.payment_status !== "paid" || !["submitted","responded"].includes(target.status)) return res.status(404).json({ error: "A paid and submitted request could not be found." });
     const { error } = await db.from("thoci_dream_offerings").update({ interpretation, status: "responded", responded_at: new Date().toISOString(), updated_at: new Date().toISOString() }).eq("id", dreamId);
     if (error) throw error;
     res.json({ ok: true });
