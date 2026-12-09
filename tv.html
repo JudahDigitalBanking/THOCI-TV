@@ -30,7 +30,7 @@
 (()=>{'use strict';
 const BASE='https://jqvwvayrjmwphgpdnrbm.supabase.co/rest/v1/',KEY='sb_publishable_SH1gmg8dVbIFYZmiYeIDQA_ZLg8DnzP';
 const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let groups=[],active=0,items=[],index=0,scheduledId=null,scheduledQueueLoop=false,scheduleTimer=null,fallbackTimer=null,youtubePlayer=null,youtubeApiPromise=null,activeHls=null,scheduledStartTime=null,scheduledStartOffset=0,scheduledSourceKind=null;
+let groups=[],active=0,items=[],index=0,scheduledId=null,scheduledQueueLoop=false,fallbackWorshipActive=false,scheduleTimer=null,fallbackTimer=null,youtubePlayer=null,youtubeApiPromise=null,activeHls=null,scheduledStartTime=null,scheduledStartOffset=0,scheduledSourceKind=null;
 let publishedRows=[],publishedScheduleRows=[];const LAGOS_TZ='Africa/Lagos';
 let nativePreparedUrl='',nativeBackgroundActive=false,resumePlaybackOnReturn=false,nativeResumeBusy=false;
 function nativeBridge(){return !!(window.ThociNativePlayer&&typeof window.ThociNativePlayer.isAvailable==='function'&&window.ThociNativePlayer.isAvailable());}
@@ -140,7 +140,14 @@ function thociEpisodeOrder(a,b){
 }
 function drawQueue(){$('queue').innerHTML=items.map((v,i)=>'<button class="programme" data-index="'+i+'" aria-current="'+(i===index)+'"><small>'+(i===index?'▶ ON AIR NOW':'PROGRAMME '+(i+1))+'</small>'+esc(v.title)+'</button>').join('')||'<p class="hint">No programmes in this channel yet.</p>';$('queue').querySelectorAll('[data-index]').forEach(b=>b.onclick=()=>play(+b.dataset.index));}
 function advance(){if(scheduledId&&scheduledQueueLoop&&items.length){play((index+1)%items.length);return;}if(scheduledId){status('This scheduled programme has ended. Waiting for the next scheduled programme.');return;}play(index+1);}
-function selectGroup(i){active=i;scheduledId=null;scheduledQueueLoop=false;items=groups[i].videos;index=0;drawChannels();$('channelName').textContent=groups[i].name;drawQueue();if(items.length)play(0);else $('programmeTitle').textContent='No programmes published yet';}
+function selectGroup(i){active=i;scheduledId=null;scheduledQueueLoop=false;fallbackWorshipActive=String(groups[i]?.name||'').toLowerCase().includes('gospel music');items=groups[i].videos;index=0;drawChannels();$('channelName').textContent=groups[i].name;drawQueue();if(items.length)play(0);else $('programmeTitle').textContent='No programmes published yet';}
+function startWorshipFallback(){
+ if(scheduledId)return;
+ const musicGroup=groups.findIndex(g=>String(g.name||'').toLowerCase().includes('gospel music'));
+ if(musicGroup<0||!groups[musicGroup].videos?.length){fallbackWorshipActive=false;status('No scheduled programme is on air. Gospel worship will begin when published worship tracks are available.',true);return;}
+ if(fallbackWorshipActive&&items===groups[musicGroup].videos)return;
+ active=musicGroup;fallbackWorshipActive=true;items=groups[musicGroup].videos;index=0;drawChannels();$('channelName').textContent='THOCI TV • GOSPEL WORSHIP';drawQueue();play(0);status('Gospel worship is playing while THOCI TV waits for the next scheduled programme.');
+}
 function selectVideo(i){index=(i+items.length)%items.length;const v=items[index];$('programmeTitle').textContent=v.title;$('presenter').textContent=v.speaker||'THOCI TV';drawQueue();}
 async function loadYouTubeApi(){if(window.YT?.Player)return; if(!youtubeApiPromise)youtubeApiPromise=new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';s.onerror=reject;document.head.appendChild(s);window.onYouTubeIframeAPIReady=resolve;});return youtubeApiPromise;}
 async function play(i){if(!items.length)return;if(fallbackTimer){clearTimeout(fallbackTimer);fallbackTimer=null;}clearComingSoon();selectVideo(i);const v=items[index],s=source(v.media_url),box=$('screen');stopPlayer();box.innerHTML='';
@@ -189,6 +196,7 @@ try{
    scheduledSourceKind=source(media)?.kind||null;
   }
   scheduledId=v.id;
+  fallbackWorshipActive=false;
   scheduledStartTime=new Date(v.starts_at).getTime();
   scheduledStartOffset=Math.max(0,(Date.now()-scheduledStartTime)/1000);
   index=0;
@@ -200,7 +208,7 @@ try{
   if(!scheduledQueueLoop)alignCurrentScheduledPosition();
  }else if(!v&&scheduledId){
   scheduledId=null;scheduledQueueLoop=false;scheduledStartTime=null;scheduledStartOffset=0;scheduledSourceKind=null;
-  if(groups.length)selectGroup(active);else status('No programme is scheduled and no published channel programmes are available.');
+  startWorshipFallback();
  }
 }catch(e){console.warn('THOCI TV schedule refresh:',e);status('The channel playlist is available. Scheduled programme refresh is temporarily unavailable.',true);}
 }
@@ -281,7 +289,7 @@ async function init(){try{
  renderDayProgrammes(dayIndexInLagos(),false);
  $('dailyDaySelect')?.addEventListener('change',e=>renderDayProgrammes(Number(e.target.value)));
  await refreshSchedule();
- if(!scheduledId&&groups.length){items=groups[0].videos;index=0;drawQueue();play(0);}
+ if(!scheduledId)startWorshipFallback();
  scheduleTimer=setInterval(refreshSchedule,5000);
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshSchedule();});
  status('THOCI TV connected. '+publishedRows.filter(v=>source(v.media_url)).length+' published programmes found • showing one day’s playlists at a time.');
