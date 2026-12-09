@@ -12,6 +12,17 @@
 .tv-prayer-line{position:absolute!important;z-index:9999!important;left:clamp(7px,1vw,13px)!important;top:clamp(7px,1vw,13px)!important;right:auto!important;bottom:auto!important;transform:none!important;writing-mode:horizontal-tb!important;rotate:0deg!important;display:flex!important;flex-direction:column!important;align-items:flex-start!important;gap:2px!important;max-width:calc(100% - 105px);padding:4px 6px!important;border:1px solid rgba(242,206,120,.55)!important;border-radius:6px!important;background:rgba(4,18,47,.78)!important;color:#f2ce78!important;font-size:clamp(7px,.72vw,9px)!important;line-height:1.2!important;font-weight:800!important;letter-spacing:.025em!important;text-shadow:0 1px 3px #000!important;white-space:normal!important;pointer-events:none!important;visibility:visible!important;opacity:1!important}.tv-prayer-line span+span{padding-top:2px;border-top:1px solid rgba(242,206,120,.45);color:#fff}
 @media(prefers-reduced-motion:reduce){.tv-watermark{animation:none}}
 .screen{background:#000;border:1px solid #33496d;border-radius:18px;overflow:hidden;min-height:260px;aspect-ratio:16/9;display:grid;place-items:center}.screen video,.screen iframe{width:100%;height:100%;border:0;object-fit:contain;background:#000}.welcome{text-align:center;padding:30px}.welcome img{width:100px;height:100px;object-fit:contain}.welcome h1{color:var(--gold);font:clamp(25px,4vw,44px) Georgia}.now{padding:18px 4px}.now small,.eyebrow{color:var(--gold);letter-spacing:.14em;font-weight:bold}.now h2{margin:7px 0;font:clamp(20px,2.5vw,30px) Georgia}.side{background:#0d2042;border:1px solid #2a426a;border-radius:18px;padding:18px}.side h3{color:var(--gold);font:24px Georgia;margin-top:0}.channels{display:flex;gap:10px;overflow:auto;padding:12px 2px 20px}.channel{white-space:nowrap}.channel[aria-pressed=true]{background:var(--gold);color:#071b49;border-color:var(--gold);font-weight:bold}.queue{display:grid;gap:8px;max-height:50vh;overflow:auto}.programme{width:100%;text-align:left;background:#142d54;border-color:#29466f}.programme[aria-current=true]{border:2px solid var(--gold);color:var(--gold)}.programme small{display:block;color:var(--muted);margin-bottom:5px}.controls{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0 20px}.hint{color:var(--muted);font-size:13px;line-height:1.6}.footer{margin-top:30px;color:#9eafc9;font-size:13px;text-align:center}.error{color:#ffb7ae}@media(max-width:850px){.layout{grid-template-columns:1fr}.side{order:2}.screen{min-height:220px}}@media(min-width:1100px){body{font-size:19px}.channel,.programme,button{padding:16px 22px}}
+
+/* Ministry announcements travel continuously across the television picture. */
+.tv-announcement-marquee{position:absolute;left:0;right:0;bottom:0;z-index:45;overflow:hidden;min-height:30px;display:flex;align-items:center;background:linear-gradient(90deg,rgba(3,12,31,.94),rgba(8,30,65,.92),rgba(3,12,31,.94));border-top:1px solid rgba(242,206,120,.72);box-shadow:0 -3px 14px #0008;pointer-events:none}
+.tv-announcement-track{display:flex;align-items:center;width:max-content;white-space:nowrap;will-change:transform;animation:thociTvTicker 95s linear infinite}
+.tv-announcement-group{display:flex;align-items:center;flex:none}
+.tv-announcement-item{display:inline-flex;align-items:center;gap:10px;padding:7px 24px;color:#fff;font:700 clamp(9px,1.05vw,13px)/1.2 Arial,sans-serif;letter-spacing:.035em}
+.tv-announcement-item:before{content:"✦";color:#f2ce78;font-size:12px}
+.tv-announcement-item strong{color:#f2ce78}
+@keyframes thociTvTicker{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+.tv-announcement-marquee:hover .tv-announcement-track{animation-play-state:paused}
+@media(prefers-reduced-motion:reduce){.tv-announcement-track{animation:none;transform:none}.tv-announcement-group[aria-hidden=true]{display:none}}
 </style>
 </head>
 <body><div class="shell">
@@ -123,7 +134,31 @@ function bindComingSoon(media){
  const tick=()=>{if(Number.isFinite(media.duration)&&media.duration>0)updateComingSoon(media.duration-media.currentTime);};
  media.addEventListener('timeupdate',tick);media.addEventListener('loadedmetadata',tick);tick();
 }
-function ensureTvWatermark(){const box=$('screen');if(!box.querySelector('.tv-watermark')){const mark=document.createElement('img');mark.className='tv-watermark';mark.src='./logo.svg';mark.alt='THOCI TV';mark.setAttribute('aria-hidden','true');box.appendChild(mark);}let line=box.querySelector('.tv-prayer-line');if(!line){line=document.createElement('div');line.className='tv-prayer-line';line.setAttribute('aria-label','Prayer line 0700-7000-566; WhatsApp Prayer Line +2348101589945');const phone=document.createElement('span');phone.textContent='PRAYER LINE • 0700-7000-566';const whatsapp=document.createElement('span');whatsapp.textContent='WHATSAPP PRAYER LINE • +2348101589945';line.append(phone,whatsapp);box.appendChild(line);}else if(line.parentElement!==box){box.appendChild(line);}}
+function ensureTvWatermark(){const box=$('screen');if(!box.querySelector('.tv-watermark')){const mark=document.createElement('img');mark.className='tv-watermark';mark.src='./logo.svg';mark.alt='THOCI TV';mark.setAttribute('aria-hidden','true');box.appendChild(mark);}let line=box.querySelector('.tv-prayer-line');if(!line){line=document.createElement('div');line.className='tv-prayer-line';line.setAttribute('aria-label','Prayer line 0700-7000-566; WhatsApp Prayer Line +2348101589945');const phone=document.createElement('span');phone.textContent='PRAYER LINE • 0700-7000-566';const whatsapp=document.createElement('span');whatsapp.textContent='WHATSAPP PRAYER LINE • +2348101589945';line.append(phone,whatsapp);box.appendChild(line);}else if(line.parentElement!==box){box.appendChild(line);}ensureTvAnnouncementTicker();}
+function ensureTvAnnouncementTicker(){
+ const box=$('screen');if(!box)return;
+ let bar=box.querySelector('#thociTvAnnouncementMarquee');
+ if(bar&&bar.parentElement!==box){bar.remove();bar=null;}
+ if(!bar){
+  bar=document.createElement('div');bar.id='thociTvAnnouncementMarquee';bar.className='tv-announcement-marquee';
+  bar.setAttribute('role','marquee');bar.setAttribute('aria-label','THOCI ministry announcements, upcoming premieres and crossover season programmes');
+  const track=document.createElement('div');track.className='tv-announcement-track';
+  const messages=[
+   '<strong>THE HEIRS OF CHRIST INTERNATIONAL</strong> • RAISING HEIRS • TAKING NATIONS',
+   '<strong>THOCI TV & RADIO</strong> • Stay connected for ministry teachings, worship, prayer, testimonies and special broadcasts.',
+   '<strong>UPCOMING PREMIERES</strong> • Watch this screen and the official THOCI channels for premiere dates, featured films and special programme announcements.',
+   '<strong>CROSSOVER SEASON</strong> • Get ready for special crossover services, prayer and intercession, prophetic ministration, worship and the Word.',
+   '<strong>THOCI CROSSOVER PROGRAMMES</strong> • Programme titles, dates and broadcast times will be announced through official ministry updates.',
+   '<strong>WORD ENCOUNTER</strong> • Biblical teaching and practical direction for families, faith and Christian living.',
+   '<strong>SOLUTION HOUR WITH JUDAH ONE</strong> • Stay tuned for faith-building teaching and prayer.',
+   '<strong>CONNECT WITH THOCI</strong> • Become a THOCI Citizen and stay connected with the Heirs family.',
+   '<strong>PRAYER & COUNSELLING</strong> • Prayer Line 0700-7000-566 • WhatsApp +2348101589945',
+   '<strong>WATCH • WORSHIP • GROW</strong> • THOCI TV International — Raising Heirs • Taking Nations.'
+  ];
+  const makeGroup=()=>{const group=document.createElement('div');group.className='tv-announcement-group';messages.forEach(html=>{const item=document.createElement('span');item.className='tv-announcement-item';item.innerHTML=html;group.appendChild(item);});return group;};
+  track.append(makeGroup(),makeGroup());track.lastElementChild.setAttribute('aria-hidden','true');bar.appendChild(track);box.appendChild(bar);
+ }
+}
 function status(s,bad=false){$('status').textContent=s;$('status').className='status'+(bad?' error':'');}
 function stopPlayer(){if(youtubePlayer){try{youtubePlayer.destroy()}catch{}youtubePlayer=null;}if(activeHls){try{activeHls.destroy()}catch{}activeHls=null;}}
 function seekToScheduledPoint(el){if(!scheduledId||!scheduledStartTime||!['video','audio'].includes(scheduledSourceKind))return;const seek=()=>{const elapsed=Math.max(0,(Date.now()-scheduledStartTime)/1000);try{if(Number.isFinite(el.duration)&&el.duration>0)el.currentTime=elapsed%el.duration;}catch{}};if(el.readyState>=1)seek();else el.addEventListener('loadedmetadata',seek,{once:true});}
