@@ -8,14 +8,14 @@
   const safeUrl=value=>{try{const u=new URL(String(value||""),location.href);return u.protocol==="https:"?u.href:""}catch{return""}};
   const getSource=url=>{
     let u;try{u=new URL(url)}catch{return null}
-    if(/\\.m3u8$/i.test(u.pathname))return{type:"hls",thumb:""};
-    if(/\\.(mp4|m4v|webm|mov)$/i.test(u.pathname))return{type:"file",thumb:""};
+    if(/\.m3u8$/i.test(u.pathname))return{type:"hls",thumb:""};
+    if(/\.(mp4|m4v|webm|mov)$/i.test(u.pathname))return{type:"file",thumb:""};
     if(u.hostname==="youtu.be"||u.hostname.includes("youtube.com")){
       const list=u.searchParams.get("list");if(list)return{type:"youtube_playlist",list,thumb:""};
       const id=u.hostname==="youtu.be"?u.pathname.slice(1):u.searchParams.get("v")||(u.pathname.includes("/embed/")?u.pathname.split("/embed/")[1]:"");
       if(id&&/^[A-Za-z0-9_-]{11}$/.test(id))return{type:"youtube",id,thumb:"https://i.ytimg.com/vi/"+id+"/hqdefault.jpg"};
     }
-    if(u.hostname.includes("tiktok.com")){const t=u.pathname.match(/video\\/(\\d+)/);if(t)return{type:"tiktok",id:t[1],thumb:""}}
+    if(u.hostname.includes("tiktok.com")){const t=u.pathname.match(/video\/(\d+)/);if(t)return{type:"tiktok",id:t[1],thumb:""}}
     return null;
   };
   let slides=[],active=0,timer=null,paused=false,refreshTimer=null,loading=false,currentSchedule=null;
