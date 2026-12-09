@@ -60,6 +60,30 @@
     }catch(error){console.warn("THOCI homepage slides unavailable; using built-in slides.",error);slides=fallbackSlides}
     slideIndex=Math.min(slideIndex,Math.max(0,slides.length-1));paintSlide();
   }
+  let homeTestimonies=[],homeTestimonyIndex=0,homeTestimonyTimer=null;
+  const testimonyEsc=esc;
+  function paintHomeTestimony(){
+    const stage=$("thociHomeTestimonyStage");if(!stage)return;
+    if(!homeTestimonies.length){stage.innerHTML='<div class="ths-empty">No testimonies have been approved for public display yet. Visit the Testimony Archive to learn how to share your story with THOCI.</div>';return;}
+    const item=homeTestimonies[homeTestimonyIndex];
+    const text=String(item.message||"").trim();
+    stage.innerHTML='<article class="ths-stage"><div class="ths-quote">'+testimonyEsc(text)+'</div><div class="ths-meta"><div><div class="ths-person">'+testimonyEsc(item.name||"A THOCI family member")+(item.country?' • '+testimonyEsc(item.country):'')+'</div><div class="ths-category">'+testimonyEsc(item.category||"Personal testimony")+' • Ministry approved</div></div><span>THE HEIRS OF CHRIST INTERNATIONAL</span></div></article><div class="ths-controls"><button type="button" id="thsPrev" aria-label="Previous testimony">‹</button><div class="ths-dots">'+homeTestimonies.map((x,i)=>'<button type="button" data-ths-index="'+i+'" aria-label="Show testimony '+(i+1)+'" aria-current="'+(i===homeTestimonyIndex?'true':'false')+'"></button>').join("")+'</div><button type="button" id="thsNext" aria-label="Next testimony">›</button></div>';
+    const prev=$("thsPrev"),next=$("thsNext");
+    if(prev)prev.onclick=()=>{homeTestimonyIndex=(homeTestimonyIndex-1+homeTestimonies.length)%homeTestimonies.length;paintHomeTestimony();};
+    if(next)next.onclick=()=>{homeTestimonyIndex=(homeTestimonyIndex+1)%homeTestimonies.length;paintHomeTestimony();};
+    stage.querySelectorAll("[data-ths-index]").forEach(btn=>btn.addEventListener("click",()=>{homeTestimonyIndex=Number(btn.dataset.thsIndex);paintHomeTestimony();}));
+    if(homeTestimonyTimer)clearTimeout(homeTestimonyTimer);
+    if(homeTestimonies.length>1&&!window.matchMedia("(prefers-reduced-motion: reduce)").matches)homeTestimonyTimer=setTimeout(()=>{homeTestimonyIndex=(homeTestimonyIndex+1)%homeTestimonies.length;paintHomeTestimony();},8500);
+  }
+  async function loadHomeTestimonies(){
+    const stage=$("thociHomeTestimonyStage");if(!stage)return;
+    if(!db){stage.innerHTML='<div class="ths-empty">Testimonies are temporarily unavailable. Please try again later.</div>';return;}
+    const {data,error}=await db.from("thoci_submissions").select("id,name,country,category,message,created_at").eq("submission_type","Testimony").eq("approved",true).eq("published",true).eq("publication_consent",true).eq("independent_personal_story",true).order("created_at",{ascending:false}).limit(30);
+    if(error){console.warn("THOCI approved testimony showcase could not load:",error);stage.innerHTML='<div class="ths-empty">Approved testimonies could not load right now. Please visit the archive again shortly.</div>';return;}
+    homeTestimonies=(data||[]).filter(x=>String(x.message||"").trim().length>0);
+    homeTestimonyIndex=0;paintHomeTestimony();
+  }
+  document.addEventListener("visibilitychange",()=>{if(document.hidden&&homeTestimonyTimer){clearTimeout(homeTestimonyTimer);homeTestimonyTimer=null;}else if(!document.hidden&&homeTestimonies.length>1)paintHomeTestimony();});
   const publicNewsletterCard=n=>'<article class="card">'+(n.cover_image_url&&safeHttps(n.cover_image_url)?'<img src="'+esc(safeHttps(n.cover_image_url))+'" alt="" loading="lazy" style="width:100%;aspect-ratio:16/9;object-fit:cover">':'<div class="thumb gold">✉</div>')+'<div class="card-body"><small>THOCI NEWSLETTER</small><h3>'+esc(n.title)+'</h3><p>'+esc(n.summary||"News and ministry updates from The Heirs Of Christ International.")+'</p><button class="text-btn" type="button" data-read-newsletter="'+esc(n.id)+'">Read newsletter →</button><div class="newsletter-body hide" id="newsletter-body-'+esc(n.id)+'" style="white-space:pre-wrap;margin-top:12px">'+esc(n.body||"")+'</div></div></article>';
   async function loadNewsletters(){
     if(!db)return;
@@ -167,7 +191,7 @@
     style.textContent='.thoci-feature-carousel{min-height:clamp(360px,43vw,520px);border-bottom:4px solid #d8ad4b;background:#061638}.thoci-feature-carousel .hero-slides,.thoci-feature-carousel .hero-slide{min-height:clamp(360px,43vw,520px)}.thoci-feature-carousel .hero-slide{padding:clamp(38px,6vw,76px) max(22px,calc((100vw - 1150px)/2));background-color:#092653;background-image:linear-gradient(100deg,rgba(3,14,36,.94),rgba(5,25,59,.58) 62%,rgba(5,20,45,.25))!important;position:relative}.thoci-feature-carousel .hero-slide:after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 83% 30%,#e9c66f22,transparent 32%)}.thoci-feature-carousel .hero-slide-copy{position:relative;z-index:1;max-width:760px}.thoci-feature-carousel .hero-slide .eyebrow{font-size:11px;letter-spacing:.2em}.thoci-feature-carousel .hero-slide h1{font-weight:600;letter-spacing:-.025em;text-wrap:balance;text-shadow:0 4px 24px #0008}.thoci-feature-carousel .hero-slide p{line-height:1.7}.thoci-feature-carousel .hero-slide .btn{display:inline-flex;align-items:center;min-height:46px;padding:12px 20px}.thoci-feature-carousel .hero-carousel-controls{bottom:35px;gap:13px}.thoci-feature-carousel .hero-arrow{width:42px;height:42px;cursor:pointer;transition:background .2s,border-color .2s}.thoci-feature-carousel .hero-arrow:hover{background:#d8ad4b;color:#071b49;border-color:#d8ad4b}.thoci-feature-carousel .hero-dot{cursor:pointer;transition:width .2s,background .2s}.thoci-feature-carousel .carousel-caption{position:absolute;bottom:12px;left:22px;right:22px;text-align:center;color:#ffffff9c;font-size:9px;letter-spacing:.16em;font-weight:800;pointer-events:none}.thoci-feature-carousel .carousel-caption span{color:#e9c66f;padding:0 6px}@media(max-width:600px){.thoci-feature-carousel,.thoci-feature-carousel .hero-slides,.thoci-feature-carousel .hero-slide{min-height:360px}.thoci-feature-carousel .hero-slide{padding:35px 18px 76px}.thoci-feature-carousel .hero-slide h1{font-size:clamp(31px,9vw,43px)}.thoci-feature-carousel .hero-slide p{font-size:15px}.thoci-feature-carousel .hero-carousel-controls{bottom:33px}.thoci-feature-carousel .carousel-caption{font-size:8px;letter-spacing:.1em}}@media(prefers-reduced-motion:reduce){.thoci-feature-carousel .hero-slide.active{animation:none}}';
     document.head.appendChild(style);
   }
-  const init=async()=>{try{ensureProfessionalCarousel();await Promise.all([loadSlides(),loadNewsletters()]);await renderAdmin()}catch(error){console.error("THOCI TV media module startup failed",error);if(!slides.length){slides=fallbackSlides;paintSlide()}}};
+  const init=async()=>{try{ensureProfessionalCarousel();await Promise.all([loadSlides(),loadNewsletters(),loadHomeTestimonies()]);await renderAdmin()}catch(error){console.error("THOCI TV media module startup failed",error);if(!slides.length){slides=fallbackSlides;paintSlide()}}};
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();
   window.addEventListener("hashchange",()=>{if(location.hash==="#admin")renderAdmin()});
   setInterval(()=>{if($("adminPanel")&&!$("adminPanel").classList.contains("hide"))renderAdmin()},15000);
