@@ -996,5 +996,6 @@ app.post("/api/dreams/respond", async (req, res) => {
   } catch (err) { console.error("dream interpretation response", err); res.status(500).json({ error: "Could not save the private interpretation." }); }
 });
 
-\nconst port = process.env.PORT || 10000;
+
+const port = process.env.PORT || 10000;
 app.listen(port, "0.0.0.0", () => console.log("THOCI Office API listening on " + port));
