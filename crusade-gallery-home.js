@@ -7,13 +7,13 @@
  const style=document.createElement("style");
  style.textContent=`
  #thociMotionPhotoWall{display:flex!important;gap:14px;overflow-x:auto!important;overflow-y:hidden!important;scroll-snap-type:x mandatory;scroll-behavior:smooth;-webkit-overflow-scrolling:touch;touch-action:pan-x;overscroll-behavior-x:contain;padding:4px 2px 16px;scrollbar-width:thin}
- #thociMotionPhotoWall>a{display:block!important;position:relative!important;flex:0 0 min(78vw,340px)!important;min-width:0!important;aspect-ratio:4/3!important;overflow:hidden!important;border-radius:16px!important;scroll-snap-align:start!important;background:#071b49!important}
- #thociMotionPhotoWall>a img{width:100%!important;height:100%!important;object-fit:cover!important;display:block!important;transition:transform .45s ease}
- #thociMotionPhotoWall>a:hover img{transform:scale(1.045)}
- #thociMotionPhotoWall>a>span{position:absolute!important;left:0;right:0;bottom:0;padding:30px 14px 13px!important;color:#fff!important;font-weight:850!important;font-size:12px!important;letter-spacing:.08em!important;background:linear-gradient(transparent,#061638dd)!important}
+ #thociMotionPhotoWall>.thoci-motion-tile{display:block!important;position:relative!important;flex:0 0 min(78vw,340px)!important;min-width:0!important;aspect-ratio:4/3!important;overflow:hidden!important;border-radius:16px!important;scroll-snap-align:start!important;background:#071b49!important}
+ #thociMotionPhotoWall>.thoci-motion-tile img{width:100%!important;height:100%!important;object-fit:cover!important;display:block!important;transition:transform .45s ease}
+ #thociMotionPhotoWall>.thoci-motion-tile:hover img{transform:scale(1.045)}
+ #thociMotionPhotoWall>.thoci-motion-tile>span{position:absolute!important;left:0;right:0;bottom:0;padding:30px 14px 13px!important;color:#fff!important;font-weight:850!important;font-size:12px!important;letter-spacing:.08em!important;background:linear-gradient(transparent,#061638dd)!important}
  #thociMotionPhotoWall .thoci-motion-placeholder{height:100%;display:grid;place-items:center;color:#f0cd7b;font-size:38px}
- @media(min-width:800px){#thociMotionPhotoWall>a{flex-basis:300px!important}}
- @media(prefers-reduced-motion:reduce){#thociMotionPhotoWall{scroll-behavior:auto!important}#thociMotionPhotoWall>a img{transition:none!important}}
+ @media(min-width:800px){#thociMotionPhotoWall>.thoci-motion-tile{flex-basis:300px!important}}
+ @media(prefers-reduced-motion:reduce){#thociMotionPhotoWall{scroll-behavior:auto!important}#thociMotionPhotoWall>.thoci-motion-tile img{transition:none!important}}
  `;
  document.head.appendChild(style);
  let autoTimer=null,paused=false;
@@ -23,7 +23,7 @@
    if(!pics.length)return;
    host.innerHTML=pics.map((row,i)=>{
      const label=labels[i%labels.length];
-     return '<a class="thoci-motion-tile" href="#crusades"><img src="'+esc(row.image_url)+'" alt="'+esc(row.title||label)+'" loading="'+(i<3?"eager":"lazy")+'" draggable="false"><span>'+esc(row.title||label).toUpperCase()+'</span></a>';
+     return '<div class="thoci-motion-tile"><img src="'+esc(row.image_url)+'" alt="'+esc(row.title||label)+'" loading="'+(i<3?"eager":"lazy")+'" draggable="false"><span>'+esc(row.title||label).toUpperCase()+'</span></div>';
    }).join("");
    host.setAttribute("aria-label","Automatically rotating missions, outreach and crusade photographs. Swipe or use the keyboard to explore.");
    host.setAttribute("role","region");
@@ -39,7 +39,7 @@
      const current=Math.round(host.scrollLeft/(cards[0]?.offsetWidth+(parseFloat(getComputedStyle(host).gap)||14)));
      const next=current+1;
      if(next>=cards.length){host.scrollTo({left:0,behavior:"smooth"});}
-     else cards[next].scrollIntoView({behavior:"smooth",block:"nearest",inline:"start"});
+     else { const hostRect=host.getBoundingClientRect(); const cardRect=cards[next].getBoundingClientRect(); const targetLeft=host.scrollLeft+(cardRect.left-hostRect.left); host.scrollTo({left:targetLeft,behavior:"smooth"}); }
    },5200);
  }
  function pause(){paused=true;stopAuto();}
