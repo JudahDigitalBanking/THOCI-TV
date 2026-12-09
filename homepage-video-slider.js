@@ -104,5 +104,5 @@
   window.addEventListener("thoci:media-loaded",load);
   document.addEventListener("visibilitychange",()=>document.hidden?clearInterval(timer):restart());
   load();
-  refreshTimer=setInterval(load,60000);
+  refreshTimer=setInterval(load,15000);
 })();
