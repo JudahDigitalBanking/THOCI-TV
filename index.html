@@ -849,10 +849,45 @@ async function renderAdmin(){
    target.style.setProperty("visibility","visible","important");
    target.scrollIntoView({behavior:"smooth",block:"start"});
  };
+ // Expose portal navigation and use document-level delegation so it survives dashboard rerenders
+ // and buttons being moved/recreated after asynchronous admin content loads.
+ window.thociOpenAdminPortal=(kind)=>{
+   const destinations={playlist:["#playlistPortal","playlist-portal-mode"],gallery:["#galleryPortal","gallery-portal-mode"],hymns:["#hymnPortal","hymn-portal-mode"]};
+   const destination=destinations[kind],panel=$("#adminPanel");
+   if(!destination||!panel)return;
+   const target=$(destination[0]);
+   if(!target){console.error("THOCI portal target missing:",kind);$("#adminStatus").textContent="Portal could not load. Please refresh the dashboard.";return}
+   panel.classList.remove("playlist-portal-mode","gallery-portal-mode","hymn-portal-mode");
+   panel.classList.add(destination[1]);
+   target.classList.remove("hide");
+   target.style.setProperty("display","block","important");
+   target.style.setProperty("visibility","visible","important");
+   requestAnimationFrame(()=>target.scrollIntoView({behavior:"smooth",block:"start"}));
+ };
+ if(!window.thociPortalDelegationBound){
+   document.addEventListener("click",e=>{
+     const button=e.target.closest("#hubOpenPlaylist,#hubOpenGallery,#hubOpenHymns,#openPlaylistPortal,#openGalleryPortal,#openHymnPortal");
+     if(button){
+       e.preventDefault();e.stopPropagation();
+       const kind=button.id.toLowerCase().includes("playlist")?"playlist":button.id.toLowerCase().includes("gallery")?"gallery":"hymns";
+       window.thociOpenAdminPortal(kind);return;
+     }
+     const back=e.target.closest("#closePlaylistPortal,#closeGalleryPortal,#closeHymnPortal");
+     if(back){
+       e.preventDefault();e.stopPropagation();
+       const panel=$("#adminPanel");
+       panel?.classList.remove("playlist-portal-mode","gallery-portal-mode","hymn-portal-mode");
+       const portal=back.id.includes("Playlist")?"#playlistPortal":back.id.includes("Gallery")?"#galleryPortal":"#hymnPortal";
+       $(portal)?.classList.add("hide");
+       $("#thociPortalHub")?.scrollIntoView({behavior:"smooth",block:"start"});
+     }
+   },true);
+   window.thociPortalDelegationBound=true;
+ }
  const hubPlaylist=$("#hubOpenPlaylist"),hubGallery=$("#hubOpenGallery"),hubHymns=$("#hubOpenHymns");
- if(hubPlaylist)hubPlaylist.onclick=()=>openThociPortal("playlist");
- if(hubGallery)hubGallery.onclick=()=>openThociPortal("gallery");
- if(hubHymns)hubHymns.onclick=()=>openThociPortal("hymns");
+ if(hubPlaylist)hubPlaylist.onclick=null;
+ if(hubGallery)hubGallery.onclick=null;
+ if(hubHymns)hubHymns.onclick=null;
  // Re-assert the portal directory as the first visible dashboard element after all portal containers are mounted.
  portalHub=$("#thociPortalHub");
  if(portalHub){
