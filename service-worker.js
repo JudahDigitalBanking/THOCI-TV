@@ -1,4 +1,4 @@
-const CACHE_NAME = "thoci-tv-shell-v81";
+const CACHE_NAME = "thoci-tv-shell-v82";
 const APP_SHELL = [
   "./", "./index.html", "/tv.html", "./manifest.webmanifest", "./logo.svg",
   "./international-platform.js", "./media-library.js", "./newsletter-slides.js?v=3",
@@ -91,5 +91,35 @@ self.addEventListener("fetch", event => {
     } catch (_) {
       return cached || Response.error();
     }
+  })());
+});
+self.addEventListener("push", event => {
+  event.waitUntil((async () => {
+    let data = {};
+    try { data = event.data ? event.data.json() : {}; } catch (_) {}
+    const title = data.title || "THOCI Dream Centre";
+    const options = {
+      body: data.body || "A new private request has been submitted.",
+      icon: "./logo.svg",
+      badge: "./logo.svg",
+      tag: data.tag || "thoci-dream-alert",
+      renotify: true,
+      data: { url: data.url || "/dream-centre.html#adminArea" }
+    };
+    await self.registration.showNotification(title, options);
+  })());
+});
+self.addEventListener("notificationclick", event => {
+  event.notification.close();
+  const target = new URL(event.notification.data?.url || "/dream-centre.html#adminArea", self.location.origin).href;
+  event.waitUntil((async () => {
+    const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    for (const client of windows) {
+      if (new URL(client.url).origin === self.location.origin) {
+        await client.navigate(target);
+        return client.focus();
+      }
+    }
+    return self.clients.openWindow(target);
   })());
 });
