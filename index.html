@@ -785,6 +785,8 @@ if(!window.thociPortalGlobalClicks){
 
 const tables={videos:"thoci_videos",audios:"thoci_audios",events:"thoci_events"};
 let currentUser=null,isAdmin=false;
+// Expose the live admin-auth state to separately loaded THOCI portal modules.
+Object.defineProperty(window,"isAdmin",{configurable:true,enumerable:false,get:()=>isAdmin});
 const esc=s=>String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function go(){
  let requestedId="home";try{requestedId=decodeURIComponent(location.hash.slice(1)||"home")}catch(_){requestedId="home"}
