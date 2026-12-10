@@ -743,34 +743,21 @@ const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{aut
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 window.thociOpenAdminPortal=(kind)=>{
  const ids={playlist:"playlistPortal",gallery:"galleryPortal",hymn:"hymnPortal",hymns:"hymnPortal"};
- const target=document.getElementById(ids[kind]);
- const panel=document.getElementById("adminPanel");
- if(!panel||!target){console.error("THOCI portal is not ready",kind);const status=document.getElementById("adminStatus");if(status)status.textContent="Portal is still loading. Please wait a moment and tap Open again.";return false}
- if(!window.isAdmin){alert("Please sign in as an authorised THOCI administrator.");return false}
- let overlay=document.getElementById("thociPortalOverlay");
- if(!overlay){
-  overlay=document.createElement("div");overlay.id="thociPortalOverlay";
-  overlay.style.cssText="position:fixed;inset:0;z-index:2147483000;overflow-y:auto;overscroll-behavior:contain;background:#f4f6fa;padding:clamp(10px,3vw,28px);box-sizing:border-box;display:block!important;visibility:visible!important;opacity:1!important";
-  document.body.appendChild(overlay);
- }
- target.classList.remove("hide");target.hidden=false;
- target.style.setProperty("display","block","important");
- target.style.setProperty("visibility","visible","important");
- target.style.setProperty("opacity","1","important");
- target.style.setProperty("max-width","1100px","important");
- target.style.setProperty("margin","0 auto 30px","important");
- overlay.replaceChildren(target);
- document.body.style.overflow="hidden";
- overlay.scrollTop=0;
+ const panel=document.getElementById("adminPanel"),target=document.getElementById(ids[kind]);
+ if(!panel||!target){const status=document.getElementById("adminStatus");if(status)status.textContent="This portal has not finished loading. Please refresh the dashboard.";console.error("THOCI portal missing",kind);return false}
+ if(!isAdmin){const status=document.getElementById("adminStatus");if(status)status.textContent="Please sign in as an authorised THOCI administrator.";return false}
+ panel.classList.remove("playlist-portal-mode","gallery-portal-mode","hymn-portal-mode");
+ panel.classList.add(kind==="playlist"?"playlist-portal-mode":kind==="gallery"?"gallery-portal-mode":"hymn-portal-mode");
+ target.hidden=false;target.classList.remove("hide");
+ target.style.setProperty("display","block","important");target.style.setProperty("visibility","visible","important");
+ panel.style.display="block";
+ requestAnimationFrame(()=>target.scrollIntoView({behavior:"smooth",block:"start"}));
  return true;
 };
 window.thociCloseAdminPortal=()=>{
- const overlay=document.getElementById("thociPortalOverlay");
- const panel=document.getElementById("adminPanel");
- if(!overlay||!panel)return;
- const target=overlay.firstElementChild;
- if(target){target.classList.add("hide");target.style.removeProperty("display");target.style.removeProperty("visibility");target.style.removeProperty("opacity");target.style.removeProperty("max-width");target.style.removeProperty("margin");panel.appendChild(target)}
- overlay.remove();document.body.style.overflow="";
+ const panel=document.getElementById("adminPanel");if(!panel)return;
+ panel.classList.remove("playlist-portal-mode","gallery-portal-mode","hymn-portal-mode");
+ ["playlistPortal","galleryPortal","hymnPortal"].forEach(id=>{const el=document.getElementById(id);if(el){el.classList.add("hide");el.hidden=true;el.style.removeProperty("display")}});
  document.getElementById("thociPortalHub")?.scrollIntoView({behavior:"smooth",block:"start"});
 };
 if(!window.thociPortalGlobalClicks){
@@ -786,7 +773,7 @@ if(!window.thociPortalGlobalClicks){
 const tables={videos:"thoci_videos",audios:"thoci_audios",events:"thoci_events"};
 let currentUser=null,isAdmin=false;
 // Expose the live admin-auth state to separately loaded THOCI portal modules.
-Object.defineProperty(window,"isAdmin",{configurable:true,enumerable:false,get:()=>isAdmin});
+Object.defineProperty(window,"isAdmin",{configurable:true,enumerable:false,get:()=>isAdmin,set:value=>{isAdmin=value===true}});
 const esc=s=>String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function go(){
  let requestedId="home";try{requestedId=decodeURIComponent(location.hash.slice(1)||"home")}catch(_){requestedId="home"}
@@ -1992,5 +1979,5 @@ reduced.addEventListener?.('change',start);show(0);
  const root=document.getElementById('home');if(root)new MutationObserver(removeObsoleteHomePlayer).observe(root,{childList:true,subtree:true});
 })();
 </script>
-<script defer src="./thoci-portals.js?v=20261210-3"></script>
+<script defer src="./thoci-portals.js?v=20261210-4"></script>
 </body></html>
