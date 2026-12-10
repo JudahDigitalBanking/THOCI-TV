@@ -9,7 +9,7 @@ function notice(msg,bad=false){const e=$("pageNotice");e.textContent=msg;e.class
 async function session(){return (await db.auth.getSession()).data.session}
 async function api(path,body){const s=await session();if(!s?.access_token)throw Error("Please sign in again.");const r=await fetch(API+path,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+s.access_token},body:JSON.stringify(body)});const d=await r.json();if(!r.ok)throw Error(d.error||"Request failed.");return d}
 async function loadArticles(){const {data,error}=await db.from("thoci_dream_teachings").select("id,title,excerpt,body").eq("published",true).order("published_at",{ascending:false});if(error){$("dreamArticles").textContent="Teachings are temporarily unavailable.";return}$("dreamArticles").innerHTML=(data||[]).map(x=>'<article class="article"><span class="badge">Dream teaching</span><h3>'+esc(x.title)+'</h3><p>'+esc(x.excerpt||x.body.slice(0,170))+'</p><button class="ghost" data-read="'+x.id+'">Read teaching</button><div id="article-'+x.id+'" class="article-body hide">'+esc(x.body)+'</div></article>').join("")||"New teachings will be published here soon."}
-async function refresh(){const {data:{user:u}}=await db.auth.getUser();user=u;$("authArea").classList.toggle("hide",!!user);$("memberArea").classList.toggle("hide",!user);$("signOut").classList.toggle("hide",!user);$("adminArea").classList.add("hide");if(!user)return;const {data,error}=await db.rpc("is_thoci_admin");isAdmin=!error&&data===true;if(isAdmin)$("adminArea").classList.remove("hide");await loadMine();if(isAdmin){await loadAdminDreams();await loadAdminTeachings()}}
+async function refresh(){const {data:{user:u}}=await db.auth.getUser();user=u;$("authArea").classList.toggle("hide",!!user);$("memberArea").classList.toggle("hide",!user);$("signOut").classList.toggle("hide",!user);$("adminArea").classList.add("hide");if(!user)return;const {data,error}=await db.rpc("is_thoci_admin");isAdmin=!error&&data===true;if(isAdmin)$("adminArea").classList.remove("hide");await loadMine();if(isAdmin){await loadAdminDreams();await loadAdminTeachings();startDreamNotificationPolling()}else if(dreamAlertTimer){clearInterval(dreamAlertTimer);dreamAlertTimer=null}}
 $("loginForm").addEventListener("submit",async e=>{e.preventDefault();const f=new FormData(e.currentTarget),{error}=await db.auth.signInWithPassword({email:f.get("email"),password:f.get("password")});if(error)return notice(error.message,true);await refresh();notice("You are signed in.")});
 $("signupForm").addEventListener("submit",async e=>{e.preventDefault();const f=new FormData(e.currentTarget),{data,error}=await db.auth.signUp({email:f.get("email"),password:f.get("password"),options:{data:{full_name:f.get("name")}}});if(error)return notice(error.message,true);if(data.session){await refresh();notice("Your account is ready.")}else notice("Account created. Confirm your email, then sign in.")});
 $("signOut").onclick=async()=>{await db.auth.signOut();await refresh()};
@@ -26,6 +26,39 @@ async function loadAdminDreams(){const {data,error}=await db.from("thoci_dream_o
 $("adminDreams").innerHTML=(data||[]).map(x=>'<div class="dream-item"><b>'+esc(x.member_name)+'</b> • '+esc(x.member_email)+'<p class="muted">'+esc(x.member_contact)+' • ₦'+Number(x.amount_ngn).toLocaleString("en-NG")+' • '+esc(x.payment_reference||"No reference")+'</p><span class="badge">'+esc(requestLabel(x))+' • '+esc(x.status)+'</span><p><b>Submitted text:</b><br>'+esc(x.dream_text||"Not submitted yet")+'</p>'+
 (x.status==="submitted"||x.status==="responded"?'<form class="form response-form" data-id="'+x.id+'"><label>Write your text-only response</label><textarea name="interpretation" required minlength="10" maxlength="10000" placeholder="Write your biblical reflection and pastoral guidance...">'+esc(x.interpretation||"")+'</textarea><button class="gold">Save & send written response</button></form>':"")+'</div>').join("")||"No private requests have been received."}
 document.addEventListener("submit",async e=>{const form=e.target.closest(".response-form");if(!form)return;e.preventDefault();try{await api("/api/dreams/respond",{dream_id:form.dataset.id,interpretation:new FormData(form).get("interpretation")});notice("Your written response has been saved and delivered privately.");await loadAdminDreams()}catch(err){notice(err.message,true)}});
+let dreamAlertTimer=null,lastDreamAlertId=null;
+async function pollNewDreamSubmissions(){
+ if(!isAdmin)return;
+ const {data,error}=await db.from("thoci_dream_offerings").select("id,member_name,request_type,created_at").eq("status","submitted").order("created_at",{ascending:false}).limit(1);
+ if(error||!data?.length)return;
+ const newest=data[0];
+ if(lastDreamAlertId===null){lastDreamAlertId=newest.id;return}
+ if(newest.id!==lastDreamAlertId){
+  lastDreamAlertId=newest.id;
+  const label=newest.request_type==="personal_prophecy"?"personal prophecy request":"dream";
+  const title="New THOCI "+(newest.request_type==="personal_prophecy"?"Prophecy Request":"Dream Submission");
+  const body=(newest.member_name||"A member")+" submitted a new "+label+". Open Dream Centre to review it.";
+  $("dreamNotificationStatus").textContent="New submission received.";
+  if("Notification" in window && Notification.permission==="granted"){
+   const n=new Notification(title,{body,icon:"./logo.svg",tag:"thoci-dream-"+newest.id});
+   n.onclick=()=>{window.focus();$("adminDreams").scrollIntoView({behavior:"smooth"});n.close()};
+  }else if(document.visibilityState==="visible"){
+   notice(body);
+  }
+  await loadAdminDreams();
+ }
+}
+$("enableDreamNotifications").addEventListener("click",async()=>{
+ if(!("Notification" in window)){ $("dreamNotificationStatus").textContent="This browser does not support notifications.";return}
+ const permission=await Notification.requestPermission();
+ $("dreamNotificationStatus").textContent=permission==="granted"?"Notifications enabled. Keep this portal open for new-submission alerts.": "Permission not granted. Allow notifications in your browser settings.";
+});
+function startDreamNotificationPolling(){
+ if(dreamAlertTimer)clearInterval(dreamAlertTimer);
+ lastDreamAlertId=null;
+ pollNewDreamSubmissions();
+ dreamAlertTimer=setInterval(pollNewDreamSubmissions,15000);
+}
 async function loadAdminTeachings(){const {data,error}=await db.from("thoci_dream_teachings").select("id,title,published").order("created_at",{ascending:false});if(error)return;$("adminTeachings").innerHTML=(data||[]).map(x=>'<div class="dream-item">'+esc(x.title)+' <span class="badge">'+(x.published?"Published":"Draft")+'</span> <button class="ghost" data-toggle="'+x.id+'" data-published="'+x.published+'">'+(x.published?"Unpublish":"Publish")+'</button> <button class="ghost" data-delete="'+x.id+'">Delete</button></div>').join("")}
 $("teachingForm").addEventListener("submit",async e=>{e.preventDefault();try{const f=new FormData(e.currentTarget),published=f.get("published")==="on";const {error}=await db.from("thoci_dream_teachings").insert({title:f.get("title"),slug:f.get("slug").toLowerCase().trim().replace(/[^a-z0-9-]+/g,"-"),excerpt:f.get("excerpt"),body:f.get("body"),featured_image_url:f.get("image")||null,published,published_at:published?new Date().toISOString():null,created_by:user.id});if(error)throw error;e.currentTarget.reset();notice("Teaching saved.");await loadArticles();await loadAdminTeachings()}catch(err){notice(err.message,true)}});
 document.addEventListener("click",async e=>{
