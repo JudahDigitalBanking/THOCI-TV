@@ -836,10 +836,23 @@ async function renderAdmin(){
  let galleryPortal=$("#galleryPortal");
  if(!galleryPortal){const galleryLauncher=document.createElement("section");galleryLauncher.id="galleryPortalLauncher";galleryLauncher.className="playlist-portal-launch";galleryLauncher.innerHTML='<div><h3>📸 Missions & Outreach Gallery</h3><p class="muted">A separate workspace for photographs from international missions, crusades, evangelism and community outreach.</p></div><button type="button" class="btn blue" id="openGalleryPortal">Open Gallery Portal →</button>';galleryPortal=document.createElement("section");galleryPortal.id="galleryPortal";galleryPortal.className="admin-box hide";galleryPortal.innerHTML='<div class="portal-head"><div><h2>THOCI Missions & Outreach Gallery</h2><p class="muted">Upload and manage event photographs. Add the event name, country, location, date and caption, then choose whether to publish them.</p></div><button type="button" class="btn ghost" id="closeGalleryPortal">← Back to Dashboard</button></div>';adminPanel.prepend(galleryLauncher,galleryPortal)}
  const crusadeManager=$("#crusadePhotoManager");if(crusadeManager&&crusadeManager.parentElement!==galleryPortal){const heading=crusadeManager.querySelector("h3");if(heading)heading.textContent="📸 Missions, Crusades & Outreach Photo Gallery";const intro=crusadeManager.querySelector("p");if(intro)intro.textContent="Upload multiple photographs from THOCI missions, crusades, evangelism and community outreach. Add the event name, country, venue and date. Published photographs appear in the public International Crusades gallery. Only authorised THOCI administrators can upload or remove photographs.";const titleInput=crusadeManager.querySelector('input[name="title"]');if(titleInput)titleInput.placeholder="Mission / outreach / crusade event title";const caption=crusadeManager.querySelector('textarea[name="summary"]');if(caption)caption.placeholder="Mission report or outreach photo caption (optional)";const uploadButton=$("#crusadePhotoUploadButton");if(uploadButton)uploadButton.textContent="Upload mission & outreach photographs";galleryPortal.appendChild(crusadeManager)}
- // Bind the always-visible portal directory to each workspace.
- $("#hubOpenPlaylist")?.addEventListener("click",()=>{$("#openPlaylistPortal")?.click()});
- $("#hubOpenGallery")?.addEventListener("click",()=>{$("#openGalleryPortal")?.click()});
- $("#hubOpenHymns")?.addEventListener("click",()=>{$("#openHymnPortal")?.click()});
+ // Portal directory uses direct navigation rather than proxy-clicking hidden launcher buttons.
+ // This avoids missed clicks when the dashboard is rendered again or launchers are moved.
+ const openThociPortal=(kind)=>{
+   adminPanel.classList.remove("playlist-portal-mode","gallery-portal-mode","hymn-portal-mode");
+   const target=kind==="playlist"?$("#playlistPortal"):kind==="gallery"?$("#galleryPortal"):$("#hymnPortal");
+   const mode=kind==="playlist"?"playlist-portal-mode":kind==="gallery"?"gallery-portal-mode":"hymn-portal-mode";
+   if(!target){console.error("THOCI portal is not mounted:",kind);return}
+   adminPanel.classList.add(mode);
+   target.classList.remove("hide");
+   target.style.setProperty("display","block","important");
+   target.style.setProperty("visibility","visible","important");
+   target.scrollIntoView({behavior:"smooth",block:"start"});
+ };
+ const hubPlaylist=$("#hubOpenPlaylist"),hubGallery=$("#hubOpenGallery"),hubHymns=$("#hubOpenHymns");
+ if(hubPlaylist)hubPlaylist.onclick=()=>openThociPortal("playlist");
+ if(hubGallery)hubGallery.onclick=()=>openThociPortal("gallery");
+ if(hubHymns)hubHymns.onclick=()=>openThociPortal("hymns");
  // Re-assert the portal directory as the first visible dashboard element after all portal containers are mounted.
  portalHub=$("#thociPortalHub");
  if(portalHub){
