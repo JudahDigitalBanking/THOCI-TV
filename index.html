@@ -699,7 +699,7 @@ if("serviceWorker" in navigator){
         // Do not force-reload the restricted admin area: an update-triggered
         // reload can interrupt the freshly authenticated dashboard before its
         // saved session and administrator role have been restored.
-        if(location.hash!=="#admin")location.reload();
+        location.reload();
       });
     }catch(err){console.warn("THOCI TV automatic updates unavailable:",err)}
   });
@@ -840,6 +840,15 @@ async function renderAdmin(){
  $("#hubOpenPlaylist")?.addEventListener("click",()=>{$("#openPlaylistPortal")?.click()});
  $("#hubOpenGallery")?.addEventListener("click",()=>{$("#openGalleryPortal")?.click()});
  $("#hubOpenHymns")?.addEventListener("click",()=>{$("#openHymnPortal")?.click()});
+ // Re-assert the portal directory as the first visible dashboard element after all portal containers are mounted.
+ portalHub=$("#thociPortalHub");
+ if(portalHub){
+   portalHub.classList.remove("hide");
+   portalHub.style.setProperty("display","grid","important");
+   portalHub.style.setProperty("visibility","visible","important");
+   portalHub.style.setProperty("opacity","1","important");
+   adminPanel.insertBefore(portalHub,adminPanel.firstChild);
+ }
  if(!window.thociGalleryPortalBound){$("#openGalleryPortal")?.addEventListener("click",()=>{adminPanel.classList.remove("playlist-portal-mode");adminPanel.classList.add("gallery-portal-mode");galleryPortal.classList.remove("hide");window.scrollTo({top:0,behavior:"smooth"})});$("#closeGalleryPortal")?.addEventListener("click",()=>{adminPanel.classList.remove("gallery-portal-mode");galleryPortal.classList.add("hide");window.scrollTo({top:0,behavior:"smooth"})});window.thociGalleryPortalBound=true}
  try{await renderBroadcastScheduleAdmin()}catch(scheduleError){console.error("THOCI schedule manager load error",scheduleError);const scheduleBox=$("#broadcastScheduleAdmin");if(scheduleBox)scheduleBox.innerHTML='<div class="empty">TV schedule could not load right now. The Playlist Manager is still available below.</div>'}
  for(const [table,id] of [[tables.videos,"#adminVideos"],[tables.audios,"#adminAudios"],[tables.events,"#adminEvents"]]){
