@@ -740,7 +740,7 @@ if("serviceWorker" in navigator){
 const SUPABASE_URL="https://jqvwvayrjmwphgpdnrbm.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY="sb_publishable_SH1gmg8dVbIFYZmiYeIDQA_ZLg8DnzP";
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storage:window.localStorage}});window.db=db;
-const $=s=>document.querySelector(s),$=s=>[...document.querySelectorAll(s)];
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 window.thociOpenAdminPortal=(kind)=>{
  const ids={playlist:"playlistPortal",gallery:"galleryPortal",hymns:"hymnPortal"};
  const panel=document.getElementById("adminPanel"),target=document.getElementById(ids[kind]);
