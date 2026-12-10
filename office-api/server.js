@@ -47,6 +47,64 @@ app.get("/api/dreams/push/public-key", (_req, res) => {
   res.set("Cache-Control", "public, max-age=3600").json({ public_key: process.env.THOCI_VAPID_PUBLIC_KEY });
 });
 
+// Public audience subscriptions for THOCI TV live and premiere alerts.
+app.post("/api/notifications/subscribe", async (req, res) => {
+  try {
+    if (!PUSH_READY || !db) return res.status(503).json({ error: "Broadcast notifications are not configured." });
+    const sub = req.body?.subscription;
+    if (!sub?.endpoint || !String(sub.endpoint).startsWith("https://") || !sub?.keys?.p256dh || !sub?.keys?.auth) {
+      return res.status(400).json({ error: "A valid browser push subscription is required." });
+    }
+    const user = await requireSessionUser(req);
+    const { error } = await db.from("thoci_broadcast_push_subscriptions").upsert({
+      user_id: user?.id || null,
+      endpoint: String(sub.endpoint).slice(0,2048),
+      subscription: sub,
+      updated_at: new Date().toISOString()
+    }, { onConflict: "endpoint" });
+    if (error) throw error;
+    res.json({ ok: true, message: "THOCI broadcast alerts are enabled on this device." });
+  } catch (err) {
+    console.error("broadcast push subscription", err);
+    res.status(500).json({ error: "Could not save this device for broadcast alerts." });
+  }
+});
+
+async function notifyBroadcastAudience({ title, body, url = "/#live", tag = "thoci-broadcast" }) {
+  if (!PUSH_READY || !db) return { sent: 0, failed: 0 };
+  const { data: rows, error } = await db.from("thoci_broadcast_push_subscriptions").select("id,subscription");
+  if (error) throw error;
+  let sent = 0, failed = 0;
+  await Promise.all((rows || []).map(async row => {
+    try {
+      await webpush.sendNotification(row.subscription, JSON.stringify({ title, body, url, tag }), { TTL: 3600, urgency: "high" });
+      sent++;
+    } catch (err) {
+      failed++;
+      if (err.statusCode === 404 || err.statusCode === 410) {
+        await db.from("thoci_broadcast_push_subscriptions").delete().eq("id", row.id);
+      } else console.error("broadcast push delivery failed", err.statusCode || "", err.message || err);
+    }
+  }));
+  return { sent, failed };
+}
+
+// Restricted to enabled THOCI administrators; called by the broadcast/premiere controls.
+app.post("/api/notifications/broadcast", async (req, res) => {
+  try {
+    const user = await requireSessionUser(req);
+    if (!user || !await requireDreamAdmin(user)) return res.status(403).json({ error: "Only an authorised THOCI administrator can send broadcast alerts." });
+    const kind = req.body?.kind === "premiere" ? "premiere" : "live";
+    const title = String(req.body?.title || (kind === "premiere" ? "THOCI TV Premiere" : "THOCI TV is LIVE")).slice(0,120);
+    const body = String(req.body?.body || (kind === "premiere" ? "A new programme is premiering on THOCI TV. Join us now." : "THOCI TV is broadcasting live now. Tap to watch.")).slice(0,240);
+    const result = await notifyBroadcastAudience({ title, body, url: "/#live", tag: "thoci-" + kind + "-" + Math.floor(Date.now()/60000) });
+    res.json({ ok: true, ...result });
+  } catch (err) {
+    console.error("broadcast notification error", err);
+    res.status(500).json({ error: "Could not send THOCI broadcast notifications." });
+  }
+});
+
 app.post("/api/dreams/push/subscribe", async (req, res) => {
   try {
     const user = await requireSessionUser(req);
