@@ -31,6 +31,71 @@ async function requireSessionUser(req) {
   const { data, error } = await db.auth.getUser(token);
   return error ? null : data.user;
 }
+
+const webpush = (await import("web-push")).default;
+const PUSH_READY = !!(process.env.THOCI_VAPID_PUBLIC_KEY && process.env.THOCI_VAPID_PRIVATE_KEY && process.env.THOCI_VAPID_SUBJECT);
+if (PUSH_READY) webpush.setVapidDetails(process.env.THOCI_VAPID_SUBJECT, process.env.THOCI_VAPID_PUBLIC_KEY, process.env.THOCI_VAPID_PRIVATE_KEY);
+
+async function requireDreamAdmin(user) {
+  if (!user?.email || !db) return false;
+  const { data, error } = await db.from("thoci_admins").select("email").eq("email", user.email).eq("enabled", true).maybeSingle();
+  return !error && !!data;
+}
+
+app.get("/api/dreams/push/public-key", (_req, res) => {
+  if (!PUSH_READY) return res.status(503).json({ error: "Background notifications are not configured." });
+  res.set("Cache-Control", "public, max-age=3600").json({ public_key: process.env.THOCI_VAPID_PUBLIC_KEY });
+});
+
+app.post("/api/dreams/push/subscribe", async (req, res) => {
+  try {
+    const user = await requireSessionUser(req);
+    if (!user) return res.status(401).json({ error: "Please sign in." });
+    if (!await requireDreamAdmin(user)) return res.status(403).json({ error: "Only an authorised THOCI administrator can enable dream alerts." });
+    if (!PUSH_READY) return res.status(503).json({ error: "Background notifications are not configured." });
+    const sub = req.body?.subscription;
+    if (!sub?.endpoint || !String(sub.endpoint).startsWith("https://") || !sub?.keys?.p256dh || !sub?.keys?.auth) {
+      return res.status(400).json({ error: "A valid browser push subscription is required." });
+    }
+    const { error } = await db.from("thoci_dream_push_subscriptions").upsert({
+      user_id: user.id, user_email: user.email, endpoint: String(sub.endpoint).slice(0,2048),
+      subscription: sub, updated_at: new Date().toISOString()
+    }, { onConflict: "endpoint" });
+    if (error) throw error;
+    res.json({ ok: true, message: "Background dream notifications are enabled on this device." });
+  } catch (err) {
+    console.error("dream push subscription", err);
+    res.status(500).json({ error: "Could not save this device for notifications." });
+  }
+});
+
+async function notifyDreamAdmins(dreamId) {
+  if (!PUSH_READY || !db) return;
+  const [{ data: dream }, { data: subscriptions, error }] = await Promise.all([
+    db.from("thoci_dream_offerings").select("member_name,request_type").eq("id", dreamId).maybeSingle(),
+    db.from("thoci_dream_push_subscriptions").select("id,subscription")
+  ]);
+  if (error || !subscriptions?.length) return;
+  const personal = dream?.request_type === "personal_prophecy";
+  const payload = JSON.stringify({
+    title: personal ? "New THOCI Personal Prophecy Request" : "New THOCI Dream Submission",
+    body: (dream?.member_name || "A member") + (personal ? " submitted a personal prophecy request." : " submitted a dream for interpretation."),
+    url: "/dream-centre.html#adminArea",
+    tag: "thoci-dream-" + dreamId
+  });
+  await Promise.all(subscriptions.map(async row => {
+    try {
+      await webpush.sendNotification(row.subscription, payload, { TTL: 86400, urgency: "high" });
+    } catch (err) {
+      if (err.statusCode === 404 || err.statusCode === 410) {
+        await db.from("thoci_dream_push_subscriptions").delete().eq("id", row.id);
+      } else {
+        console.error("dream push delivery failed", err.statusCode || "", err.message || err);
+      }
+    }
+  }));
+}
+
 app.post("/api/bookstore/initialize", async (req, res) => {
   let orderId = null;
   try {
@@ -877,6 +942,7 @@ app.post("/api/dreams/submit", async (req, res) => {
     if (dream.payment_status !== "paid" || dream.status !== "awaiting_dream") return res.status(403).json({ error: "A verified offering is required before this request can be submitted." });
     const { error: updateError } = await db.from("thoci_dream_offerings").update({ dream_text: dreamText, status: "submitted", submitted_at: new Date().toISOString(), updated_at: new Date().toISOString() }).eq("id", dreamId).eq("user_id", user.id);
     if (updateError) throw updateError;
+    await notifyDreamAdmins(dreamId);
     res.json({ ok: true, message: "Your request has been submitted privately to the THOCI Office." });
   } catch (err) { console.error("dream submission", err); res.status(500).json({ error: "Could not submit your dream at this time." }); }
 });
