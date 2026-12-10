@@ -849,6 +849,10 @@ $("#broadcastScheduleForm").onsubmit=async e=>{
  const record={title:f.title.trim(),presenter:f.presenter||null,category:f.category,source_kind:kind,media_url:kind==="live"?null:url,starts_at:starts.toISOString(),ends_at:ends.toISOString(),description:f.description||null,updated_at:new Date().toISOString()};
  const result=f.edit_id?await db.from("thoci_broadcast_schedule").update(record).eq("id",f.edit_id):await db.from("thoci_broadcast_schedule").insert({...record,published:true,status:"scheduled",created_by:currentUser?.id||null});
  if(result.error){notice("#broadcastScheduleNotice","Could not save schedule: "+result.error.message);return;}
+ if(!f.edit_id){
+  const premiereTime=starts.toLocaleString("en-NG",{weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit",timeZone:"Africa/Lagos"});
+  await sendThociBroadcastPush("premiere","Upcoming THOCI TV Premiere: "+f.title.trim(),"Premieres "+premiereTime+" WAT. Save the date and join us on THOCI TV.");
+ }
  form.reset();form.elements.edit_id.value="";form.querySelector('button[type="submit"]').textContent="Add to TV schedule";notice("#broadcastScheduleNotice",f.edit_id?"Programme updated successfully.":"Programme added to the THOCI TV schedule.");await renderBroadcastScheduleAdmin();await loadBroadcastGuide();
 };
 let broadcastGuideRefreshTimer=null;
@@ -1027,6 +1031,16 @@ document.addEventListener('DOMContentLoaded',()=>{
  let sdk=null,studioRoom=null,viewerRoom=null,localTracks=[],videoTrack=null,audioTrack=null,muted=false,cameraFacing="environment",activeRecording=null,activeFacebookRelay=null,activeYoutubeRelay=null,youtubeConfigured=false,youtubeEgressEnabled=false,socialSetupMessage="";
  const roomName="thoci-tv-main";
  const radioRoomName="thoci-radio-live";
+ async function sendThociBroadcastPush(kind,title,body){
+  try{
+   const {data:{session}}=await db.auth.getSession();
+   if(!session?.access_token)return;
+   const response=await fetch("https://thoci-office-api.onrender.com/api/notifications/broadcast",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+session.access_token},body:JSON.stringify({kind,title,body})});
+   const result=await response.json();
+   if(!response.ok)throw new Error(result.error||"Notification delivery failed.");
+   console.info("THOCI audience push:",result.sent,"sent");
+  }catch(error){console.warn("THOCI audience push could not be sent:",error);}
+ }
  let radioStudioRoom=null,radioLocalTrack=null,radioMuted=false,activeRadioRecording=(()=>{try{return JSON.parse(localStorage.getItem('thoci-radio-pending-recording-v1')||'null')}catch{return null}})();
  if(activeRadioRecording){const retryButton=$("thociStopRadioLive");if(retryButton){retryButton.disabled=false;retryButton.hidden=false;retryButton.textContent="RETRY SAVE MP3";}}
  const audienceUrl="https://jqvwvayrjmwphgpdnrbm.supabase.co/functions/v1/thoci-audience";
@@ -1361,6 +1375,7 @@ document.addEventListener('DOMContentLoaded',()=>{
      await studioRoom.connect(credentials.serverUrl,credentials.token);
      for(const track of localTracks)await studioRoom.localParticipant.publishTrack(track,track.kind==="video"?{simulcast:true}:{});
      const title=$("thociLiveTitle")?.value?.trim()||"THOCI TV Live Broadcast";
+     await sendThociBroadcastPush("live","THOCI TV is LIVE: "+title,"The broadcast has started. Tap to watch THOCI TV now.");
      tvRecordingShutdown=false;tvRecordingPart=1;
      try{
        activeRecording=await recordingRequest("start",{title});
