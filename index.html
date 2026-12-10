@@ -740,7 +740,36 @@ if("serviceWorker" in navigator){
 const SUPABASE_URL="https://jqvwvayrjmwphgpdnrbm.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY="sb_publishable_SH1gmg8dVbIFYZmiYeIDQA_ZLg8DnzP";
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storage:window.localStorage}});window.db=db;
-const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const $=s=>document.querySelector(s),$=s=>[...document.querySelectorAll(s)];
+window.thociOpenAdminPortal=(kind)=>{
+ const ids={playlist:"playlistPortal",gallery:"galleryPortal",hymns:"hymnPortal"};
+ const panel=document.getElementById("adminPanel"),target=document.getElementById(ids[kind]);
+ if(!panel||!target){console.error("THOCI portal missing",kind);return false}
+ if(target.parentElement!==panel)panel.appendChild(target);
+ panel.classList.remove("playlist-portal-mode","gallery-portal-mode","hymn-portal-mode");
+ for(const child of panel.children)child.style.setProperty("display",child===target?"block":"none","important");
+ target.classList.remove("hide");target.hidden=false;
+ target.style.setProperty("visibility","visible","important");
+ target.scrollIntoView({behavior:"auto",block:"start"});
+ return true;
+};
+window.thociCloseAdminPortal=()=>{
+ const panel=document.getElementById("adminPanel");if(!panel)return;
+ panel.classList.remove("playlist-portal-mode","gallery-portal-mode","hymn-portal-mode");
+ for(const child of panel.children){child.style.removeProperty("display");}
+ for(const id of ["playlistPortal","galleryPortal","hymnPortal"]){const el=document.getElementById(id);if(el)el.classList.add("hide")}
+ document.getElementById("thociPortalHub")?.scrollIntoView({behavior:"smooth",block:"start"});
+};
+if(!window.thociPortalGlobalClicks){
+ document.addEventListener("click",e=>{
+  const b=e.target.closest("#hubOpenPlaylist,#hubOpenGallery,#hubOpenHymns,#openPlaylistPortal,#openGalleryPortal,#openHymnPortal");
+  if(b){e.preventDefault();e.stopImmediatePropagation();const id=b.id.toLowerCase();window.thociOpenAdminPortal(id.includes("playlist")?"playlist":id.includes("gallery")?"gallery":"hymns");return}
+  const back=e.target.closest("#closePlaylistPortal,#closeGalleryPortal,#closeHymnPortal");
+  if(back){e.preventDefault();e.stopImmediatePropagation();window.thociCloseAdminPortal()}
+ },true);
+ window.thociPortalGlobalClicks=true;
+}
+
 const tables={videos:"thoci_videos",audios:"thoci_audios",events:"thoci_events"};
 let currentUser=null,isAdmin=false;
 const esc=s=>String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -849,46 +878,7 @@ async function renderAdmin(){
    target.style.setProperty("visibility","visible","important");
    target.scrollIntoView({behavior:"smooth",block:"start"});
  };
- // Expose portal navigation and use document-level delegation so it survives dashboard rerenders
- // and buttons being moved/recreated after asynchronous admin content loads.
- window.thociOpenAdminPortal=(kind)=>{
-   const destinations={playlist:["#playlistPortal","playlist-portal-mode"],gallery:["#galleryPortal","gallery-portal-mode"],hymns:["#hymnPortal","hymn-portal-mode"]};
-   const destination=destinations[kind],panel=$("#adminPanel");
-   if(!destination||!panel)return;
-   const target=$(destination[0]);
-   if(!target){console.error("THOCI portal target missing:",kind);$("#adminStatus").textContent="Portal could not load. Please refresh the dashboard.";return}
-   panel.classList.remove("playlist-portal-mode","gallery-portal-mode","hymn-portal-mode");
-   panel.classList.add(destination[1]);
-   target.classList.remove("hide");
-   target.style.setProperty("display","block","important");
-   target.style.setProperty("visibility","visible","important");
-   requestAnimationFrame(()=>target.scrollIntoView({behavior:"smooth",block:"start"}));
- };
- if(!window.thociPortalDelegationBound){
-   document.addEventListener("click",e=>{
-     const button=e.target.closest("#hubOpenPlaylist,#hubOpenGallery,#hubOpenHymns,#openPlaylistPortal,#openGalleryPortal,#openHymnPortal");
-     if(button){
-       e.preventDefault();e.stopPropagation();
-       const kind=button.id.toLowerCase().includes("playlist")?"playlist":button.id.toLowerCase().includes("gallery")?"gallery":"hymns";
-       window.thociOpenAdminPortal(kind);return;
-     }
-     const back=e.target.closest("#closePlaylistPortal,#closeGalleryPortal,#closeHymnPortal");
-     if(back){
-       e.preventDefault();e.stopPropagation();
-       const panel=$("#adminPanel");
-       panel?.classList.remove("playlist-portal-mode","gallery-portal-mode","hymn-portal-mode");
-       const portal=back.id.includes("Playlist")?"#playlistPortal":back.id.includes("Gallery")?"#galleryPortal":"#hymnPortal";
-       $(portal)?.classList.add("hide");
-       $("#thociPortalHub")?.scrollIntoView({behavior:"smooth",block:"start"});
-     }
-   },true);
-   window.thociPortalDelegationBound=true;
- }
- const hubPlaylist=$("#hubOpenPlaylist"),hubGallery=$("#hubOpenGallery"),hubHymns=$("#hubOpenHymns");
- if(hubPlaylist)hubPlaylist.onclick=null;
- if(hubGallery)hubGallery.onclick=null;
- if(hubHymns)hubHymns.onclick=null;
- // Re-assert the portal directory as the first visible dashboard element after all portal containers are mounted.
+ // Portal click handling is installed globally before admin rendering.\n // Re-assert the portal directory as the first visible dashboard element after all portal containers are mounted.
  portalHub=$("#thociPortalHub");
  if(portalHub){
    portalHub.classList.remove("hide");
