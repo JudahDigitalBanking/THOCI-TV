@@ -741,16 +741,28 @@ const SUPABASE_URL="https://jqvwvayrjmwphgpdnrbm.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY="sb_publishable_SH1gmg8dVbIFYZmiYeIDQA_ZLg8DnzP";
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storage:window.localStorage}});window.db=db;
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
-window.thociOpenAdminPortal=(kind)=>{
+window.thociOpenAdminPortal=(kind,attempt=0)=>{
  const ids={playlist:"playlistPortal",gallery:"galleryPortal",hymn:"hymnPortal",hymns:"hymnPortal"};
+ const managers={playlist:"thociPlaylistManager",gallery:"crusadePhotoManager",hymn:"internationalContentForm"};
  const panel=document.getElementById("adminPanel"),target=document.getElementById(ids[kind]);
- if(!panel||!target){const status=document.getElementById("adminStatus");if(status)status.textContent="This portal has not finished loading. Please refresh the dashboard.";console.error("THOCI portal missing",kind);return false}
+ if(!panel||!target){
+  if(attempt<12){setTimeout(()=>window.thociOpenAdminPortal(kind,attempt+1),250);return true}
+  const status=document.getElementById("adminStatus");if(status)status.textContent="Portal setup did not finish. Please sign out and sign in again; report this message if it repeats.";
+  console.error("THOCI portal missing after wait",kind);return false;
+ }
  if(!isAdmin){const status=document.getElementById("adminStatus");if(status)status.textContent="Please sign in as an authorised THOCI administrator.";return false}
+ const manager=document.getElementById(managers[kind]);
+ if(!manager||!target.contains(manager)){
+  if(attempt<12){setTimeout(()=>window.thociOpenAdminPortal(kind,attempt+1),250);return true}
+  const status=document.getElementById("adminStatus");if(status)status.textContent="The "+kind+" manager has not mounted inside its portal. Please report this message.";
+  console.error("THOCI portal manager missing",kind,manager,target);return false;
+ }
  panel.classList.remove("playlist-portal-mode","gallery-portal-mode","hymn-portal-mode");
  panel.classList.add(kind==="playlist"?"playlist-portal-mode":kind==="gallery"?"gallery-portal-mode":"hymn-portal-mode");
  target.hidden=false;target.classList.remove("hide");
  target.style.setProperty("display","block","important");target.style.setProperty("visibility","visible","important");
  panel.style.display="block";
+ window.dispatchEvent(new CustomEvent("thoci-portal-open",{detail:kind==="hymn"||kind==="hymns"?"hymns":kind}));
  requestAnimationFrame(()=>target.scrollIntoView({behavior:"smooth",block:"start"}));
  return true;
 };
