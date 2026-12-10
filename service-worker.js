@@ -1,10 +1,10 @@
-const CACHE_NAME = "thoci-tv-shell-v82";
+const CACHE_NAME = "thoci-tv-shell-v83";
 const APP_SHELL = [
   "./", "./index.html", "/tv.html", "./manifest.webmanifest", "./logo.svg",
   "./international-platform.js", "./media-library.js", "./newsletter-slides.js?v=3",
   "./linear-tv.js?v=10", "./radio-station.js?v=1.0.21", "./heirs-online-church.js?v=59",
   "./heirs-online-church.css?v=46", "./data-saver.js?v=4",
-  "./global-data-saver.js?v=1", "./free-phone-studio.js", "./live-alerts.js?v=4"
+  "./global-data-saver.js?v=1", "./free-phone-studio.js", "./live-alerts.js?v=4", "./broadcast-push.js"
 ];
 self.addEventListener("message", event => {
   if (event.data?.type === "SKIP_WAITING") self.skipWaiting();
@@ -29,9 +29,12 @@ async function addChurchAssets(response) {
   if (!type.includes("text/html")) return response;
   const html = await response.text();
   if (html.includes("heirs-online-church.js")) return new Response(html, {status:response.status,statusText:response.statusText,headers:response.headers});
-  const enhanced = html
-    .replace("</head>", '<link rel="stylesheet" href="./heirs-online-church.css?v=46"></head>')
-    .replace("</body>", '<script defer src="./heirs-online-church.js?v=59"></script></body>');
+  let enhanced = html;
+  if (!enhanced.includes("heirs-online-church.js")) {
+    enhanced = enhanced.replace("</head>", '<link rel="stylesheet" href="./heirs-online-church.css?v=46"></head>')
+      .replace("</body>", '<script defer src="./heirs-online-church.js?v=59"></script></body>');
+  }
+  if (!enhanced.includes("broadcast-push.js")) enhanced = enhanced.replace("</body>", '<script defer src="./broadcast-push.js?v=1"></script></body>');
   const headers = new Headers(response.headers);
   headers.delete("content-length");
   headers.delete("content-encoding");
@@ -97,21 +100,21 @@ self.addEventListener("push", event => {
   event.waitUntil((async () => {
     let data = {};
     try { data = event.data ? event.data.json() : {}; } catch (_) {}
-    const title = data.title || "THOCI Dream Centre";
+    const title = data.title || "THOCI TV";
     const options = {
-      body: data.body || "A new private request has been submitted.",
+      body: data.body || "A THOCI notification is waiting for you.",
       icon: "./logo.svg",
       badge: "./logo.svg",
-      tag: data.tag || "thoci-dream-alert",
+      tag: data.tag || "thoci-alert",
       renotify: true,
-      data: { url: data.url || "/dream-centre.html#adminArea" }
+      data: { url: data.url || "/#live" }
     };
     await self.registration.showNotification(title, options);
   })());
 });
 self.addEventListener("notificationclick", event => {
   event.notification.close();
-  const target = new URL(event.notification.data?.url || "/dream-centre.html#adminArea", self.location.origin).href;
+  const target = new URL(event.notification.data?.url || "/#live", self.location.origin).href;
   event.waitUntil((async () => {
     const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
     for (const client of windows) {
