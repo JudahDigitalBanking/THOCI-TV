@@ -408,7 +408,7 @@
   const adminPanel = byId("adminPanel");
   if (adminPanel && "MutationObserver" in window) {
     new MutationObserver(() => {
-      if (isAdmin() && byId("crusadePhotoForm") && byId("internationalContentForm")) void initAdminPortals();
+      if (isAdmin() && ((byId("crusadePhotoForm") && !byId("crusadePhotoForm").dataset.thociWorkflow) || (byId("internationalContentForm") && !byId("internationalContentForm").dataset.thociWorkflow))) void initAdminPortals();
     }).observe(adminPanel,{childList:true,subtree:true});
   }
   const boot = () => {
