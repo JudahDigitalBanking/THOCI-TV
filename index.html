@@ -1297,9 +1297,26 @@ document.addEventListener('DOMContentLoaded',()=>{
    let pendingTrack=null,pendingRoom=null;
    try{
      if(!navigator.mediaDevices?.getUserMedia)throw new Error("Microphone access is unavailable. Open THOCI TV in Chrome over HTTPS.");
+     const status=$("thociRadioLiveStudioStatus");
+     if(status)status.textContent="Preparing THOCI Radio microphone… Please allow microphone access when Chrome asks.";
      const {Room,RoomEvent,createLocalAudioTrack}=await loadSDK();
-     const status=$("thociRadioLiveStudioStatus");if(status)status.textContent="Requesting microphone permission…";
-     pendingTrack=await createLocalAudioTrack({echoCancellation:true,noiseSuppression:true,autoGainControl:true});
+     if(!window.isSecureContext)throw new Error("Microphone access requires the secure THOCI TV HTTPS website. Open https://thoci-tv.onrender.com in Chrome.");
+     if(!navigator.mediaDevices?.getUserMedia)throw new Error("This browser cannot access the microphone. Open THOCI TV in the latest Chrome browser, not an in-app preview.");
+     try{
+       const permission=await navigator.permissions?.query?.({name:"microphone"});
+       if(permission?.state==="denied")throw new Error("Microphone permission is blocked for THOCI TV. In Chrome, tap the site icon beside the address, open Permissions, set Microphone to Allow, then reload this page.");
+     }catch(permissionError){
+       if(permissionError?.message?.includes("Microphone permission is blocked"))throw permissionError;
+       console.info("Microphone permission state cannot be queried on this browser:",permissionError);
+     }
+     if(status)status.textContent="Requesting microphone permission… Tap Allow in the browser prompt. If no prompt appears, check Chrome site permissions.";
+     let microphoneTimedOut=false;
+     const microphoneRequest=createLocalAudioTrack({echoCancellation:true,noiseSuppression:true,autoGainControl:true})
+       .then(track=>{if(microphoneTimedOut){try{track.stop()}catch{};return null;}return track;});
+     const microphoneTimeout=new Promise((_,reject)=>setTimeout(()=>{microphoneTimedOut=true;reject(new Error("Microphone permission is taking too long. Allow Microphone for thoci-tv.onrender.com in Chrome site settings, then tap GO LIVE ON RADIO ONLY again."));},30000));
+     pendingTrack=await Promise.race([microphoneRequest,microphoneTimeout]);
+     if(!pendingTrack)throw new Error("The microphone request ended before a track was created. Please try again.");
+     if(status)status.textContent="Microphone ready. Connecting securely to THOCI Radio…";
      const credentials=await getToken("publisher",radioRoomName);
      pendingRoom=new Room({adaptiveStream:false,dynacast:false});
      pendingRoom.on(RoomEvent.Disconnected,()=>{releaseRadioWakeLock();const s=$("thociRadioLiveStudioStatus");if(s)s.textContent="Radio broadcast connection closed. Check your connection before going live again.";});
