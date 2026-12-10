@@ -816,9 +816,11 @@ $("#logout").onclick=async()=>{await db.auth.signOut();currentUser=null;isAdmin=
 async function addRecord(table,record){const {error}=await db.from(table).insert(record);if(error)throw error}
 async function renderAdmin(){
  if(!isAdmin)return;
- await renderBroadcastScheduleAdmin();
+ // Keep the video manager visible near the top and prevent another dashboard section from blocking it.
+ const playlistManager=$("#thociPlaylistManager");if(playlistManager)$("#adminPanel").prepend(playlistManager);
+ try{await renderBroadcastScheduleAdmin()}catch(scheduleError){console.error("THOCI schedule manager load error",scheduleError);const scheduleBox=$("#broadcastScheduleAdmin");if(scheduleBox)scheduleBox.innerHTML='<div class="empty">TV schedule could not load right now. The Playlist Manager is still available below.</div>'}
  for(const [table,id] of [[tables.videos,"#adminVideos"],[tables.audios,"#adminAudios"],[tables.events,"#adminEvents"]]){
-  const {data,error}=await db.from(table).select("*").order("created_at",{ascending:false});
+  const {data,error}=await db.from(table).select("*").order("created_at",{ascending:false}).limit(1000);
   if(error){$(id).innerHTML='<div class="empty">Could not load records: '+esc(error.message)+'</div>';continue}
   const rows=data||[];
   if(table===tables.videos){
