@@ -71,7 +71,7 @@
   }
 
   async function loadHymnAdmin() {
-    const host = byId("thociHymnAdminList");
+    const host = byId("thociHymnAdminList") || byId("internationalContentAdmin");
     if (!host || !isAdmin() || !db()) return;
     host.innerHTML = '<p class="empty">Loading Gospel Hymns…</p>';
     const { data, error } = await db().from("thoci_content")
@@ -405,6 +405,12 @@
     if (isAdmin()) void initAdminPortals();
   }
   window.addEventListener("thoci-admin-ready", () => setTimeout(waitForAdmin, 250));
+  window.addEventListener("thoci-portal-open", event => {
+    if (!isAdmin() || !db()) return;
+    if (event.detail === "gallery") void loadGalleryAdmin();
+    if (event.detail === "hymns") void loadHymnAdmin();
+    if (event.detail === "playlist") window.dispatchEvent(new Event("thoci-refresh-playlist-list"));
+  });
   const adminPanel = byId("adminPanel");
   if (adminPanel && "MutationObserver" in window) {
     new MutationObserver(() => {
