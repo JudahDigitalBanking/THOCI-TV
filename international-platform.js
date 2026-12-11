@@ -14,8 +14,8 @@
   };
   // Public and Founder leadership directories share this official THOCI hierarchy.
   const leadershipHierarchy = [
-    {match:"apostle professor judah one", label:"Presiding Apostolic Leadership"},
-    {match:"prophetess aduragbemi judah", label:"Deputy General Overseer"},
+    {match:"apostle professor judah one", label:"Commander-in-Chief (CIC) • Presiding Apostle & General Overseer"},
+    {match:"prophetess aduragbemi judah", label:"Deputy General Overseer & President"},
     {match:"reverend mother olufunke owobamirin", label:"International Executive Council • First Vice President"},
     {match:"pastor samuel olaniyi", label:"International Executive Council • Second Vice President"},
     {match:"elder olugboyega owobamirin", label:"International Patronage • Grand Patron"},
