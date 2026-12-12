@@ -233,7 +233,7 @@ try{
    const cr=await fetch(BASE+'thoci_videos?'+params.toString(),{headers:{apikey:KEY,Accept:'application/json'}});
    if(!cr.ok)throw Error('Programme category '+cr.status);
    const found=await cr.json();
-   categoryItems=found.filter(x=>source(x.media_url)).sort((a,b)=>thociEpisodeOrder(a.title,b.title));
+   categoryItems=found.filter(x=>source(x.media_url)&&!(/sinach/i.test(String(x.title||''))||/sinach/i.test(String(x.speaker||'')))).sort(thociWorshipOrder);
    if(!categoryItems.length)categoryItems=null;
   }
   if(categoryItems){
