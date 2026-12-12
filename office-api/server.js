@@ -1087,11 +1087,52 @@ async function fetchVerifiedPaystackTransaction(reference) {
 }
 
 app.post("/api/paystack/webhook", async (req, res) => {
-  if (!PAYSTACK_KEY || !db) return res.sendStatus(503);
-  if (!validPaystackWebhook(req)) return res.status(401).json({ error: "Invalid Paystack webhook signature." });
+  const raw = req.rawBody;
+  if (!raw || !Buffer.isBuffer(raw)) return res.status(400).json({ error: "Missing raw webhook body." });
 
-  // Acknowledge non-payment events; this integration only fulfils successful charges.
-  if (req.body?.event !== "charge.success") return res.sendStatus(200);
+  // Central fan-out: downstream applications verify the original Paystack
+  // signature independently before touching their own isolated databases.
+  const targets = [
+    "https://heirs-international-university-n7gr.onrender.com/api/payments/webhook",
+    "https://judah-one-business-manager-v778.onrender.com/api/billing/webhook",
+    "https://ouqcgyqeiznwrpvwztin.supabase.co/functions/v1/telecom-api/paystack-webhook"
+  ];
+  const forwardHeaders = { "Content-Type": "application/json" };
+  const legacySignature = String(req.headers["x-paystack-signature"] || "");
+  const modernSignature = String(req.headers["paystack-signature"] || "");
+  if (legacySignature) forwardHeaders["x-paystack-signature"] = legacySignature;
+  if (modernSignature) forwardHeaders["paystack-signature"] = modernSignature;
+
+  const deliveries = await Promise.all(targets.map(async (url) => {
+    try {
+      const response = await fetch(url, {
+        method: "POST", headers: forwardHeaders, body: raw,
+        signal: AbortSignal.timeout(4500)
+      });
+      return { url, ok: response.ok, status: response.status };
+    } catch (error) {
+      console.error("Paystack downstream delivery failed", url, error?.message || error);
+      return { url, ok: false, status: 0 };
+    }
+  }));
+  const failedDeliveries = deliveries.filter(item => !item.ok);
+  if (failedDeliveries.length) {
+    console.error("Paystack central fan-out incomplete", failedDeliveries);
+    return res.status(503).json({ error: "One or more payment applications have not acknowledged the event." });
+  }
+
+  const event = req.body || {};
+  if (event.event !== "charge.success") return res.sendStatus(200);
+  const incoming = event.data || {};
+  const meta = paystackMetadata(incoming.metadata);
+  const isThociPayment = !!(meta.booking_id || meta.order_id || meta.campaign_id || meta.dream_id ||
+    String(meta.purpose || "").toUpperCase().startsWith("THOCI"));
+  if (!isThociPayment) return res.sendStatus(200);
+
+  // THOCI's own database and Paystack credentials are required only for THOCI
+  // references; the other applications have already received the signed event.
+  if (!PAYSTACK_KEY || !db) return res.status(503).json({ error: "THOCI payment reconciliation is not configured." });
+  if (!validPaystackWebhook(req)) return res.status(401).json({ error: "Invalid Paystack webhook signature." });
 
   try {
     const incoming = req.body?.data || {};
