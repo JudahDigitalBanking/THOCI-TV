@@ -167,7 +167,7 @@ async function startMediaAutoplay(el){const soundButton=$('enableSound');if(soun
 function drawChannels(){$('channels').innerHTML=groups.map((g,i)=>'<button class="channel" data-group="'+i+'" aria-pressed="'+(i===active)+'">'+esc(g.name)+'</button>').join('');$('channels').querySelectorAll('[data-group]').forEach(b=>b.onclick=()=>selectGroup(+b.dataset.group));}
 function thociWorshipOrder(a,b){
  const rank=[
-  'SINACH NEW WORSHIP','OLUWA NI: THE SPONTANEOUS WORSHIP',
+  'OLUWA NI: THE SPONTANEOUS WORSHIP',
   'LOOKING UNTO JESUS','PRAYER — BIDEMI OLAOBA','ISI GINI',
   'AMIN (AMEN)','ORO FT. TOPE ALABI','IGBOWO EDA','SE BEBE',
   'GIVE ME CHANCE','MASTER PONMO PONMO',
@@ -283,7 +283,7 @@ function renderDayProgrammes(dayIndex,autoPlayDefault=true){
   ['Adverts & Testimonies','Movies — Nigerian Christian Films']
  ];
  const rows=publishedRows.filter(v=>source(v.media_url));
- const music=rows.filter(v=>(v.playlist_category||'').trim().toLowerCase().startsWith('gospel music')).sort(thociWorshipOrder);
+ const music=rows.filter(v=>(v.playlist_category||'').trim().toLowerCase().startsWith('gospel music')&&!/sinach/i.test(String(v.title||'')+' '+String(v.speaker||''))).sort(thociWorshipOrder);
  const groupsForDay=[];
  if(music.length)groupsForDay.push({name:'Gospel Music • Daily 6:00 AM–10:00 AM',videos:music});
  (dayCategories[dayIndex]||[]).forEach(category=>{
