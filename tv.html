@@ -227,8 +227,10 @@ try{
    const settings=await sr.json();
    media=settings[0]?.value?.url||media;
   }
-  // Use a category playlist only when this schedule row has no usable direct source.
-  if(!source(media)&&v.category){
+  // Daily Gospel Music worship and praise blocks rotate through every published track
+  // in their matching category instead of remaining on one fixed playlist URL.
+  const isGospelRotation=/^Gospel Music/i.test(String(v.category||''));
+  if((isGospelRotation||!source(media))&&v.category){
    const params=new URLSearchParams({select:'id,title,speaker,media_url,playlist_category,created_at,published',published:'eq.true',playlist_category:'eq.'+v.category,order:'created_at.asc',limit:'200'});
    const cr=await fetch(BASE+'thoci_videos?'+params.toString(),{headers:{apikey:KEY,Accept:'application/json'}});
    if(!cr.ok)throw Error('Programme category '+cr.status);
