@@ -34,9 +34,9 @@
 <style>@keyframes thociTvBluePulse{0%{box-shadow:0 0 0 0 #1685ff88}70%{box-shadow:0 0 0 11px #1685ff00}100%{box-shadow:0 0 0 0 #1685ff00}}#thociTvLiveListenBtn[hidden],#thociTvLiveIndicator[hidden]{display:none!important}</style>
 <div class="channels" id="channels" aria-label="TV channels"></div>
 <div class="layout"><main>
-<div class="screen" id="screen"><div class="welcome"><img src="./logo.svg" alt=""><h1>WELCOME TO THOCI TV</h1><p>Choose a programme below to begin watching.</p></div></div>
-<div class="now"><small id="channelName">THOCI TV • ON AIR</small><h2 id="programmeTitle">Select a programme</h2><div id="presenter" class="hint"></div></div>
-<div class="controls"><button id="previous">◀ Previous</button><button id="play" class="primary">▶ Play selected</button><button id="next">Next ▶</button><button id="enableSound" hidden>🔊 Enable sound</button></div>
+<div class="screen" id="screen"><div class="welcome"><img src="./logo.svg" alt=""><h1>THOCI TV • LIVE CHANNEL</h1><p>Connecting to the programme currently on air. Playback starts automatically — no programme selection is required.</p></div></div>
+<div class="now"><small id="channelName">THOCI TV • ON AIR</small><h2 id="programmeTitle">Connecting to the THOCI TV broadcast…</h2><div id="presenter" class="hint"></div></div>
+<div class="controls"><button id="previous">◀ Previous</button><button id="play" class="primary">▶ Resume current broadcast</button><button id="next">Next ▶</button><button id="enableSound" hidden>🔊 Enable sound</button></div>
 <div class="controls" style="align-items:center"><label for="tvQuality" class="hint">Streaming quality</label><select id="tvQuality" aria-label="Choose streaming quality" style="padding:10px;border-radius:10px;background:#10264c;color:#fff;border:1px solid #50678e"><option value="144p">144p — Ultra Saver</option><option value="240p">240p — Data Saver</option><option value="360p">360p — Standard</option><option value="480p">480p</option><option value="720p">720p HD</option><option value="auto">Auto (adaptive)</option></select><span id="tvQualityHint" class="hint">Ultra Saver is selected by default.</span></div>
 <p class="hint">TV remote support: use the remote's arrow keys to move between programmes and Enter/OK to play. Press Backspace or Escape to return to the programme list. For the best experience, open this page in your television's web browser or use YouTube on your Smart TV.</p>
 </main><aside class="side"><h3>THOCI TV Programme Line-up</h3><div id="queue" class="queue"><p class="hint">Published programmes will appear here.</p></div><hr style="border:0;border-top:1px solid #2a426a;margin:20px 0"><h3>Daily Programme List</h3><label for="dailyDaySelect" class="hint">View one day at a time</label><select id="dailyDaySelect" aria-label="Choose programme day" style="width:100%;margin:10px 0 14px;padding:11px;border-radius:10px;background:#10264c;color:#fff;border:1px solid #50678e"><option value="0">Sunday</option><option value="1">Monday</option><option value="2">Tuesday</option><option value="3">Wednesday</option><option value="4">Thursday</option><option value="5">Friday</option><option value="6">Saturday</option></select><div id="dailyProgrammeNote" class="hint" style="line-height:1.55" aria-live="polite">Loading today’s programme list…</div><div id="dailyScheduleList" style="margin-top:12px" aria-live="polite"><p class="hint">Loading broadcast times…</p></div></aside></div>
@@ -328,6 +328,7 @@ function renderDayProgrammes(dayIndex,autoPlayDefault=true){
  }
 }
 async function init(){try{
+ status("Connecting to THOCI TV… the current on-air programme will start automatically.");
  const r=await fetch(BASE+'thoci_videos?select=id,title,speaker,media_url,playlist_category,published,created_at&published=eq.true&order=created_at.desc&limit=200',{headers:{apikey:KEY,Accept:'application/json'}});
  if(!r.ok)throw Error('Programme library '+r.status);
  publishedRows=await r.json();
@@ -344,7 +345,7 @@ async function init(){try{
  if(!scheduledId)startWorshipFallback();
  scheduleTimer=setInterval(refreshSchedule,5000);
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshSchedule();});
- status('THOCI TV connected. '+publishedRows.filter(v=>source(v.media_url)).length+' published programmes found • showing one day’s playlists at a time.');
+ status(scheduledId?'THOCI TV connected • '+(items[index]?.title||'Current programme')+' is on air now.':'THOCI TV connected • live channel playback is running automatically. '+publishedRows.filter(v=>source(v.media_url)).length+' published programmes available.');
  }catch(e){console.error(e);status('Could not load the THOCI TV programme library. Check the internet connection and refresh.',true);}}
 $('tvQuality').addEventListener('change',()=>{quality=$('tvQuality').value;localStorage.setItem(qualityKey,quality);applyQuality(activeHls);updateQualityUI();});
 updateQualityUI();
