@@ -1,9 +1,10 @@
 import express from "express";
 import cors from "cors";
 import { createClient } from "@supabase/supabase-js";
+import { createHmac, timingSafeEqual } from "node:crypto";
 
 const app = express();
-app.use(express.json({ limit: "100kb" }));
+app.use(express.json({ limit: "100kb", verify: (req, _res, buf) => { req.rawBody = Buffer.from(buf); } }));
 const PUBLIC_SITE_URL = process.env.PUBLIC_SITE_URL || "https://thoci.aclclouds.online";
 const allowedOrigins = new Set([
   "https://thoci-tv.onrender.com",
@@ -1021,6 +1022,212 @@ app.post("/api/dreams/respond", async (req, res) => {
   } catch (err) { console.error("dream interpretation response", err); res.status(500).json({ error: "Could not save the private interpretation." }); }
 });
 
+
+
+/**
+ * Paystack sends charge.success independently of the customer's browser callback.
+ * This endpoint verifies the signature, re-verifies the transaction with Paystack,
+ * and idempotently reconciles the matching THOCI order/booking.
+ */
+function safeSignatureEqual(expectedHex, suppliedHex) {
+  if (!/^[a-f0-9]{128}$/i.test(String(suppliedHex || ""))) return false;
+  const expected = Buffer.from(expectedHex, "hex");
+  const supplied = Buffer.from(String(suppliedHex), "hex");
+  return expected.length === supplied.length && timingSafeEqual(expected, supplied);
+}
+
+function validPaystackWebhook(req) {
+  const raw = req.rawBody;
+  if (!raw || !Buffer.isBuffer(raw)) return false;
+
+  // Current Paystack signing-secret format (when PAYSTACK_WEBHOOK_SECRET is configured).
+  const modern = String(req.headers["paystack-signature"] || "");
+  const webhookSecret = process.env.PAYSTACK_WEBHOOK_SECRET;
+  if (modern && webhookSecret) {
+    const parts = modern.split(",");
+    const timestampPart = parts.find(part => part.trim().startsWith("t="));
+    const timestamp = Number(timestampPart?.trim().slice(2));
+    if (Number.isFinite(timestamp) && Math.abs(Date.now() / 1000 - timestamp) <= 300) {
+      const signed = parts.filter(part => part.trim().startsWith("v1="));
+      const expected = createHmac("sha512", webhookSecret).update(String(timestamp) + "." ).update(raw).digest("hex");
+      if (signed.some(part => {
+        const value = part.trim().slice(3);
+        const signature = value.includes(":") ? value.slice(value.indexOf(":") + 1) : value;
+        return safeSignatureEqual(expected, signature);
+      })) return true;
+    }
+  }
+
+  // Legacy signature remains supported while Paystack sends X-Paystack-Signature.
+  const legacy = String(req.headers["x-paystack-signature"] || "");
+  if (PAYSTACK_KEY && legacy) {
+    const expected = createHmac("sha512", PAYSTACK_KEY).update(raw).digest("hex");
+    if (safeSignatureEqual(expected, legacy)) return true;
+  }
+  return false;
+}
+
+function paystackMetadata(value) {
+  if (typeof value === "string") {
+    try { return JSON.parse(value); } catch { return {}; }
+  }
+  return value && typeof value === "object" ? value : {};
+}
+
+async function fetchVerifiedPaystackTransaction(reference) {
+  const response = await fetch("https://api.paystack.co/transaction/verify/" + encodeURIComponent(reference), {
+    headers: { Authorization: "Bearer " + PAYSTACK_KEY }
+  });
+  const result = await response.json();
+  if (!response.ok || !result?.status || result?.data?.status !== "success" ||
+      result?.data?.currency !== "NGN" || String(result?.data?.reference || "") !== String(reference)) {
+    throw new Error("Paystack transaction verification did not confirm a successful NGN payment.");
+  }
+  return result.data;
+}
+
+app.post("/api/paystack/webhook", async (req, res) => {
+  if (!PAYSTACK_KEY || !db) return res.sendStatus(503);
+  if (!validPaystackWebhook(req)) return res.status(401).json({ error: "Invalid Paystack webhook signature." });
+
+  // Acknowledge non-payment events; this integration only fulfils successful charges.
+  if (req.body?.event !== "charge.success") return res.sendStatus(200);
+
+  try {
+    const incoming = req.body?.data || {};
+    const reference = String(incoming.reference || "");
+    if (reference.length < 5) return res.status(400).json({ error: "Missing transaction reference." });
+
+    // Never trust the webhook payload alone: verify the reference directly with Paystack.
+    const tx = await fetchVerifiedPaystackTransaction(reference);
+    const meta = paystackMetadata(tx.metadata);
+    const amountKobo = Number(tx.amount);
+    const paidAt = tx.paid_at || tx.transaction_date || new Date().toISOString();
+    const email = String(tx.customer?.email || "").trim().toLowerCase();
+
+    if (!Number.isSafeInteger(amountKobo) || amountKobo < 100 || !email) {
+      return res.status(400).json({ error: "Invalid verified payment details." });
+    }
+
+    const matchPayment = (record, expectedEmail) =>
+      record && record.payment_reference === reference &&
+      amountKobo === Math.round(Number(record.amount_ngn) * 100) &&
+      email === String(expectedEmail || "").trim().toLowerCase();
+
+    // Bookstore orders
+    if (meta.order_id && meta.purpose === "THOCI Christian Bookstore purchase") {
+      const { data: order, error } = await db.from("thoci_book_orders")
+        .select("id,amount_ngn,payment_reference,payment_status,customer_email")
+        .eq("id", String(meta.order_id)).maybeSingle();
+      if (error) throw error;
+      if (!matchPayment(order, order?.customer_email)) return res.status(200).json({ ok: true, ignored: "order_mismatch" });
+      if (order.payment_status !== "paid") {
+        const { error: updateError } = await db.from("thoci_book_orders")
+          .update({ payment_status: "paid" }).eq("id", order.id).eq("payment_reference", reference);
+        if (updateError) throw updateError;
+      }
+      return res.sendStatus(200);
+    }
+
+    // Paid advertising applications remain pending moderation until approved by THOCI.
+    if (meta.campaign_id && meta.purpose === "THOCI TV advertising campaign") {
+      const { data: campaign, error } = await db.from("thoci_advertising_campaigns")
+        .select("id,amount_ngn,payment_reference,payment_status,advertiser_email")
+        .eq("id", String(meta.campaign_id)).maybeSingle();
+      if (error) throw error;
+      if (!matchPayment(campaign, campaign?.advertiser_email)) return res.status(200).json({ ok: true, ignored: "campaign_mismatch" });
+      if (campaign.payment_status !== "paid") {
+        const { error: updateError } = await db.from("thoci_advertising_campaigns")
+          .update({ payment_status: "paid", paid_at: paidAt, status: "pending_review", updated_at: new Date().toISOString() })
+          .eq("id", campaign.id).eq("payment_reference", reference);
+        if (updateError) throw updateError;
+      }
+      return res.sendStatus(200);
+    }
+
+    // Dream / personal-prophecy offerings
+    if (meta.dream_id && (meta.request_type === "dream" || meta.request_type === "personal_prophecy")) {
+      const { data: dream, error } = await db.from("thoci_dream_offerings")
+        .select("id,amount_ngn,payment_reference,payment_status,member_email,user_id,status")
+        .eq("id", String(meta.dream_id)).maybeSingle();
+      if (error) throw error;
+      if (!matchPayment(dream, dream?.member_email) || String(meta.user_id || "") !== String(dream?.user_id || "")) {
+        return res.status(200).json({ ok: true, ignored: "offering_mismatch" });
+      }
+      if (dream.payment_status !== "paid") {
+        const { error: updateError } = await db.from("thoci_dream_offerings")
+          .update({ payment_status: "paid", status: "awaiting_dream", paid_at: paidAt, updated_at: new Date().toISOString() })
+          .eq("id", dream.id).eq("payment_reference", reference);
+        if (updateError) throw updateError;
+      }
+      return res.sendStatus(200);
+    }
+
+    // Paid Radio presenter bookings
+    if (meta.booking_id && meta.purpose === "THOCI Radio Presenter Booking") {
+      const { data: booking, error } = await db.from("thoci_radio_presenter_bookings")
+        .select("id,amount_ngn,payment_reference,payment_status,presenter_email,presenter_name,programme_title,programme_description,starts_at,ends_at,status")
+        .eq("id", String(meta.booking_id)).maybeSingle();
+      if (error) throw error;
+      if (!matchPayment(booking, booking?.presenter_email)) return res.status(200).json({ ok: true, ignored: "radio_booking_mismatch" });
+      if (booking.payment_status !== "paid") {
+        const { error: updateError } = await db.from("thoci_radio_presenter_bookings")
+          .update({ payment_status: "paid", status: "scheduled", updated_at: new Date().toISOString() })
+          .eq("id", booking.id).eq("payment_reference", reference);
+        if (updateError) throw updateError;
+      }
+      const { data: existing, error: findError } = await db.from("thoci_radio_schedule")
+        .select("id").eq("title", booking.programme_title).eq("starts_at", booking.starts_at).limit(1);
+      if (findError) throw findError;
+      if (!existing?.length) {
+        const weekday = new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Lagos", weekday: "short" }).format(new Date(booking.starts_at));
+        const dayOfWeek = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].indexOf(weekday);
+        const { error: scheduleError } = await db.from("thoci_radio_schedule").insert({
+          schedule_kind: "broadcast", day_of_week: dayOfWeek, title: booking.programme_title,
+          description: booking.programme_description, presenter: booking.presenter_name,
+          starts_at: booking.starts_at, ends_at: booking.ends_at, is_active: true, media_url: null
+        });
+        if (scheduleError) throw scheduleError;
+      }
+      return res.sendStatus(200);
+    }
+
+    // Paid TV presenter bookings
+    if (meta.booking_id && meta.purpose === "THOCI TV Presenter Booking") {
+      const { data: booking, error } = await db.from("thoci_tv_presenter_bookings")
+        .select("id,amount_ngn,payment_reference,payment_status,presenter_email,presenter_name,programme_title,programme_description,starts_at,ends_at,status")
+        .eq("id", String(meta.booking_id)).maybeSingle();
+      if (error) throw error;
+      if (!matchPayment(booking, booking?.presenter_email)) return res.status(200).json({ ok: true, ignored: "tv_booking_mismatch" });
+      if (booking.payment_status !== "paid") {
+        const { error: updateError } = await db.from("thoci_tv_presenter_bookings")
+          .update({ payment_status: "paid", status: "scheduled", updated_at: new Date().toISOString() })
+          .eq("id", booking.id).eq("payment_reference", reference);
+        if (updateError) throw updateError;
+      }
+      const { data: existing, error: findError } = await db.from("thoci_broadcast_schedule")
+        .select("id").eq("title", booking.programme_title).eq("starts_at", booking.starts_at).limit(1);
+      if (findError) throw findError;
+      if (!existing?.length) {
+        const { error: scheduleError } = await db.from("thoci_broadcast_schedule").insert({
+          title: booking.programme_title, description: booking.programme_description,
+          presenter: booking.presenter_name, starts_at: booking.starts_at, ends_at: booking.ends_at,
+          category: "Paid TV Presenter Programme", source_kind: "live", published: true,
+          status: "scheduled", media_url: null
+        });
+        if (scheduleError) throw scheduleError;
+      }
+      return res.sendStatus(200);
+    }
+
+    // Unknown payment metadata is safely acknowledged and never credited to a THOCI record.
+    return res.status(200).json({ ok: true, ignored: "unrecognised_payment_metadata" });
+  } catch (error) {
+    console.error("Paystack webhook processing failed", error?.message || error);
+    // Non-2xx makes Paystack retry the event after a transient failure.
+    return res.status(500).json({ error: "Payment notification could not be reconciled yet." });
+  }
+});
 
 const port = process.env.PORT || 10000;
 app.listen(port, "0.0.0.0", () => console.log("THOCI Office API listening on " + port));
