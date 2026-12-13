@@ -24,10 +24,10 @@ jobs:
           const fs = require('node:fs');
           for (const file of ['index.html', 'connect.html']) {
             const html = fs.readFileSync(file, 'utf8');
-            const tags = [...html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi)];
+            const tags = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];
             let checked = 0;
             for (const [, attrs, body] of tags) {
-              if (/\\bsrc\\s*=/.test(attrs) || !body.trim()) continue;
+              if (/\bsrc\s*=/.test(attrs) || !body.trim()) continue;
               try {
                 new Function(body);
                 checked++;
