@@ -1,0 +1,65 @@
+name: THOCI Connect static checks
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [feature/thoci-connect-foundation]
+
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check Connect JavaScript
+        run: |
+          node --check thoci-connect.js
+          node --check thoci-connect-guard.js
+      - name: Check inline browser scripts
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          for (const file of ['index.html', 'connect.html']) {
+            const html = fs.readFileSync(file, 'utf8');
+            const tags = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];
+            let checked = 0;
+            for (const [, attrs, body] of tags) {
+              if (/\bsrc\s*=/.test(attrs) || !body.trim()) continue;
+              try {
+                new Function(body);
+                checked++;
+              } catch (error) {
+                console.error(file + ': inline script ' + (checked + 1) + ' failed: ' + error.message);
+                process.exitCode = 1;
+              }
+            }
+            console.log(file + ': checked ' + checked + ' inline script(s)');
+          }
+          const protectedRoutes = [
+            'academy-certificates.html', 'academy-classroom.html', 'download.html',
+            'dream-centre.html', 'egress-template.html', 'leadership-academy.html',
+            'ministry-centre.html', 'private-session.html', 'tv-apps.html',
+            'tv-presenter.html', 'radio-presenter.html'
+          ];
+          for (const file of protectedRoutes) {
+            const html = fs.readFileSync(file, 'utf8');
+            if (!html.includes('thoci-connect-guard.js')) {
+              console.error(file + ': missing Connect access guard');
+              process.exitCode = 1;
+            }
+          }
+          const home = fs.readFileSync('index.html', 'utf8');
+          if (!home.includes('tc-visitor-mode') || !home.includes('./connect.html') || !home.includes('./advertise.html')) {
+            console.error('index.html: visitor access gate or public Connect/advert links missing');
+            process.exitCode = 1;
+          }
+          const connect = fs.readFileSync('connect.html', 'utf8');
+          const client = fs.readFileSync('thoci-connect.js', 'utf8');
+          if (!connect.includes('name="consent"') || !client.includes('thoci_membership_consent')) {
+            console.error('Connect signup: explicit THOCI membership consent is missing');
+            process.exitCode = 1;
+          }
+          NODE
