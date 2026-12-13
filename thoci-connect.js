@@ -175,6 +175,6 @@ function setupRealtime(){if(!user||!profile?.connect_enabled)return;if(realtimeC
  .on("postgres_changes",{event:"*",schema:"public",table:"heirs_connect_stories"},()=>{if(currentView==="stories")loadStories();})
  .on("postgres_changes",{event:"*",schema:"public",table:"heirs_connect_page_posts"},()=>{if(currentView==="pages")loadPages();})
  .subscribe();}
-db.auth.onAuthStateChange((event,session)=>{if(event==="SIGNED_OUT"){user=null;profile=null;realtimeUserId=null;if(realtimeChannel){db.removeChannel(realtimeChannel);realtimeChannel=null;}show("#tc-auth");}else if(session&&["SIGNED_IN","TOKEN_REFRESHED"].includes(event)){user=session.user;setTimeout(()=>refreshIdentity().catch(e=>console.error(e)),0);}});
+db.auth.onAuthStateChange((event,session)=>{if(event==="SIGNED_OUT"){user=null;profile=null;realtimeUserId=null;if(realtimeChannel){db.removeChannel(realtimeChannel);realtimeChannel=null;}show("#tc-auth");}else if(session&&event==="SIGNED_IN"){user=session.user;setTimeout(()=>refreshIdentity().catch(e=>console.error(e)),0);}else if(session&&event==="TOKEN_REFRESHED"){user=session.user;/* Keep the current Connect view open during silent token refreshes. */}});
 boot();
 })();
