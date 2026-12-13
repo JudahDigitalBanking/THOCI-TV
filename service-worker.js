@@ -1,4 +1,4 @@
-const CACHE_NAME = "thoci-tv-shell-v92";
+const CACHE_NAME = "thoci-tv-shell-v93";
 const APP_SHELL = [
   "./", "./index.html", "./thoci-portals.js?v=20261210-5", "/tv.html", "./manifest.webmanifest", "./logo.svg",
   "./international-platform.js", "./media-library.js", "./newsletter-slides.js?v=3",
@@ -55,14 +55,14 @@ self.addEventListener("fetch", event => {
           const isTvPage = url.pathname.endsWith("/tv.html");
           cache.put(isTvPage ? "./tv.html" : "./index.html", fresh.clone());
         }
-        if (url.pathname.endsWith("/tv.html")) return fresh;
+        if (url.pathname.endsWith("/tv.html") || url.pathname.endsWith("/connect.html")) return fresh;
         return await addChurchAssets(fresh);
       } catch (_) {
         const isTvPage = url.pathname.endsWith("/tv.html");
         const cached = isTvPage
           ? (await caches.match("./tv.html"))
           : ((await caches.match("./index.html")) || (await caches.match("./")));
-        if (url.pathname.endsWith("/tv.html")) return cached || Response.error();
+        if (url.pathname.endsWith("/tv.html") || url.pathname.endsWith("/connect.html")) return cached || Response.error();
         return await addChurchAssets(cached);
       }
     })());
