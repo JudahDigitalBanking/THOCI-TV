@@ -201,3 +201,6 @@
 .tc-friend-row [data-chat-user],.tc-friend-row [data-unfollow],.tc-friend-row [data-follow-back]{flex:0 0 auto;position:relative;z-index:2}
 .tc-friend-row [data-open-profile]:focus-visible{outline:3px solid #2b70df;outline-offset:3px;border-radius:8px}
 @media(max-width:520px){.tc-friend-row{gap:9px;padding:12px}.tc-person-avatar{flex-basis:46px;width:46px;height:46px}.tc-friend-row .tc-open-profile{font-size:14px}}
+
+/* Member WhatsApp contact button */
+.tc-whatsapp-profile{margin:12px 0}.tc-whatsapp-button{display:inline-flex;align-items:center;gap:8px;padding:10px 15px;border-radius:9px;background:#168a4a;color:#fff!important;text-decoration:none!important;font-size:13px;font-weight:800;box-shadow:0 2px 5px #168a4a22}.tc-whatsapp-button:hover{background:#10743d}
