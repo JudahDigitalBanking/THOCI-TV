@@ -113,8 +113,8 @@
 
 /* Phone-native photo selection controls */
 .tc-phone-upload{display:flex;flex-direction:column;gap:8px}
-.tc-phone-upload input[type=file]{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
+.tc-phone-upload input[type=file]{display:block;position:static;width:100%;height:auto;opacity:1;overflow:visible;clip:auto;white-space:normal;padding:10px;border:1px solid #d8dce2;border-radius:8px;background:#fff;color:#1c1e21;font-size:14px}
 .tc-upload-pick{display:flex;align-items:center;justify-content:center;min-height:46px;padding:10px 14px;border:1px solid #1877f2;border-radius:9px;background:#eef5ff;color:#1769d2;font-weight:700;text-align:center;cursor:pointer}
-.tc-phone-upload input[type=file]:focus-visible+.tc-upload-pick{outline:3px solid #8abaff;outline-offset:2px}
+.tc-phone-upload input[type=file]:focus-visible{outline:3px solid #8abaff;outline-offset:2px}
 .tc-upload-preview{display:flex;align-items:center;gap:10px;min-height:38px;color:#65676b;font-size:13px}
 .tc-upload-preview img{width:66px;height:66px;object-fit:cover;border-radius:9px;border:1px solid #ddd}
