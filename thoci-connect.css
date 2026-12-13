@@ -121,14 +121,13 @@
 
 
 /* Prominent TV and Radio shortcuts at the top of Heirs Connect */
-.tc-media-shortcuts{max-width:1180px;margin:16px auto 0;padding:0 20px;display:flex;gap:12px}
-.tc-media-button{flex:1;min-height:64px;display:flex;align-items:center;gap:13px;padding:10px 18px;border-radius:13px;text-decoration:none;color:#fff;box-shadow:0 5px 16px #071b491c;transition:transform .15s,filter .15s}
-.tc-media-button:hover{transform:translateY(-2px);filter:brightness(1.08)}
-.tc-media-button>span:first-child{font-size:27px}
-.tc-media-button b,.tc-media-button small{display:block}
-.tc-media-button b{font-size:13px;letter-spacing:.04em}
-.tc-media-button small{font-size:11px;opacity:.86;margin-top:2px}
-.tc-media-tv{background:linear-gradient(110deg,#08265e,#1769c2);border:1px solid #d8ad4b}
-.tc-media-radio{background:linear-gradient(110deg,#795018,#c28a2e);border:1px solid #f0d28a}
-@media(max-width:850px){.tc-media-shortcuts{margin:0;padding:10px 12px;background:#fff;gap:8px;position:relative;z-index:4}.tc-media-button{min-height:58px;padding:8px 10px;gap:7px;border-radius:10px}.tc-media-button>span:first-child{font-size:22px}.tc-media-button b{font-size:10px;line-height:1.25}.tc-media-button small{font-size:9px;line-height:1.2}}
-@media(max-width:360px){.tc-media-shortcuts{gap:6px;padding:8px}.tc-media-button{padding:7px}.tc-media-button b{font-size:9px}.tc-media-button small{font-size:8px}}
+.tc-media-shortcuts{max-width:1180px;margin:10px auto 0;padding:0 20px;display:flex;justify-content:flex-end;gap:8px}
+.tc-media-button{flex:0 1 auto;min-height:38px;display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:7px 12px;border-radius:8px;text-decoration:none;color:#fff;box-shadow:0 1px 4px #071b4918;transition:background .15s,border-color .15s}
+.tc-media-button:hover{filter:brightness(1.08)}
+.tc-media-button>span:first-child{font-size:15px}
+.tc-media-button b{display:block;font-size:10px;letter-spacing:.045em;font-weight:800;white-space:nowrap}
+.tc-media-button small{display:none}
+.tc-media-tv{background:#123d78;border:1px solid #244f88}
+.tc-media-radio{background:#76551e;border:1px solid #8d6b31}
+@media(max-width:850px){.tc-media-shortcuts{margin:0;padding:7px 12px;background:#fff;gap:7px;justify-content:center;position:relative;z-index:4}.tc-media-button{min-height:34px;padding:6px 10px;gap:6px;border-radius:7px}.tc-media-button>span:first-child{font-size:14px}.tc-media-button b{font-size:9px}}
+@media(max-width:360px){.tc-media-shortcuts{gap:6px;padding:6px 8px}.tc-media-button{padding:6px 8px}.tc-media-button b{font-size:8px}}
