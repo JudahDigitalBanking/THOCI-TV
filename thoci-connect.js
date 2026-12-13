@@ -102,6 +102,6 @@ async function loadLive(){
 }
 $("#tc-live-sessions").addEventListener("click",async e=>{const b=e.target.closest("[data-join-live]");if(!b)return;try{await connectLiveRoom(b.dataset.room,"viewer",b.dataset.joinLive);}catch(err){status("#tc-live-status",err.message);}});
 
-db.auth.onAuthStateChange(async(event,session)=>{if(event==="SIGNED_OUT"){user=null;profile=null;show("#tc-auth");}else if(session&&["SIGNED_IN","TOKEN_REFRESHED"].includes(event)){user=session.user;try{await refreshIdentity();}catch(e){console.error(e);}}});
+db.auth.onAuthStateChange((event,session)=>{if(event==="SIGNED_OUT"){user=null;profile=null;show("#tc-auth");}else if(session&&["SIGNED_IN","TOKEN_REFRESHED"].includes(event)){user=session.user;setTimeout(()=>refreshIdentity().catch(e=>console.error(e)),0);}});
 boot();
 })();
