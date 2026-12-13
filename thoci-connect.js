@@ -89,7 +89,77 @@ async function loadSuggestedPeople(target,limit=12){
 }
 async function searchPeople(term,target){const {data,error}=await db.from("heirs_profiles").select("user_id,display_name,thoci_connect_membership_number,membership_number,avatar_url").eq("connect_enabled",true).ilike("display_name","%"+term+"%").neq("user_id",user.id).limit(30);const host=$(target);if(error){host.textContent=error.message;return;}const leaders=await leadershipMap();const {data:following}=await db.from("heirs_connect_follows").select("followed_id").eq("follower_id",user.id);const followingIds=new Set((following||[]).map(x=>x.followed_id));host.innerHTML=(data||[]).map(p=>'<div class="tc-card tc-person"><div class="tc-avatar">'+(p.avatar_url?'<img src="'+esc(p.avatar_url)+'" alt="">':esc(initials(p.display_name)))+'</div><div><button type="button" class="tc-open-profile" data-open-profile="'+p.user_id+'">'+esc(p.display_name)+'</button>'+(leaders.get(p.user_id)?'<div class="tc-post-role">✦ '+esc(leaders.get(p.user_id))+'</div>':'')+'<div class="tc-muted">'+esc(p.thoci_connect_membership_number||p.membership_number||"THOCI Member")+'</div></div><button class="tc-primary" data-follow="'+p.user_id+'" data-following="'+(followingIds.has(p.user_id)?"true":"false")+'">'+(followingIds.has(p.user_id)?"Following":"Follow")+'</button><button class="tc-secondary" data-friend="'+p.user_id+'">Add friend</button></div>').join("")||'<p class="tc-muted">No members found.</p>';}
 $("#tc-people-search").addEventListener("submit",e=>{e.preventDefault();searchPeople(new FormData(e.currentTarget).get("term"),"#tc-people-list");});
-$("#tc-people-list").addEventListener("click",async e=>{const f=e.target.closest("[data-follow]"),a=e.target.closest("[data-friend]");if(f){const query=f.dataset.following==="true"?db.from("heirs_connect_follows").delete().eq("follower_id",user.id).eq("followed_id",f.dataset.follow):db.from("heirs_connect_follows").insert({follower_id:user.id,followed_id:f.dataset.follow});const {error}=await query;if(error)alert(error.message);else{f.dataset.following=f.dataset.following==="true"?"false":"true";f.textContent=f.dataset.following==="true"?"Following":"Follow";loadRequests();}}if(a){const target=a.dataset.friend;const {data:existing,error:lookupError}=await db.from("heirs_connect_friend_requests").select("id,status").eq("requester_id",user.id).eq("recipient_id",target).maybeSingle();if(lookupError){alert(lookupError.message);return;}if(existing&&["declined","cancelled"].includes(existing.status)){const {error}=await db.from("heirs_connect_friend_requests").update({status:"pending",updated_at:new Date().toISOString()}).eq("id",existing.id);if(error)alert(error.message);else a.textContent="Request sent";}else if(existing){a.textContent=existing.status==="accepted"?"Friends":"Request sent";}else{const {error}=await db.from("heirs_connect_friend_requests").insert({requester_id:user.id,recipient_id:target});if(error)alert(error.message);else a.textContent="Request sent";}}});
+async function handleFriendAndFollowClick(e){
+ const followButton=e.target.closest("[data-follow]");
+ const friendButton=e.target.closest("[data-friend]");
+ if(followButton){
+  const target=followButton.dataset.follow;
+  const following=followButton.dataset.following==="true";
+  followButton.disabled=true;
+  try{
+   const query=following
+    ?db.from("heirs_connect_follows").delete().eq("follower_id",user.id).eq("followed_id",target)
+    :db.from("heirs_connect_follows").insert({follower_id:user.id,followed_id:target});
+   const {error}=await query;
+   if(error)throw error;
+   followButton.dataset.following=following?"false":"true";
+   followButton.textContent=following?"Follow":"Following";
+   await loadRequests();
+  }catch(err){alert("Follow update failed: "+err.message);}
+  finally{followButton.disabled=false;}
+  return;
+ }
+ if(!friendButton)return;
+ const target=friendButton.dataset.friend;
+ if(!target||target===user.id)return;
+ friendButton.disabled=true;
+ const originalLabel=friendButton.textContent;
+ friendButton.textContent="Please wait…";
+ try{
+  const {data:rows,error:lookupError}=await db.from("heirs_connect_friend_requests")
+   .select("id,requester_id,recipient_id,status")
+   .or("and(requester_id.eq."+user.id+",recipient_id.eq."+target+"),and(requester_id.eq."+target+",recipient_id.eq."+user.id+")");
+  if(lookupError)throw lookupError;
+  const existing=(rows||[]).find(r=>(r.requester_id===user.id&&r.recipient_id===target)||(r.requester_id===target&&r.recipient_id===user.id));
+  if(existing?.status==="accepted"){
+   friendButton.textContent="Friends";
+   return;
+  }
+  if(existing?.status==="pending"){
+   if(existing.recipient_id===user.id){
+    const {error}=await db.from("heirs_connect_friend_requests").update({status:"accepted",updated_at:new Date().toISOString()}).eq("id",existing.id);
+    if(error)throw error;
+    friendButton.textContent="Friends";
+   }else{
+    friendButton.textContent="Request sent";
+   }
+   await loadRequests();
+   return;
+  }
+  if(existing&&existing.requester_id===user.id&&["declined","cancelled"].includes(existing.status)){
+   const {error}=await db.from("heirs_connect_friend_requests").update({status:"pending",updated_at:new Date().toISOString()}).eq("id",existing.id);
+   if(error)throw error;
+  }else{
+   const {error}=await db.from("heirs_connect_friend_requests").insert({requester_id:user.id,recipient_id:target});
+   if(error)throw error;
+  }
+  friendButton.textContent="Request sent";
+  await loadRequests();
+  await Promise.all([
+   loadSuggestedPeople("#tc-friend-suggestions",20),
+   loadSuggestedPeople("#tc-suggested-people",8)
+  ]);
+ }catch(err){
+  friendButton.textContent=originalLabel;
+  alert("Friend request could not be completed: "+err.message);
+ }finally{
+  friendButton.disabled=false;
+ }
+}
+["#tc-people-list","#tc-friend-suggestions","#tc-suggested-people"].forEach(selector=>{
+ const root=$(selector);
+ if(root)root.addEventListener("click",handleFriendAndFollowClick);
+});
 async function loadRequests(){const [incoming,accepted,sent,following,followers]=await Promise.all([
  db.from("heirs_connect_friend_requests").select("id,requester_id,requester:heirs_profiles!heirs_connect_friend_requests_requester_id_fkey(display_name)").eq("recipient_id",user.id).eq("status","pending"),
  db.from("heirs_connect_friend_requests").select("id,requester_id,recipient_id,requester:heirs_profiles!heirs_connect_friend_requests_requester_id_fkey(display_name),recipient:heirs_profiles!heirs_connect_friend_requests_recipient_id_fkey(display_name)").or("requester_id.eq."+user.id+",recipient_id.eq."+user.id).eq("status","accepted"),
