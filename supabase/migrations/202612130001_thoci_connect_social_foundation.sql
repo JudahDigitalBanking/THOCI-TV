@@ -148,3 +148,28 @@ begin insert into public.heirs_connect_page_admins(page_id,user_id,admin_role) v
 drop trigger if exists thoci_connect_page_owner on public.heirs_connect_pages;
 create trigger thoci_connect_page_owner after insert on public.heirs_connect_pages for each row execute function public.thoci_connect_set_page_owner();
 grant select,insert,update,delete on public.heirs_connect_posts,public.heirs_connect_comments,public.heirs_connect_reactions,public.heirs_connect_follows,public.heirs_connect_friend_requests,public.heirs_connect_stories,public.heirs_connect_pages,public.heirs_connect_page_admins,public.heirs_connect_page_follows,public.heirs_connect_messages,public.heirs_connect_live_sessions,public.heirs_connect_notifications to authenticated;
+
+
+alter table public.heirs_profiles alter column membership_number set default ('THOCI-'||upper(substr(replace(gen_random_uuid()::text,'-',''),1,10)));
+create or replace function public.thoci_connect_notify_activity()
+returns trigger language plpgsql security definer set search_path=public as $$
+declare target uuid; actor uuid; kind text; message_text text; entity uuid;
+begin
+ if tg_table_name='heirs_connect_comments' then select author_id into target from public.heirs_connect_posts where id=new.post_id; actor:=new.author_id; kind:='comment'; message_text:='commented on your post'; entity:=new.post_id;
+ elsif tg_table_name='heirs_connect_reactions' then select author_id into target from public.heirs_connect_posts where id=new.post_id; actor:=new.user_id; kind:='reaction'; message_text:='reacted to your post'; entity:=new.post_id;
+ elsif tg_table_name='heirs_connect_friend_requests' then target:=new.recipient_id; actor:=new.requester_id; kind:='friend_request'; message_text:='sent you a friend request'; entity:=new.id;
+ elsif tg_table_name='heirs_connect_follows' then target:=new.followed_id; actor:=new.follower_id; kind:='follow'; message_text:='started following you'; entity:=new.follower_id;
+ elsif tg_table_name='heirs_connect_messages' then target:=new.recipient_id; actor:=new.sender_id; kind:='message'; message_text:='sent you a message'; entity:=new.id; end if;
+ if target is not null and actor is distinct from target then insert into public.heirs_connect_notifications(user_id,actor_id,notification_type,entity_id,message) values(target,actor,kind,entity,message_text); end if;
+ return new;
+end $$;
+drop trigger if exists heirs_connect_comment_notice on public.heirs_connect_comments;
+create trigger heirs_connect_comment_notice after insert on public.heirs_connect_comments for each row execute function public.thoci_connect_notify_activity();
+drop trigger if exists heirs_connect_reaction_notice on public.heirs_connect_reactions;
+create trigger heirs_connect_reaction_notice after insert on public.heirs_connect_reactions for each row execute function public.thoci_connect_notify_activity();
+drop trigger if exists heirs_connect_friend_notice on public.heirs_connect_friend_requests;
+create trigger heirs_connect_friend_notice after insert on public.heirs_connect_friend_requests for each row execute function public.thoci_connect_notify_activity();
+drop trigger if exists heirs_connect_follow_notice on public.heirs_connect_follows;
+create trigger heirs_connect_follow_notice after insert on public.heirs_connect_follows for each row execute function public.thoci_connect_notify_activity();
+drop trigger if exists heirs_connect_message_notice on public.heirs_connect_messages;
+create trigger heirs_connect_message_notice after insert on public.heirs_connect_messages for each row execute function public.thoci_connect_notify_activity();
