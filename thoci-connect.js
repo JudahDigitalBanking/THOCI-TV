@@ -3,7 +3,7 @@ const URL="https://jqvwvayrjmwphgpdnrbm.supabase.co";
 const KEY="sb_publishable_SH1gmg8dVbIFYZmiYeIDQA_ZLg8DnzP";
 const db=window.supabase.createClient(URL,KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
-let user=null,profile=null,activeChat=null,liveRoom=null,liveSessionId=null,liveRole=null;
+let user=null,profile=null,activeChat=null,activeGroup=null,liveRoom=null,liveSessionId=null,liveRole=null;
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const status=(id,msg,ok=false)=>{const el=$(id);if(el){el.textContent=msg;el.style.color=ok?"#17643a":"#9a4d16"}};
 const show=(id)=>{["#tc-auth","#tc-consent","#tc-app"].forEach(x=>$(x).hidden=true);$(id).hidden=false};
@@ -35,7 +35,28 @@ $("#tc-message-search").addEventListener("submit",e=>{e.preventDefault();searchP
 $("#tc-message-people").addEventListener("click",e=>{const b=e.target.closest("[data-follow],[data-friend]");if(!b)return;activeChat=b.dataset.follow||b.dataset.friend;const name=b.parentElement.querySelector("b").textContent;$("#tc-chat-title").textContent="Conversation with "+name;loadChat();});
 async function loadChat(){if(!activeChat)return;const {data,error}=await db.from("heirs_connect_messages").select("*").or("and(sender_id.eq."+user.id+",recipient_id.eq."+activeChat+"),and(sender_id.eq."+activeChat+",recipient_id.eq."+user.id+")").order("created_at");$("#tc-chat-log").innerHTML=error?esc(error.message):(data||[]).map(m=>'<div class="tc-bubble '+(m.sender_id===user.id?"mine":"")+'">'+esc(m.body||"")+'<small class="tc-muted"> '+new Date(m.created_at).toLocaleTimeString()+'</small></div>').join("");$("#tc-chat-log").scrollTop=$("#tc-chat-log").scrollHeight;}
 $("#tc-message-form").addEventListener("submit",async e=>{e.preventDefault();if(!activeChat){alert("Find and select a member first.");return;}const body=new FormData(e.currentTarget).get("body");const {error}=await db.from("heirs_connect_messages").insert({sender_id:user.id,recipient_id:activeChat,body});if(error)alert(error.message);else{e.currentTarget.reset();loadChat();}});
-async function loadGroups(){const {data,error}=await db.from("heirs_groups").select("id,name,description,group_type,visibility").eq("is_active",true).order("name").limit(100);$("#tc-groups-list").innerHTML=error?esc(error.message):(data||[]).map(g=>'<article class="tc-card"><span class="tc-eyebrow">'+esc(g.group_type)+'</span><h3>'+esc(g.name)+'</h3><p class="tc-muted">'+esc(g.description||"THOCI community group")+'</p><button class="tc-primary" data-join-group="'+g.id+'">Join group</button></article>').join("")||'<p class="tc-muted">Groups will appear here as they are created.</p>';}
+async function loadGroups(){
+ const [{data,error},{data:members}] = await Promise.all([
+  db.from("heirs_groups").select("id,name,description,group_type,visibility").eq("is_active",true).order("name").limit(100),
+  db.from("heirs_group_members").select("group_id").eq("user_id",user.id)
+ ]);
+ if(error){$("#tc-groups-list").textContent=error.message;return;}
+ const joined=new Set((members||[]).map(m=>m.group_id));
+ $("#tc-groups-list").innerHTML=(data||[]).map(g=>'<article class="tc-card"><span class="tc-eyebrow">'+esc(g.group_type)+'</span><h3>'+esc(g.name)+'</h3><p class="tc-muted">'+esc(g.description||"THOCI community group")+'</p>'+(joined.has(g.id)?'<button class="tc-primary" data-open-group="'+g.id+'" data-group-name="'+esc(g.name)+'">Open group chat</button>':(g.visibility==="public"?'<button class="tc-secondary" data-join-group="'+g.id+'">Join group</button>':'<span class="tc-muted">Private group • invitation required</span>'))+'</article>').join("")||'<p class="tc-muted">Groups will appear here as they are created.</p>';
+}
+async function loadGroupChat(){
+ if(!activeGroup)return;
+ const {data,error}=await db.from("heirs_messages").select("id,body,sender_id,created_at,sender:heirs_profiles!heirs_messages_sender_id_fkey(display_name)").eq("group_id",activeGroup).is("deleted_at",null).order("created_at",{ascending:true}).limit(100);
+ $("#tc-group-chat-log").innerHTML=error?esc(error.message):(data||[]).map(m=>'<div class="tc-bubble '+(m.sender_id===user.id?"mine":"")+'"><b>'+esc(m.sender?.display_name||"Member")+'</b><br>'+esc(m.body||"")+'<small class="tc-muted"> '+new Date(m.created_at).toLocaleTimeString()+'</small></div>').join("")||'<p class="tc-muted">Start the group conversation.</p>';
+ $("#tc-group-chat-log").scrollTop=$("#tc-group-chat-log").scrollHeight;
+}
+$("#tc-groups-list").addEventListener("click",async e=>{
+ const join=e.target.closest("[data-join-group]"),open=e.target.closest("[data-open-group]");
+ if(join){const {error}=await db.from("heirs_group_members").insert({group_id:join.dataset.joinGroup,user_id:user.id});if(error&&error.code!=="23505")alert(error.message);else loadGroups();}
+ if(open){activeGroup=open.dataset.openGroup;$("#tc-group-chat").hidden=false;$("#tc-group-chat-title").textContent=open.dataset.groupName+" • Group Chat";loadGroupChat();}
+});
+$("#tc-group-message-form").addEventListener("submit",async e=>{e.preventDefault();if(!activeGroup)return;const body=new FormData(e.currentTarget).get("body");const {error}=await db.from("heirs_messages").insert({group_id:activeGroup,sender_id:user.id,message_type:"text",body});if(error)alert(error.message);else{e.currentTarget.reset();loadGroupChat();}});
+
 $("#tc-groups-list").addEventListener("click",async e=>{const b=e.target.closest("[data-join-group]");if(!b)return;const {error}=await db.from("heirs_group_members").insert({group_id:b.dataset.joinGroup,user_id:user.id});if(error&&error.code!=="23505")alert(error.message);else b.textContent="Joined";});
 $("#tc-page-form").addEventListener("submit",async e=>{e.preventDefault();const f=new FormData(e.currentTarget),name=f.get("name"),slug=name.toLowerCase().trim().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")+"-"+Math.random().toString(36).slice(2,6);const {data,error}=await db.from("heirs_connect_pages").insert({name,slug,category:f.get("category")||"Ministry",description:f.get("description")||null,created_by:user.id}).select().single();if(error)alert(error.message);else{e.currentTarget.reset();loadPages();}});
 async function loadPages(){const {data,error}=await db.from("heirs_connect_pages").select("*").order("created_at",{ascending:false}).limit(100);$("#tc-pages-list").innerHTML=error?esc(error.message):(data||[]).map(p=>'<article class="tc-card"><span class="tc-eyebrow">'+esc(p.category)+'</span><h3>'+esc(p.name)+'</h3><p class="tc-muted">'+esc(p.description||"")+'</p>'+(p.is_verified?'<b>✓ Verified THOCI page</b>':'')+'</article>').join("")||'<p class="tc-muted">Create a page for your ministry, department or organisation.</p>';}
