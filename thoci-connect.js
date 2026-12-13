@@ -2,7 +2,7 @@
 const URL="https://jqvwvayrjmwphgpdnrbm.supabase.co";
 const KEY="sb_publishable_SH1gmg8dVbIFYZmiYeIDQA_ZLg8DnzP";
 const db=window.supabase.createClient(URL,KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
-const $=s=>document.querySelector(s),$=s=>[...document.querySelectorAll(s)];
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const whatsappHref=value=>{const digits=String(value||"").replace(/\D/g,"");return digits.length>=8&&digits.length<=15?"https://wa.me/"+digits:"";};
 const whatsappProfileLink=value=>{const href=whatsappHref(value);return href?'<p class="tc-whatsapp-profile"><a class="tc-whatsapp-button" href="'+href+'" target="_blank" rel="noopener noreferrer">WhatsApp · Message this member</a></p>':"";};
 let user=null,profile=null,activeChat=null,activeGroup=null,liveRoom=null,liveSessionId=null,liveRole=null,currentView="feed",realtimeChannel=null,realtimeUserId=null;
