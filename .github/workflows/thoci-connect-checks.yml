@@ -57,8 +57,9 @@ jobs:
             process.exitCode = 1;
           }
           const connect = fs.readFileSync('connect.html', 'utf8');
-          if (!connect.includes('name="consent"') || !connect.includes('thoci_membership_consent')) {
-            console.error('connect.html: explicit THOCI membership consent is missing');
+          const client = fs.readFileSync('thoci-connect.js', 'utf8');
+          if (!connect.includes('name="consent"') || !client.includes('thoci_membership_consent')) {
+            console.error('Connect signup: explicit THOCI membership consent is missing');
             process.exitCode = 1;
           }
           NODE
