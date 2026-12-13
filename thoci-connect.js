@@ -223,15 +223,42 @@ async function loadProfile(){const {data,error}=await db.from("heirs_profiles").
 async function openMemberProfile(memberId){
  const modalId="tc-member-profile-modal";
  let modal=document.getElementById(modalId);
- if(!modal){modal=document.createElement("div");modal.id=modalId;modal.className="tc-profile-modal";modal.innerHTML='<div class="tc-profile-dialog" role="dialog" aria-modal="true" aria-label="Member profile"><button type="button" class="tc-profile-close" aria-label="Close profile">×</button><div id="tc-member-profile-content"><p class="tc-muted">Loading profile…</p></div></div>';document.body.appendChild(modal);modal.addEventListener("click",e=>{if(e.target===modal||e.target.closest(".tc-profile-close"))modal.hidden=true;});}
+ if(!modal){modal=document.createElement("div");modal.id=modalId;modal.className="tc-profile-modal";modal.innerHTML='<div class="tc-profile-dialog" role="dialog" aria-modal="true" aria-label="Member profile"><button type="button" class="tc-profile-close" aria-label="Close profile">×</button><div id="tc-member-profile-content"><p class="tc-muted">Loading profile…</p></div></div>';document.body.appendChild(modal);modal.addEventListener("click",e=>{if(e.target===modal||e.target.closest(".tc-profile-close"))modal.hidden=true;});
+  modal.addEventListener("submit",async e=>{
+   const form=e.target.closest("#tc-leadership-edit-member");if(!form)return;e.preventDefault();
+   const btn=form.querySelector('button[type="submit"]'),notice=form.querySelector("[data-admin-edit-status]"),fields=new FormData(form);
+   btn.disabled=true;notice.textContent="Saving member profile and leadership appointment…";
+   try{
+    const {error}=await db.rpc("thoci_admin_update_connect_member_profile",{
+     p_user_id:form.dataset.memberId,p_display_name:String(fields.get("display_name")||"").trim(),
+     p_bio:String(fields.get("bio")||""),p_city:String(fields.get("city")||""),p_country:String(fields.get("country")||""),
+     p_department:String(fields.get("department")||""),p_website_url:String(fields.get("website_url")||""),
+     p_office_title:String(fields.get("office_title")||""),p_hierarchy_level:String(fields.get("hierarchy_level")||"International"),
+     p_jurisdiction:String(fields.get("jurisdiction")||"")
+    });
+    if(error)throw error;
+    notice.textContent="Saved. The member profile and leadership title have been updated.";
+    await openMemberProfile(form.dataset.memberId);
+    loadSuggestedPeople("#tc-suggested-people",8);
+    if(currentView==="friends")loadSuggestedPeople("#tc-friend-suggestions",20);
+   }catch(err){notice.textContent="Could not save: "+err.message;}
+   finally{btn.disabled=false;}
+  });}
  modal.hidden=false;const host=modal.querySelector("#tc-member-profile-content");host.innerHTML='<p class="tc-muted">Loading profile…</p>';
  try{
   const [{data,error},leaders]=await Promise.all([db.from("heirs_profiles").select("*").eq("user_id",memberId).single(),leadershipMap()]);
   if(error)throw error;
   const [followers,following,posts]=await Promise.all([db.from("heirs_connect_follows").select("follower_id",{count:"exact",head:true}).eq("followed_id",memberId),db.from("heirs_connect_follows").select("followed_id",{count:"exact",head:true}).eq("follower_id",memberId),db.from("heirs_connect_posts").select("id,body,media_url,media_type,created_at").eq("author_id",memberId).order("created_at",{ascending:false}).limit(6)]);
   const role=leaders.get(memberId),cover=data.cover_url?'<img src="'+esc(data.cover_url)+'" alt="Cover photo">':"",avatar=data.avatar_url||"./logo.svg";
+  let appointment=null;
+  if(profile?.role==="general_overseer"){
+   const {data:activeAppointment}=await db.from("heirs_leadership_appointments").select("office_title,hierarchy_level,jurisdiction").eq("user_id",memberId).eq("is_active",true).order("appointed_at",{ascending:false}).limit(1).maybeSingle();
+   appointment=activeAppointment;
+  }
   const recent=(posts.data||[]).map(p=>'<article class="tc-profile-recent">'+(p.body?'<p>'+esc(p.body)+'</p>':'')+(p.media_url?(p.media_type==="video"?'<video controls playsinline src="'+esc(p.media_url)+'"></video>':'<img src="'+esc(p.media_url)+'" alt="Member post">'):'')+'<small>'+new Date(p.created_at).toLocaleString()+'</small></article>').join("");
-  host.innerHTML='<div class="tc-prof-cover">'+cover+'</div><div class="tc-prof-head"><img class="tc-prof-avatar" src="'+esc(avatar)+'" alt="Profile photo"><h2 class="tc-prof-name">'+esc(data.display_name||"THOCI Member")+'</h2>'+(role?'<div class="tc-prof-role">✦ '+esc(role)+'</div>':'<div class="tc-muted">THOCI Connect Member</div>')+(data.bio?'<p class="tc-prof-bio">'+esc(data.bio)+'</p>':'')+((data.city||data.country)?'<p class="tc-muted">'+esc([data.city,data.country].filter(Boolean).join(", "))+'</p>':'')+(data.website_url?'<p><a href="'+esc(data.website_url)+'" target="_blank" rel="noopener noreferrer">'+esc(data.website_url)+'</a></p>':'')+'<div class="tc-prof-stats"><span><b>'+(posts.data?.length||0)+'</b> Recent posts</span><span><b>'+(followers.count||0)+'</b> Followers</span><span><b>'+(following.count||0)+'</b> Following</span></div></div><h3 class="tc-subtitle">Recent activity</h3>'+(recent||'<p class="tc-muted">No posts shared yet.</p>');
+  const adminEditor=profile?.role==="general_overseer"?'<form id="tc-leadership-edit-member" class="tc-card tc-form" data-member-id="'+esc(memberId)+'" style="margin-top:18px;text-align:left"><span class="tc-eyebrow">HEIR GENERAL ACCESS</span><h3>Edit member profile & appoint title</h3><label>Display name<input name="display_name" maxlength="100" required value="'+esc(data.display_name||"")+'"></label><label>Bio<textarea name="bio" rows="3" maxlength="500">'+esc(data.bio||"")+'</textarea></label><div class="tc-profile-fields"><label>City<input name="city" maxlength="100" value="'+esc(data.city||"")+'"></label><label>Country<input name="country" maxlength="100" value="'+esc(data.country||"")+'"></label><label>Department<input name="department" maxlength="100" value="'+esc(data.department||"")+'"></label><label>Website<input name="website_url" type="url" maxlength="250" value="'+esc(data.website_url||"")+'"></label></div><hr><h4>Leadership appointment</h4><p class="tc-note">Leave the title blank if this member should not hold an official THOCI leadership title.</p><label>Official title<input name="office_title" maxlength="120" value="'+esc(appointment?.office_title||role?.split(" • ")[0]||"")+'" placeholder="e.g. Regional Overseer"></label><label>Leadership level<select name="hierarchy_level"><option '+((appointment?.hierarchy_level||"International")==="International"?"selected":"")+' value="International">International</option><option '+(appointment?.hierarchy_level==="National"?"selected":"")+' value="National">National</option><option '+(appointment?.hierarchy_level==="Regional"?"selected":"")+' value="Regional">Regional</option><option '+(appointment?.hierarchy_level==="Local"?"selected":"")+' value="Local">Local</option><option '+(appointment?.hierarchy_level==="Department"?"selected":"")+' value="Department">Department</option></select></label><label>Jurisdiction / location<input name="jurisdiction" maxlength="160" value="'+esc(appointment?.jurisdiction||"")+'" placeholder="e.g. Lagos State, Nigeria • THOCI"></label><button class="tc-primary" type="submit">Save member profile & title</button><div class="tc-status" data-admin-edit-status aria-live="polite"></div></form>':"";
+  host.innerHTML='<div class="tc-prof-cover">'+cover+'</div><div class="tc-prof-head"><img class="tc-prof-avatar" src="'+esc(avatar)+'" alt="Profile photo"><h2 class="tc-prof-name">'+esc(data.display_name||"THOCI Member")+'</h2>'+(role?'<div class="tc-prof-role">✦ '+esc(role)+'</div>':'<div class="tc-muted">THOCI Connect Member</div>')+(data.bio?'<p class="tc-prof-bio">'+esc(data.bio)+'</p>':'')+((data.city||data.country)?'<p class="tc-muted">'+esc([data.city,data.country].filter(Boolean).join(", "))+'</p>':'')+(data.website_url?'<p><a href="'+esc(data.website_url)+'" target="_blank" rel="noopener noreferrer">'+esc(data.website_url)+'</a></p>':'')+'<div class="tc-prof-stats"><span><b>'+(posts.data?.length||0)+'</b> Recent posts</span><span><b>'+(followers.count||0)+'</b> Followers</span><span><b>'+(following.count||0)+'</b> Following</span></div></div>'+adminEditor+'<h3 class="tc-subtitle">Recent activity</h3>'+(recent||'<p class="tc-muted">No posts shared yet.</p>');
+
  }catch(err){host.innerHTML='<p class="tc-status">'+esc(err.message)+'</p>';}
 }
 document.addEventListener("click",e=>{const b=e.target.closest("[data-open-profile]");if(b){e.preventDefault();openMemberProfile(b.dataset.openProfile);}});
