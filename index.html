@@ -5,6 +5,7 @@
 <link rel="preconnect" href="https://jqvwvayrjmwphgpdnrbm.supabase.co"><link rel="preconnect" href="https://unpkg.com" crossorigin><link rel="dns-prefetch" href="//cdn.jsdelivr.net">
 <meta name="theme-color" content="#071b49"><link rel="preconnect" href="https://jqvwvayrjmwphgpdnrbm.supabase.co" crossorigin><link rel="dns-prefetch" href="//jqvwvayrjmwphgpdnrbm.supabase.co"><link rel="prefetch" href="/tv.html" as="document"><meta name="color-scheme" content="light"><meta name="description" content="THOCI TV — The Heirs Of Christ International Television. Raising Heirs • Taking Nations."><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="THOCI TV"><link rel="manifest" href="./manifest.webmanifest"><link rel="icon" type="image/svg+xml" href="./logo.svg"><link rel="apple-touch-icon" href="./logo.svg">
 <title>THOCI TV | Raising Heirs • Taking Nations</title>
+<script>document.documentElement.classList.add("tc-access-checking")</script>
 <style>
 /* THOCI editorial carousel and newsletter */
 #thociHomeQueue{display:none!important}.home-welcome{padding-left:22px;padding-right:22px}.home-welcome .actions{margin-top:16px}@media(max-width:600px){.home-welcome{padding-left:17px;padding-right:17px}.home-welcome h2{font-size:28px!important}}
@@ -241,6 +242,9 @@ body.tc-visitor-mode .links>a[href="#live"],body.tc-visitor-mode .links>a[href="
 body.tc-visitor-mode .nav>div .btn:not([href="#live"]):not([href="/tv.html"]){display:none!important}
 body.tc-visitor-mode .tc-presenter-booking-panel,body.tc-visitor-mode #live a[href="#programmes"]{display:none!important}
 body.tc-visitor-mode #live,body.tc-visitor-mode #radio{display:block!important}
+html.tc-access-checking .page:not(#live):not(#radio),html.tc-access-checking .nav-more,html.tc-access-checking #shareApp,html.tc-access-checking .footer,html.tc-access-checking .tc-presenter-booking-panel,html.tc-access-checking #live a[href="#programmes"]{display:none!important}
+html.tc-access-checking #live,html.tc-access-checking #radio{display:block!important}
+html.tc-access-checking .links>a:not([href="#live"]):not([href="#radio"]):not([href="./connect.html"]):not([href="./advertise.html"]),html.tc-access-checking .nav>div .btn:not([href="#live"]):not([href="/tv.html"]){display:none!important}
 .tc-access-notice{margin:14px auto;max-width:1100px;padding:10px 16px;border:1px solid #d8ad4b;border-radius:10px;background:#fff9e9;color:#071b49;font-size:12px;font-weight:750}
 </style></head>
 <body>
@@ -2060,7 +2064,7 @@ reduced.addEventListener?.('change',start);show(0);
 
 <script id="thoci-connect-access-guard">
 (()=>{const allowed=new Set(["live","radio","watch","listen"]);let busy=false;
-const apply=async()=>{if(busy)return;if(!window.db){document.body.classList.add("tc-visitor-mode");return;}busy=true;try{const {data:{session}}=await window.db.auth.getSession();let member=false;if(session?.user){const {data}=await window.db.from("heirs_profiles").select("connect_enabled").eq("user_id",session.user.id).maybeSingle();member=!!data?.connect_enabled;}document.body.classList.toggle("tc-visitor-mode",!member);const brand=document.querySelector(".brand");if(brand)brand.href=member?"#home":"#live";let note=document.getElementById("tcVisitorAccessNotice");if(!member){if(!note){note=document.createElement("div");note.id="tcVisitorAccessNotice";note.className="tc-access-notice";note.textContent="Visitor access: THOCI TV, THOCI Radio and Advert Registration. Sign in to THOCI Connect to access other ministry services.";document.querySelector(".header")?.after(note);}}else note?.remove();}catch(e){document.body.classList.add("tc-visitor-mode");console.warn("THOCI visitor access check failed",e);}finally{busy=false;}};
+const apply=async()=>{if(busy)return;if(!window.db){document.documentElement.classList.remove("tc-access-checking");document.body.classList.add("tc-visitor-mode");return;}busy=true;try{const {data:{session}}=await window.db.auth.getSession();let member=false;if(session?.user){const {data}=await window.db.from("heirs_profiles").select("connect_enabled").eq("user_id",session.user.id).maybeSingle();member=!!data?.connect_enabled;}document.documentElement.classList.remove("tc-access-checking");document.body.classList.toggle("tc-visitor-mode",!member);const brand=document.querySelector(".brand");if(brand)brand.href=member?"#home":"#live";let note=document.getElementById("tcVisitorAccessNotice");if(!member){if(!note){note=document.createElement("div");note.id="tcVisitorAccessNotice";note.className="tc-access-notice";note.textContent="Visitor access: THOCI TV, THOCI Radio and Advert Registration. Sign in to THOCI Connect to access other ministry services.";document.querySelector(".header")?.after(note);}}else note?.remove();}catch(e){document.documentElement.classList.remove("tc-access-checking");document.body.classList.add("tc-visitor-mode");console.warn("THOCI visitor access check failed",e);}finally{busy=false;}};
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",apply,{once:true});else apply();
 window.db?.auth.onAuthStateChange(()=>setTimeout(apply,0));
 })();
