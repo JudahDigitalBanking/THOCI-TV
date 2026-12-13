@@ -129,6 +129,7 @@ function setupRealtime(){if(!user||!profile?.connect_enabled)return;if(realtimeC
  .on("postgres_changes",{event:"*",schema:"public",table:"heirs_connect_comments"},()=>{if(currentView==="feed")loadFeed();})
  .on("postgres_changes",{event:"*",schema:"public",table:"heirs_connect_reactions"},()=>{if(currentView==="feed")loadFeed();})
  .on("postgres_changes",{event:"*",schema:"public",table:"heirs_connect_friend_requests"},()=>{if(currentView==="friends")loadRequests();})
+ .on("postgres_changes",{event:"*",schema:"public",table:"heirs_connect_follows"},()=>{if(currentView==="friends")loadRequests();})
  .on("postgres_changes",{event:"*",schema:"public",table:"heirs_connect_page_follows"},()=>{if(currentView==="pages")loadPages();})
  .on("postgres_changes",{event:"*",schema:"public",table:"heirs_connect_stories"},()=>{if(currentView==="stories")loadStories();})
  .on("postgres_changes",{event:"*",schema:"public",table:"heirs_connect_page_posts"},()=>{if(currentView==="pages")loadPages();})
