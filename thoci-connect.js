@@ -119,7 +119,10 @@ function setupRealtime(){if(!user||!profile?.connect_enabled)return;if(realtimeC
  .on("postgres_changes",{event:"*",schema:"public",table:"heirs_connect_live_sessions"},()=>{if(currentView==="live")loadLive();})
  .on("postgres_changes",{event:"*",schema:"public",table:"heirs_connect_posts"},()=>{if(currentView==="feed")loadFeed();if(currentView==="stories")loadStories();})
  .on("postgres_changes",{event:"*",schema:"public",table:"heirs_connect_comments"},()=>{if(currentView==="feed")loadFeed();})
- .on("postgres_changes",{event:"*",schema:"public",table:"heirs_connect_reactions"},()=>{if(currentView==="feed")loadFeed();})\n .on("postgres_changes",{event:"*",schema:"public",table:"heirs_connect_friend_requests"},()=>{if(currentView==="friends")loadRequests();})\n .on("postgres_changes",{event:"*",schema:"public",table:"heirs_connect_page_follows"},()=>{if(currentView==="pages")loadPages();})\n .on("postgres_changes",{event:"*",schema:"public",table:"heirs_connect_stories"},()=>{if(currentView==="stories")loadStories();})
+ .on("postgres_changes",{event:"*",schema:"public",table:"heirs_connect_reactions"},()=>{if(currentView==="feed")loadFeed();})
+ .on("postgres_changes",{event:"*",schema:"public",table:"heirs_connect_friend_requests"},()=>{if(currentView==="friends")loadRequests();})
+ .on("postgres_changes",{event:"*",schema:"public",table:"heirs_connect_page_follows"},()=>{if(currentView==="pages")loadPages();})
+ .on("postgres_changes",{event:"*",schema:"public",table:"heirs_connect_stories"},()=>{if(currentView==="stories")loadStories();})
  .subscribe();}
 db.auth.onAuthStateChange((event,session)=>{if(event==="SIGNED_OUT"){user=null;profile=null;realtimeUserId=null;if(realtimeChannel){db.removeChannel(realtimeChannel);realtimeChannel=null;}show("#tc-auth");}else if(session&&["SIGNED_IN","TOKEN_REFRESHED"].includes(event)){user=session.user;setTimeout(()=>refreshIdentity().catch(e=>console.error(e)),0);}});
 boot();
