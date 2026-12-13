@@ -31,7 +31,7 @@ async function uploadMedia(file,kind){
 }
 function profileMediaUrl(value){if(!value)return null;if(/^https?:\/\//i.test(value))return value;return db.storage.from("thoci-connect-media").getPublicUrl(value).data.publicUrl;}
 function switchView(v){if(!["feed","stories","friends","messages","notifications","groups","pages","profile","live"].includes(v))v="feed";currentView=v;try{localStorage.setItem("thoci-connect-current-view",v);sessionStorage.setItem("thoci-connect-current-view",v);}catch(_){};$$(".tc-view").forEach(x=>x.classList.toggle("active",x.id==="view-"+v));$$(".tc-nav").forEach(x=>x.classList.toggle("active",x.dataset.view===v));$$(".tc-bottom-nav [data-mobile-view]").forEach(x=>x.classList.toggle("active",x.dataset.mobileView===v));$("#tc-mobile-view").value=v;({feed:loadFeed,stories:loadStories,friends:()=>{loadRequests();loadSuggestedPeople("#tc-friend-suggestions",20);},messages:()=>{if(activeChat)loadChat();},notifications:loadNotifications,groups:loadGroups,pages:loadPages,profile:loadProfile,live:loadLive})[v]?.();}
-async function refreshIdentity(){const {data,error}=await db.from("heirs_profiles").select("*").eq("user_id",user.id).maybeSingle();if(error)throw error;profile=data;if(!profile?.connect_enabled){show("#tc-consent");return false;}$("#tc-user-name").textContent=profile.display_name||user.email;$("#tc-member-no").textContent=profile.thoci_connect_membership_number||"THOCI Member";$("#tc-avatar").textContent=initials(profile.display_name);const nextParam=new URLSearchParams(location.search).get("next");if(nextParam){const targetUrl=new URL(nextParam,location.origin);if(targetUrl.origin===location.origin&&targetUrl.pathname!==location.pathname){location.replace(targetUrl.href);return true;}}show("#tc-app");setupRealtime();loadSuggestedPeople("#tc-suggested-people",8);let restoreView="feed";try{const saved=localStorage.getItem("thoci-connect-current-view")||sessionStorage.getItem("thoci-connect-current-view");if(saved&&["feed","stories","friends","messages","notifications","groups","pages","profile","live"].includes(saved))restoreView=saved;}catch(_){}switchView(restoreView);return true;}
+async function refreshIdentity(){const {data,error}=await db.from("heirs_profiles").select("*").eq("user_id",user.id).maybeSingle();if(error)throw error;profile=data;if(!profile?.connect_enabled){show("#tc-consent");return false;}$("#tc-user-name").textContent=profile.display_name||user.email;$("#tc-member-no").textContent=profile.thoci_connect_membership_number||"THOCI Member";$("#tc-avatar").textContent=initials(profile.display_name);const nextParam=new URLSearchParams(location.search).get("next");if(nextParam){const targetUrl=new URL(nextParam,location.origin);if(targetUrl.origin===location.origin&&targetUrl.pathname!==location.pathname){location.replace(targetUrl.href);return true;}}show("#tc-app");setupRealtime();ensureNotificationBadgeElements();refreshNotificationBadges();loadSuggestedPeople("#tc-suggested-people",8);let restoreView="feed";try{const saved=localStorage.getItem("thoci-connect-current-view")||sessionStorage.getItem("thoci-connect-current-view");if(saved&&["feed","stories","friends","messages","notifications","groups","pages","profile","live"].includes(saved))restoreView=saved;}catch(_){}switchView(restoreView);return true;}
 async function boot(){
  const params=new URLSearchParams(location.search),callbackError=params.get("error_description")||params.get("error");
  const {data:{session},error}=await db.auth.getSession();
@@ -236,9 +236,48 @@ async function openMemberProfile(memberId){
 }
 document.addEventListener("click",e=>{const b=e.target.closest("[data-open-profile]");if(b){e.preventDefault();openMemberProfile(b.dataset.openProfile);}});
 
-async function loadNotifications(){const host=$("#tc-notifications-list");if(!host)return;const {data,error}=await db.from("heirs_connect_notifications").select("id,message,notification_type,created_at,read_at,actor:heirs_profiles!heirs_connect_notifications_actor_id_fkey(display_name)").eq("user_id",user.id).order("created_at",{ascending:false}).limit(60);if(error){host.textContent=error.message;return;}host.innerHTML=(data||[]).map(n=>'<article class="tc-card tc-person" style="'+(n.read_at?'opacity:.68':'border-left:4px solid #d8ad4b')+'"><div class="tc-avatar">'+esc(initials(n.actor?.display_name||"THOCI"))+'</div><div><b>'+esc(n.actor?.display_name||"THOCI Connect")+'</b><p style="margin:3px 0">'+esc(n.message)+'</p><small class="tc-muted">'+new Date(n.created_at).toLocaleString()+'</small></div>'+(n.read_at?'':'<button class="tc-secondary" data-read-notice="'+n.id+'">Mark read</button>')+'</article>').join("")||'<p class="tc-muted">You are all caught up. New activity will appear here.</p>';}
+function ensureNotificationBadgeElements(){
+ const desktop=$(".tc-nav[data-view='notifications']");
+ const mobile=$(".tc-mobile-actions [data-mobile-view='notifications']");
+ if(desktop&&!$("#tc-notifications-badge")){const badge=document.createElement("span");badge.id="tc-notifications-badge";badge.style.cssText="display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;margin-left:7px;border-radius:99px;background:#d43b3b;color:#fff;font-size:11px;font-weight:800;padding:0 5px";badge.hidden=true;desktop.appendChild(badge);}
+ if(mobile&&!$("#tc-mobile-notifications-badge")){const badge=document.createElement("span");badge.id="tc-mobile-notifications-badge";badge.style.cssText="position:absolute;transform:translate(10px,-9px);min-width:16px;height:16px;border-radius:99px;background:#d43b3b;color:#fff;font-size:10px;font-weight:800;padding:1px 4px";badge.hidden=true;mobile.style.position="relative";mobile.appendChild(badge);}
+}
+function updateNotificationBadges(count){
+ const value=Number(count)||0;
+ ["#tc-notifications-badge","#tc-mobile-notifications-badge"].forEach(sel=>{const el=$(sel);if(el){el.textContent=value>99?"99+":String(value);el.hidden=value<1;}});
+ $$(".tc-nav[data-view='notifications'],[data-mobile-view='notifications']").forEach(el=>el.setAttribute("aria-label",value?("Notifications, "+value+" unread"):"Notifications"));
+}
+async function refreshNotificationBadges(){
+ if(!user)return;
+ const {count,error}=await db.from("heirs_connect_notifications").select("id",{count:"exact",head:true}).eq("user_id",user.id).is("read_at",null);
+ if(!error)updateNotificationBadges(count||0);
+}
+function showFriendRequestAlert(requestId,requesterName){
+ let toast=$("#tc-friend-request-toast");
+ if(!toast){toast=document.createElement("div");toast.id="tc-friend-request-toast";toast.setAttribute("role","alert");toast.setAttribute("aria-live","assertive");toast.style.cssText="position:fixed;z-index:9999;top:16px;right:16px;left:16px;max-width:430px;margin-left:auto;background:#071b49;color:#fff;padding:16px;border-radius:14px;box-shadow:0 12px 34px #0005;display:flex;gap:12px;align-items:center;justify-content:space-between;font-weight:600";document.body.appendChild(toast);}
+ toast.innerHTML='<span>👥 '+esc(requesterName)+' sent you a friend request.</span><button type="button" data-review-friend-request="'+esc(requestId)+'" style="background:#e5b94f;color:#071b49;border:0;border-radius:8px;padding:9px 12px;font-weight:800;white-space:nowrap">Review request</button><button type="button" aria-label="Dismiss notification" data-dismiss-friend-toast style="background:transparent;color:#fff;border:0;font-size:20px">×</button>';
+ clearTimeout(toast._timer);toast._timer=setTimeout(()=>toast.remove(),12000);
+}
+async function loadNotifications(){
+ const host=$("#tc-notifications-list");if(!host)return;
+ const {data,error}=await db.from("heirs_connect_notifications").select("id,message,notification_type,entity_id,created_at,read_at,actor:heirs_profiles!heirs_connect_notifications_actor_id_fkey(display_name)").eq("user_id",user.id).order("created_at",{ascending:false}).limit(60);
+ if(error){host.textContent=error.message;return;}
+ host.innerHTML=(data||[]).map(n=>'<article class="tc-card tc-person" style="'+(n.read_at?'opacity:.68':'border-left:4px solid #d8ad4b')+'"><div class="tc-avatar">'+esc(initials(n.actor?.display_name||"THOCI"))+'</div><div><b>'+esc(n.actor?.display_name||"THOCI Connect")+'</b><p style="margin:3px 0">'+esc(n.message)+'</p><small class="tc-muted">'+new Date(n.created_at).toLocaleString()+'</small></div>'+(n.notification_type==="friend_request"&&!n.read_at?'<button class="tc-primary" data-review-friend-request="'+esc(n.entity_id||"")+'">Accept / Review</button>':'')+(n.read_at?'':'<button class="tc-secondary" data-read-notice="'+n.id+'">Mark read</button>')+'</article>').join("")||'<p class="tc-muted">You are all caught up. New activity will appear here.</p>';
+ await refreshNotificationBadges();
+}
 $("#tc-notifications-refresh")?.addEventListener("click",loadNotifications);
-$("#tc-notifications-list")?.addEventListener("click",async e=>{const b=e.target.closest("[data-read-notice]");if(!b)return;const {error}=await db.from("heirs_connect_notifications").update({read_at:new Date().toISOString()}).eq("id",b.dataset.readNotice);if(error)alert(error.message);else loadNotifications();});
+$("#tc-notifications-list")?.addEventListener("click",async e=>{
+ const review=e.target.closest("[data-review-friend-request]");
+ if(review){const id=review.dataset.reviewFriendRequest;await db.from("heirs_connect_notifications").update({read_at:new Date().toISOString()}).eq("entity_id",id).eq("user_id",user.id);switchView("friends");return;}
+ const b=e.target.closest("[data-read-notice]");if(!b)return;
+ const {error}=await db.from("heirs_connect_notifications").update({read_at:new Date().toISOString()}).eq("id",b.dataset.readNotice).eq("user_id",user.id);
+ if(error)alert(error.message);else loadNotifications();
+});
+document.addEventListener("click",async e=>{
+ const review=e.target.closest("#tc-friend-request-toast [data-review-friend-request]");
+ if(review){const id=review.dataset.reviewFriendRequest;await db.from("heirs_connect_notifications").update({read_at:new Date().toISOString()}).eq("entity_id",id).eq("user_id",user.id);$("#tc-friend-request-toast")?.remove();switchView("friends");}
+ if(e.target.closest("[data-dismiss-friend-toast]"))$("#tc-friend-request-toast")?.remove();
+});
 async function connectLiveRoom(roomName,role,sessionId){
  status("#tc-live-status",role==="publisher"?"Preparing your live broadcast…":"Connecting to the live broadcast…");
  const {data,error}=await db.functions.invoke("thoci-connect-livekit-token",{body:{room_name:roomName,role}});
@@ -310,7 +349,8 @@ async function loadLive(){
 $("#tc-live-sessions").addEventListener("click",async e=>{const b=e.target.closest("[data-join-live]");if(!b)return;try{await connectLiveRoom(b.dataset.room,"viewer",b.dataset.joinLive);}catch(err){status("#tc-live-status",err.message);}});
 
 function setupRealtime(){if(!user||!profile?.connect_enabled)return;if(realtimeChannel&&realtimeUserId===user.id)return;if(realtimeChannel)db.removeChannel(realtimeChannel);realtimeUserId=user.id;realtimeChannel=db.channel("thoci-connect-"+user.id)
- .on("postgres_changes",{event:"*",schema:"public",table:"heirs_connect_notifications",filter:"user_id=eq."+user.id},()=>loadNotifications())
+ .on("postgres_changes",{event:"*",schema:"public",table:"heirs_connect_notifications",filter:"user_id=eq."+user.id},()=>{refreshNotificationBadges();if(currentView==="notifications")loadNotifications();})
+ .on("postgres_changes",{event:"INSERT",schema:"public",table:"heirs_connect_friend_requests",filter:"recipient_id=eq."+user.id},async payload=>{const request=payload.new;if(!request?.id)return;const {data}=await db.from("heirs_profiles").select("display_name").eq("user_id",request.requester_id).maybeSingle();showFriendRequestAlert(request.id,data?.display_name||"A THOCI member");refreshNotificationBadges();if(currentView==="friends")loadRequests();})
  .on("postgres_changes",{event:"*",schema:"public",table:"heirs_connect_messages"},()=>{if(activeChat)loadChat();})
  .on("postgres_changes",{event:"*",schema:"public",table:"heirs_connect_live_sessions"},()=>{if(currentView==="live")loadLive();})
  .on("postgres_changes",{event:"*",schema:"public",table:"heirs_connect_posts"},()=>{if(currentView==="feed")loadFeed();if(currentView==="stories")loadStories();})
