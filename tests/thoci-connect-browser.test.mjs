@@ -58,6 +58,23 @@ try {
     await page.waitForFunction(() => document.querySelector("#tc-profile-card")?.textContent.includes("THOCI-TEST-1234"));
     await page.close();
   }
+  // Visitors can use only the public TV, Radio, Connect and advert-registration areas.
+  {
+    const page = await browser.newPage();
+    page.on("pageerror", e => errors.push("visitor gate: " + e.message));
+    await mock(page);
+    await page.goto(base + "/index.html", { waitUntil: "domcontentloaded" });
+    await page.waitForFunction(() => document.body.classList.contains("tc-visitor-mode"), null, { timeout: 15000 });
+    assert.equal(await page.locator("#home").isVisible(), false);
+    assert.equal(await page.locator("#live").isVisible(), true);
+    assert.equal(await page.locator("#radio").isVisible(), true);
+    assert.equal(await page.locator(".tc-presenter-booking-panel").first().isVisible(), false);
+    assert.equal(await page.locator('.links a[href="./connect.html"]').isVisible(), true);
+    assert.equal(await page.locator('.links a[href="./advertise.html"]').isVisible(), true);
+    assert.equal(await page.locator(".brand").getAttribute("href"), "#live");
+    await page.close();
+  }
+
   {
     const page = await browser.newPage();
     page.on("pageerror", e => errors.push("route guard: " + e.message));
