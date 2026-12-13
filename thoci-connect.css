@@ -145,3 +145,9 @@
 @media(prefers-reduced-motion:reduce){.thoci-announcement-track{animation:none;min-width:0;width:100%;justify-content:center}.thoci-announcement-group[aria-hidden="true"]{display:none}.thoci-announcement-text{white-space:normal;text-align:center}}
 
 .tc-suggestions{margin:18px 0}.tc-suggestions .tc-view-head{margin-bottom:12px}.tc-suggestions h2{font-size:1.1rem;margin:4px 0}.tc-person{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.tc-person>div:nth-child(2){flex:1;min-width:130px}.tc-person .tc-avatar{flex:0 0 44px}.tc-person button{white-space:nowrap}
+
+.tc-open-profile{border:0;background:transparent;color:var(--navy);font:inherit;font-weight:800;text-align:left;text-decoration:underline;text-decoration-color:#c49a42;text-underline-offset:3px;cursor:pointer;padding:5px 2px;min-height:38px;position:relative;z-index:2}
+.tc-open-profile:focus-visible{outline:3px solid #c49a42;outline-offset:2px;border-radius:5px}
+.tc-password-wrap{display:flex;align-items:center;gap:8px;width:100%}
+.tc-password-wrap input{flex:1;min-width:0}
+.tc-password-toggle{flex:0 0 auto;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--navy);font-weight:750;padding:9px 12px;min-height:40px;cursor:pointer}
