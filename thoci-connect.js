@@ -141,6 +141,20 @@ $("#tc-live-stop").addEventListener("click",async()=>{
  if(liveRole==="publisher"&&liveSessionId)await db.from("heirs_connect_live_sessions").update({status:"ended",ended_at:new Date().toISOString()}).eq("id",liveSessionId);
  liveSessionId=null;liveRole=null;$("#tc-live-stop").hidden=true;$("#tc-live-stage").innerHTML='<p class="tc-muted">You have left the live session.</p>';status("#tc-live-status","Live session ended.",true);loadLive();
 });
+
+function previewProfileUpload(inputId,previewId){
+ const input=$("#"+inputId),preview=$("#"+previewId);if(!input||!preview)return;
+ input.addEventListener("change",()=>{
+  const file=input.files&&input.files[0];if(!file){preview.textContent="No new picture selected";return;}
+  if(!file.type.startsWith("image/")){preview.textContent="Please choose an image file.";input.value="";return;}
+  if(file.size>25*1024*1024){preview.textContent="Image must be 25 MB or smaller.";input.value="";return;}
+  const old=preview.querySelector("img");if(old)URL.revokeObjectURL(old.src);
+  const img=document.createElement("img");img.src=URL.createObjectURL(file);img.alt="Selected image preview";
+  preview.replaceChildren(img,document.createTextNode(file.name+" • "+Math.round(file.size/1024)+" KB"));
+ });
+}
+previewProfileUpload("tc-profile-edit-avatar-file","tc-avatar-preview");
+previewProfileUpload("tc-profile-edit-cover-file","tc-cover-preview");
 $("#tc-profile-edit").addEventListener("submit",async e=>{e.preventDefault();const form=e.currentTarget,f=new FormData(form),btn=form.querySelector("button[type=submit]");btn.disabled=true;try{const file=f.get("avatar_file"),uploaded=await uploadMedia(file,"avatars"),avatarUrl=uploaded||String(f.get("avatar_url")||"").trim()||null,coverFile=f.get("cover_file"),coverUploaded=await uploadMedia(coverFile,"covers"),coverUrl=coverUploaded||String(f.get("cover_url")||"").trim()||null;const {error}=await db.from("heirs_profiles").update({display_name:f.get("display_name"),avatar_url:avatarUrl,cover_url:coverUrl,bio:String(f.get("bio")||"").trim()||null,website_url:String(f.get("website_url")||"").trim()||null,city:f.get("city")||null,country:f.get("country")||null}).eq("user_id",user.id);if(error)throw error;status("#tc-profile-status","Profile updated successfully.",true);$("#tc-user-name").textContent=f.get("display_name");$("#tc-avatar").textContent=initials(f.get("display_name"));loadProfile();}catch(err){status("#tc-profile-status",err.message);}finally{btn.disabled=false;}});
 async function loadLive(){
  const {data,error}=await db.from("heirs_connect_live_sessions").select("id,title,status,room_name,created_at,host:heirs_profiles!heirs_connect_live_sessions_host_id_fkey(display_name)").eq("status","live").order("created_at",{ascending:false}).limit(30);
