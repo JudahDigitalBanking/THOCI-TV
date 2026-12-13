@@ -143,3 +143,5 @@
 @keyframes thociAnnouncementScroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
 @media(max-width:600px){.thoci-announcement{height:32px}.thoci-announcement-text{font-size:10px;padding:0 22px}}
 @media(prefers-reduced-motion:reduce){.thoci-announcement-track{animation:none;min-width:0;width:100%;justify-content:center}.thoci-announcement-group[aria-hidden="true"]{display:none}.thoci-announcement-text{white-space:normal;text-align:center}}
+
+.tc-suggestions{margin:18px 0}.tc-suggestions .tc-view-head{margin-bottom:12px}.tc-suggestions h2{font-size:1.1rem;margin:4px 0}.tc-person{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.tc-person>div:nth-child(2){flex:1;min-width:130px}.tc-person .tc-avatar{flex:0 0 44px}.tc-person button{white-space:nowrap}
