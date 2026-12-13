@@ -151,3 +151,43 @@
 .tc-password-wrap{display:flex;align-items:center;gap:8px;width:100%}
 .tc-password-wrap input{flex:1;min-width:0}
 .tc-password-toggle{flex:0 0 auto;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--navy);font-weight:750;padding:9px 12px;min-height:40px;cursor:pointer}
+
+
+/* Facebook-inspired member profile layout (THOCI Connect) */
+.tc-profile-dialog{width:min(900px,100%);max-height:94vh;background:#fff;border-radius:18px;padding:0 0 24px}
+.tc-profile-dialog>.tc-prof-cover{height:270px;border-radius:18px 18px 0 0;background:linear-gradient(120deg,#071b49,#28569a)}
+.tc-profile-dialog>.tc-prof-head{margin:0 18px;padding:0 26px 20px;text-align:center;border-radius:0 0 16px 16px}
+.tc-profile-dialog .tc-prof-avatar{width:142px;height:142px;margin-top:-76px;border:5px solid #fff;box-shadow:0 2px 10px #071b491c}
+.tc-profile-dialog .tc-prof-name{font-size:clamp(25px,4vw,34px);line-height:1.15;margin:8px 0 3px}
+.tc-profile-dialog .tc-prof-role{margin:8px auto}
+.tc-profile-dialog .tc-prof-bio{max-width:650px;margin:12px auto;color:#34425b;font-size:15px}
+.tc-profile-dialog .tc-prof-stats{justify-content:center;gap:0;margin-top:18px;padding-top:15px}
+.tc-profile-dialog .tc-prof-stats span{padding:0 22px;border-right:1px solid #e5e8ef}
+.tc-profile-dialog .tc-prof-stats span:last-child{border-right:0}
+.tc-profile-dialog .tc-prof-stats b{font-size:16px}
+.tc-profile-dialog>.tc-subtitle{font-family:Inter,system-ui,Arial,sans-serif;font-size:19px;font-weight:850;color:#17233b;margin-top:22px}
+.tc-profile-recent{margin:10px 16px;padding:16px;background:#fff;border:1px solid #e5e8ef;border-radius:12px}
+.tc-profile-recent img,.tc-profile-recent video{display:block;width:100%;max-height:520px;object-fit:contain;border-radius:10px;margin-top:10px;background:#f2f4f8}
+.tc-profile-close{position:sticky;float:right;margin:12px 12px -50px 0;top:10px}
+#tc-profile-card{overflow:hidden;padding:0 0 18px}
+#tc-profile-card .tc-prof-cover{height:250px}
+#tc-profile-card .tc-prof-head{text-align:center;padding-bottom:18px}
+#tc-profile-card .tc-prof-avatar{width:132px;height:132px;margin-top:-68px}
+#tc-profile-card .tc-prof-stats{justify-content:center}
+@media(max-width:850px){
+ .tc-profile-modal{padding:0;place-items:start center;background:#fff}
+ .tc-profile-dialog{width:100%;max-width:none;max-height:100dvh;height:100dvh;border-radius:0;padding-bottom:90px}
+ .tc-profile-dialog>.tc-prof-cover{height:clamp(155px,34vw,230px);border-radius:0}
+ .tc-profile-dialog>.tc-prof-head{margin:0 10px;padding:0 12px 16px}
+ .tc-profile-dialog .tc-prof-avatar{width:116px;height:116px;margin-top:-60px}
+ .tc-profile-dialog .tc-prof-stats{gap:0;justify-content:center}
+ .tc-profile-dialog .tc-prof-stats span{padding:0 12px;font-size:12px}
+ .tc-profile-dialog .tc-prof-stats b{font-size:15px}
+ .tc-profile-close{position:sticky;top:10px;z-index:4}
+ #tc-profile-card .tc-prof-cover{height:190px}
+ #tc-profile-card .tc-prof-avatar{width:112px;height:112px;margin-top:-58px}
+}
+@media(max-width:420px){
+ .tc-profile-dialog .tc-prof-stats span{padding:0 9px}
+ .tc-profile-dialog .tc-prof-bio{font-size:14px}
+}
