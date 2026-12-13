@@ -54,12 +54,12 @@ async function loadChat(){if(!activeChat)return;const {data,error}=await db.from
 $("#tc-message-form").addEventListener("submit",async e=>{e.preventDefault();if(!activeChat){alert("Find and select a member first.");return;}const form=e.currentTarget,f=new FormData(form),btn=form.querySelector("button[type=submit]");btn.disabled=true;try{const body=String(f.get("body")||"").trim();if(!body)throw new Error("Write a message first.");const {error}=await db.from("heirs_connect_messages").insert({sender_id:user.id,recipient_id:activeChat,body});if(error)throw error;form.reset();loadChat();}catch(err){alert("Message failed: "+err.message);}finally{btn.disabled=false;}});
 async function loadGroups(){
  const [{data,error},{data:members}] = await Promise.all([
-  db.from("heirs_groups").select("id,name,description,group_type,visibility").eq("is_active",true).order("name").limit(100),
+  db.from("heirs_groups").select("id,name,description,group_type,visibility,is_announcement_only").eq("is_active",true).order("name").limit(100),
   db.from("heirs_group_members").select("group_id").eq("user_id",user.id)
  ]);
  if(error){$("#tc-groups-list").textContent=error.message;return;}
  const joined=new Set((members||[]).map(m=>m.group_id));
- $("#tc-groups-list").innerHTML=(data||[]).map(g=>'<article class="tc-card"><span class="tc-eyebrow">'+esc(g.group_type)+'</span><h3>'+esc(g.name)+'</h3><p class="tc-muted">'+esc(g.description||"THOCI community group")+'</p>'+(joined.has(g.id)?'<button class="tc-primary" data-open-group="'+g.id+'" data-group-name="'+esc(g.name)+'">Open group chat</button>':(g.visibility==="public"?'<button class="tc-secondary" data-join-group="'+g.id+'">Join group</button>':'<span class="tc-muted">Private group • invitation required</span>'))+'</article>').join("")||'<p class="tc-muted">Groups will appear here as they are created.</p>';
+ $("#tc-groups-list").innerHTML=(data||[]).map(g=>'<article class="tc-card"><span class="tc-eyebrow">'+esc(g.group_type)+'</span><h3>'+esc(g.name)+'</h3><p class="tc-muted">'+esc(g.description||"THOCI community group")+'</p>'+(joined.has(g.id)?(g.is_announcement_only?'<span class="tc-muted">Official announcements only • posting is managed by group leaders</span>':'<button class="tc-primary" data-open-group="'+g.id+'" data-group-name="'+esc(g.name)+'">Open group chat</button>'):(g.visibility==="public"?'<button class="tc-secondary" data-join-group="'+g.id+'">Join group</button>':'<span class="tc-muted">Private group • invitation required</span>'))+'</article>').join("")||'<p class="tc-muted">Groups will appear here as they are created.</p>';
 }
 async function loadGroupChat(){
  if(!activeGroup)return;
