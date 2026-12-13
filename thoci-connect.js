@@ -3,7 +3,7 @@ const URL="https://jqvwvayrjmwphgpdnrbm.supabase.co";
 const KEY="sb_publishable_SH1gmg8dVbIFYZmiYeIDQA_ZLg8DnzP";
 const db=window.supabase.createClient(URL,KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
-let user=null,profile=null,activeChat=null;
+let user=null,profile=null,activeChat=null,liveRoom=null,liveSessionId=null,liveRole=null;
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const status=(id,msg,ok=false)=>{const el=$(id);if(el){el.textContent=msg;el.style.color=ok?"#17643a":"#9a4d16"}};
 const show=(id)=>{["#tc-auth","#tc-consent","#tc-app"].forEach(x=>$(x).hidden=true);$(id).hidden=false};
@@ -44,7 +44,42 @@ async function loadProfile(){const {data,error}=await db.from("heirs_profiles").
 async function loadNotifications(){const host=$("#tc-notifications-list");if(!host)return;const {data,error}=await db.from("heirs_connect_notifications").select("id,message,notification_type,created_at,read_at,actor:heirs_profiles!heirs_connect_notifications_actor_id_fkey(display_name)").eq("user_id",user.id).order("created_at",{ascending:false}).limit(60);if(error){host.textContent=error.message;return;}host.innerHTML=(data||[]).map(n=>'<article class="tc-card tc-person" style="'+(n.read_at?'opacity:.68':'border-left:4px solid #d8ad4b')+'"><div class="tc-avatar">'+esc(initials(n.actor?.display_name||"THOCI"))+'</div><div><b>'+esc(n.actor?.display_name||"THOCI Connect")+'</b><p style="margin:3px 0">'+esc(n.message)+'</p><small class="tc-muted">'+new Date(n.created_at).toLocaleString()+'</small></div>'+(n.read_at?'':'<button class="tc-secondary" data-read-notice="'+n.id+'">Mark read</button>')+'</article>').join("")||'<p class="tc-muted">You are all caught up. New activity will appear here.</p>';}
 $("#tc-notifications-refresh")?.addEventListener("click",loadNotifications);
 $("#tc-notifications-list")?.addEventListener("click",async e=>{const b=e.target.closest("[data-read-notice]");if(!b)return;const {error}=await db.from("heirs_connect_notifications").update({read_at:new Date().toISOString()}).eq("id",b.dataset.readNotice);if(error)alert(error.message);else loadNotifications();});
-async function loadLive(){const {data,error}=await db.from("heirs_connect_live_sessions").select("id,title,status,created_at").order("created_at",{ascending:false}).limit(30);$("#tc-live-sessions").innerHTML=error?esc(error.message):(data||[]).map(s=>'<p>'+esc(s.title)+' — '+esc(s.status)+'</p>').join("")||'<p class="tc-muted">No Connect live sessions are scheduled.</p>';}
+async function connectLiveRoom(roomName,role,sessionId){
+ status("#tc-live-status",role==="publisher"?"Preparing your live broadcast…":"Connecting to the live broadcast…");
+ const {data,error}=await db.functions.invoke("thoci-connect-livekit-token",{body:{room_name:roomName,role}});
+ if(error)throw error;if(data?.error)throw new Error(data.error);
+ const {Room,RoomEvent}=await import("https://esm.sh/livekit-client@2.15.6?bundle");
+ liveRoom=new Room({adaptiveStream:true,dynacast:true});liveRole=role;liveSessionId=sessionId;
+ const stage=$("#tc-live-stage");stage.innerHTML="";
+ liveRoom.on(RoomEvent.TrackSubscribed,track=>{const el=track.attach();el.className="tc-live-media";stage.appendChild(el);});
+ liveRoom.on(RoomEvent.TrackUnsubscribed,track=>track.detach().forEach(el=>el.remove()));
+ await liveRoom.connect(data.serverUrl,data.token);
+ if(role==="publisher"){
+  await liveRoom.localParticipant.enableCameraAndMicrophone();
+  for(const pub of liveRoom.localParticipant.videoTrackPublications.values()){if(pub.track){const el=pub.track.attach();el.className="tc-live-media";stage.appendChild(el);}}
+  const {error:updateError}=await db.from("heirs_connect_live_sessions").update({status:"live",started_at:new Date().toISOString()}).eq("id",sessionId);
+  if(updateError)throw updateError;$("#tc-live-stop").hidden=false;status("#tc-live-status","You are live on THOCI Connect.",true);
+ }else{
+  for(const participant of liveRoom.remoteParticipants.values()){for(const pub of participant.trackPublications.values()){if(pub.track){const el=pub.track.attach();el.className="tc-live-media";stage.appendChild(el);}}}
+  $("#tc-live-stop").hidden=false;status("#tc-live-status","Connected to THOCI Connect Live.",true);
+ }
+}
+$("#tc-live-form").addEventListener("submit",async e=>{
+ e.preventDefault();const title=new FormData(e.currentTarget).get("title"),roomName="connect-"+crypto.randomUUID();
+ try{const {data,error}=await db.from("heirs_connect_live_sessions").insert({host_id:user.id,title,room_name:roomName,status:"scheduled"}).select("id").single();if(error)throw error;await connectLiveRoom(roomName,"publisher",data.id);e.currentTarget.reset();loadLive();}
+ catch(err){status("#tc-live-status",err.message);if(liveSessionId)await db.from("heirs_connect_live_sessions").update({status:"ended",ended_at:new Date().toISOString()}).eq("id",liveSessionId);}
+});
+$("#tc-live-stop").addEventListener("click",async()=>{
+ if(liveRoom){await liveRoom.disconnect();liveRoom=null;}
+ if(liveRole==="publisher"&&liveSessionId)await db.from("heirs_connect_live_sessions").update({status:"ended",ended_at:new Date().toISOString()}).eq("id",liveSessionId);
+ liveSessionId=null;liveRole=null;$("#tc-live-stop").hidden=true;$("#tc-live-stage").innerHTML='<p class="tc-muted">You have left the live session.</p>';status("#tc-live-status","Live session ended.",true);loadLive();
+});
+async function loadLive(){
+ const {data,error}=await db.from("heirs_connect_live_sessions").select("id,title,status,room_name,created_at,host:heirs_profiles!heirs_connect_live_sessions_host_id_fkey(display_name)").eq("status","live").order("created_at",{ascending:false}).limit(30);
+ $("#tc-live-sessions").innerHTML=error?esc(error.message):(data||[]).map(s=>'<article class="tc-card"><b>'+esc(s.title)+'</b><p class="tc-muted">'+esc(s.host?.display_name||"THOCI Connect Member")+' • LIVE</p><button class="tc-primary" data-join-live="'+s.id+'" data-room="'+esc(s.room_name)+'">Join live</button></article>').join("")||'<p class="tc-muted">No Connect broadcasts are live right now.</p>';
+}
+$("#tc-live-sessions").addEventListener("click",async e=>{const b=e.target.closest("[data-join-live]");if(!b)return;try{await connectLiveRoom(b.dataset.room,"viewer",b.dataset.joinLive);}catch(err){status("#tc-live-status",err.message);}});
+
 db.auth.onAuthStateChange(async(event,session)=>{if(event==="SIGNED_OUT"){user=null;profile=null;show("#tc-auth");}else if(session&&["SIGNED_IN","TOKEN_REFRESHED"].includes(event)){user=session.user;try{await refreshIdentity();}catch(e){console.error(e);}}});
 boot();
 })();
