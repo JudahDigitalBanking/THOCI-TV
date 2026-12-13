@@ -3,3 +3,36 @@
 .tc-live-stage{min-height:260px;background:#061638;border-radius:14px;margin:14px 0;padding:12px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:center}.tc-live-media{max-width:100%;width:min(100%,720px);max-height:520px;object-fit:contain;border-radius:10px;background:#000}.tc-live-stage video{width:100%}
 
 .tc-avatar img{display:block;width:100%;height:100%;object-fit:cover;border-radius:50%}.tc-member-card>img{border-radius:50%;object-fit:cover}
+
+/* THOCI Connect — Facebook-inspired community and professional profiles */
+.tc-top{box-shadow:0 2px 12px #17233b0a}
+.tc-app{max-width:1500px;grid-template-columns:270px minmax(0,760px) 280px;justify-content:center;gap:22px;padding-top:20px}
+.tc-sidebar{border-radius:12px}
+.tc-main{min-width:0}
+#view-feed>.tc-view-head h1{font-family:Inter,system-ui,Arial,sans-serif;font-weight:800;font-size:28px}
+.tc-card{border-radius:12px;box-shadow:0 1px 2px #17233b12;border-color:#e1e5ec}
+.tc-composer{padding:18px}
+.tc-composer textarea{font:16px/1.5 Inter,system-ui,Arial,sans-serif;min-height:62px}
+.tc-post-head{align-items:flex-start}
+.tc-post-head .tc-avatar{flex:0 0 44px}
+.tc-post-head b{font-size:14px}
+.tc-post-role{display:block;color:#a77b24;font-size:11px;font-weight:800;margin-top:2px}
+.tc-post-media{display:block;width:100%;max-height:650px;object-fit:contain;margin:10px auto;border-radius:8px}
+.tc-post-actions button{background:transparent;border-radius:8px;flex:1}
+.tc-post-actions button:hover{background:#f1f3f8}
+.tc-prof-cover{height:230px;background:linear-gradient(120deg,#071b49,#28569a);border-radius:14px 14px 0 0;overflow:hidden;position:relative}
+.tc-prof-cover img{width:100%;height:100%;object-fit:cover}
+.tc-prof-head{background:#fff;border:1px solid var(--line);border-top:0;border-radius:0 0 14px 14px;padding:0 22px 20px}
+.tc-prof-avatar{width:148px;height:148px;border:5px solid #fff;border-radius:50%;object-fit:cover;background:#eef2f8;margin-top:-76px;position:relative}
+.tc-prof-name{font-size:27px;color:var(--navy);font-weight:850;margin:6px 0 0}
+.tc-prof-role{display:inline-flex;margin:8px 0;padding:6px 11px;border-radius:20px;background:#fff5db;color:#785315;font-size:12px;font-weight:900}
+.tc-prof-bio{color:#46536b;margin:8px 0;white-space:pre-wrap}
+.tc-prof-stats{display:flex;gap:22px;flex-wrap:wrap;border-top:1px solid var(--line);margin-top:15px;padding-top:13px;color:var(--muted);font-size:13px}
+.tc-prof-stats b{color:var(--navy)}
+.tc-profile-fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tc-profile-fields label:first-child,.tc-profile-fields label:nth-child(2){grid-column:1/-1}
+.tc-connect-join{display:inline-flex;align-items:center;justify-content:center;background:#0b3b82;color:#fff!important;border:1px solid #d8ad4b;border-radius:10px;padding:10px 15px;font-weight:900;white-space:nowrap}
+.tc-connect-join:hover{background:#092d63}
+@media(max-width:1050px){.tc-app{grid-template-columns:220px minmax(0,760px)}}
+@media(max-width:850px){.tc-app{grid-template-columns:minmax(0,1fr);padding:10px}.tc-prof-cover{height:165px}.tc-prof-avatar{width:116px;height:116px;margin-top:-58px}.tc-prof-name{font-size:23px}}
+@media(max-width:480px){.tc-profile-fields{grid-template-columns:1fr}.tc-prof-cover{height:135px}.tc-prof-head{padding:0 14px 16px}.tc-prof-avatar{width:100px;height:100px;margin-top:-50px}}
