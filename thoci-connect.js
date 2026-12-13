@@ -179,10 +179,10 @@ async function loadRequests(){const [incoming,accepted,sent,following,followers]
  ]);
  const followingIds=new Set((following.data||[]).map(x=>x.followed_id));
  $("#tc-requests").innerHTML=incoming.error?esc(incoming.error.message):(incoming.data||[]).map(r=>'<div class="tc-card tc-person"><b>'+esc(r.requester?.display_name||"Member")+'</b><button class="tc-primary" data-accept="'+r.id+'">Accept</button><button class="tc-secondary" data-decline="'+r.id+'">Decline</button></div>').join("")||'<p class="tc-muted">No pending friend requests.</p>';
- $("#tc-friends-list").innerHTML=accepted.error?esc(accepted.error.message):(accepted.data||[]).map(r=>{const id=r.requester_id===user.id?r.recipient_id:r.requester_id,name=r.requester_id===user.id?r.recipient?.display_name:r.requester?.display_name;return '<div class="tc-card tc-person"><div class="tc-avatar">'+esc(initials(name))+'</div><b>'+esc(name||"THOCI Member")+'</b><button class="tc-primary" data-chat-user="'+id+'">Message</button></div>';}).join("")||'<p class="tc-muted">Your accepted friends will appear here.</p>';
+ $("#tc-friends-list").innerHTML=accepted.error?esc(accepted.error.message):(accepted.data||[]).map(r=>{const id=r.requester_id===user.id?r.recipient_id:r.requester_id,name=r.requester_id===user.id?r.recipient?.display_name:r.requester?.display_name;return '<div class="tc-card tc-person"><div class="tc-avatar">'+esc(initials(name))+'</div><button type="button" class="tc-open-profile" data-open-profile="'+id+'">'+esc(name||"THOCI Member")+'</button><button class="tc-primary" data-chat-user="'+id+'">Message</button></div>';}).join("")||'<p class="tc-muted">Your accepted friends will appear here.</p>';
  $("#tc-sent-requests").innerHTML=sent.error?esc(sent.error.message):(sent.data||[]).map(r=>'<div class="tc-card tc-person"><b>'+esc(r.recipient?.display_name||"THOCI Member")+'</b><span class="tc-muted">Request sent • awaiting response</span></div>').join("")||'<p class="tc-muted">You have no pending sent requests.</p>';
- $("#tc-following-list").innerHTML=following.error?esc(following.error.message):(following.data||[]).map(r=>'<div class="tc-card tc-person"><b>'+esc(r.followed?.display_name||"THOCI Member")+'</b><button class="tc-secondary" data-unfollow="'+r.followed_id+'">Unfollow</button></div>').join("")||'<p class="tc-muted">You are not following anyone yet.</p>';
- $("#tc-followers-list").innerHTML=followers.error?esc(followers.error.message):(followers.data||[]).map(r=>'<div class="tc-card tc-person"><b>'+esc(r.follower?.display_name||"THOCI Member")+'</b><button class="tc-secondary" data-follow-back="'+r.follower_id+'" data-following="'+(followingIds.has(r.follower_id)?"true":"false")+'">'+(followingIds.has(r.follower_id)?"Following":"Follow back")+'</button></div>').join("")||'<p class="tc-muted">Your followers will appear here.</p>';
+ $("#tc-following-list").innerHTML=following.error?esc(following.error.message):(following.data||[]).map(r=>'<div class="tc-card tc-person"><div class="tc-avatar">'+esc(initials(r.followed?.display_name))+'</div><button type="button" class="tc-open-profile" data-open-profile="'+r.followed_id+'">'+esc(r.followed?.display_name||"THOCI Member")+'</button><button class="tc-secondary" data-unfollow="'+r.followed_id+'">Unfollow</button></div>').join("")||'<p class="tc-muted">You are not following anyone yet.</p>';
+ $("#tc-followers-list").innerHTML=followers.error?esc(followers.error.message):(followers.data||[]).map(r=>'<div class="tc-card tc-person"><div class="tc-avatar">'+esc(initials(r.follower?.display_name))+'</div><button type="button" class="tc-open-profile" data-open-profile="'+r.follower_id+'">'+esc(r.follower?.display_name||"THOCI Member")+'</button><button class="tc-secondary" data-follow-back="'+r.follower_id+'" data-following="'+(followingIds.has(r.follower_id)?"true":"false")+'">'+(followingIds.has(r.follower_id)?"Following":"Follow back")+'</button></div>').join("")||'<p class="tc-muted">Your followers will appear here.</p>';
 }
 $("#tc-following-list").addEventListener("click",async e=>{const b=e.target.closest("[data-unfollow]");if(!b)return;const {error}=await db.from("heirs_connect_follows").delete().eq("follower_id",user.id).eq("followed_id",b.dataset.unfollow);if(error)alert(error.message);loadRequests();});
 $("#tc-followers-list").addEventListener("click",async e=>{const b=e.target.closest("[data-follow-back]");if(!b)return;const query=b.dataset.following==="true"?db.from("heirs_connect_follows").delete().eq("follower_id",user.id).eq("followed_id",b.dataset.followBack):db.from("heirs_connect_follows").insert({follower_id:user.id,followed_id:b.dataset.followBack});const {error}=await query;if(error)alert(error.message);loadRequests();});
@@ -265,6 +265,17 @@ async function openMemberProfile(memberId){
 }
 document.addEventListener("click",e=>{const b=e.target.closest("[data-open-profile]");if(b){e.preventDefault();openMemberProfile(b.dataset.openProfile);}});
 
+function installPasswordVisibilityToggles(){
+ document.querySelectorAll('#tc-auth input[type="password"]').forEach(input=>{
+  if(input.dataset.visibilityReady)return;input.dataset.visibilityReady="1";
+  const wrap=document.createElement("span");wrap.className="tc-password-wrap";
+  input.parentNode.insertBefore(wrap,input);wrap.appendChild(input);
+  const button=document.createElement("button");button.type="button";button.className="tc-password-toggle";button.textContent="Show";button.setAttribute("aria-label","Show password");
+  button.addEventListener("click",()=>{const reveal=input.type==="password";input.type=reveal?"text":"password";button.textContent=reveal?"Hide":"Show";button.setAttribute("aria-label",reveal?"Hide password":"Show password");});
+  wrap.appendChild(button);
+ });
+}
+installPasswordVisibilityToggles();
 function ensureNotificationBadgeElements(){
  const desktop=$(".tc-nav[data-view='notifications']");
  const mobile=$(".tc-mobile-actions [data-mobile-view='notifications']");
