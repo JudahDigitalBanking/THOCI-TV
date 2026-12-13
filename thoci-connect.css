@@ -207,3 +207,16 @@
 
 /* Post sharing */
 .tc-share-context{margin:-4px 0 13px;padding:10px 12px;background:#f3f6fb;border-radius:9px;color:#29456f;font-size:12px;font-weight:800}.tc-share-context p{font-weight:500;margin:5px 0 0;white-space:pre-wrap}.tc-share-dialog{width:min(520px,100%);padding:0}.tc-share-dialog>.tc-card{box-shadow:none;border:0}.tc-share-dialog h2{margin:0 0 8px;color:var(--navy)}.tc-share-dialog label{display:grid;gap:6px;font-size:13px;font-weight:800;color:var(--navy)}.tc-share-dialog select,.tc-share-dialog textarea{width:100%;border:1px solid #d9dfeb;border-radius:10px;padding:12px;background:#fff}.tc-shared-destination{margin-top:12px;padding:12px;border:1px solid #e6e9ef;border-radius:10px;background:#fbfcfe}.tc-shared-destination>small{display:block;margin-top:4px}
+
+/* Top-of-Heirs-Connect live broadcast alert */
+.tc-media-live-alert{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin:12px auto 0;padding:13px 16px;width:min(1180px,calc(100% - 28px));border:1px solid #f0c85c;border-radius:14px;background:linear-gradient(110deg,#071b49,#103b78);color:#fff;box-shadow:0 8px 24px #071b4920}
+.tc-media-live-alert[hidden],.tc-media-live-alert a[hidden]{display:none!important}
+.tc-media-live-alert-copy{display:flex;align-items:center;gap:11px;min-width:180px}
+.tc-media-live-alert-copy strong{display:block;font-size:13px;letter-spacing:.08em;color:#ffdb79}
+.tc-media-live-alert-copy small{display:block;margin-top:3px;color:#e4edff;font-size:12px}
+.tc-live-pulse-dot{width:11px;height:11px;flex:0 0 11px;border-radius:50%;background:#ff3d54;box-shadow:0 0 0 0 #ff3d5480;animation:tcLivePulse 1.4s infinite}
+.tc-media-live-alert-actions{display:flex;gap:9px;flex-wrap:wrap}
+.tc-media-live-alert-actions a{display:inline-flex;align-items:center;justify-content:center;min-height:39px;padding:9px 13px;border-radius:9px;background:#f4cf72;color:#071b49;font-size:12px;font-weight:950;text-decoration:none}
+.tc-media-live-alert-actions a:hover{filter:brightness(1.06)}
+@keyframes tcLivePulse{70%{box-shadow:0 0 0 9px #ff3d5400}100%{box-shadow:0 0 0 0 #ff3d5400}}
+@media(max-width:560px){.tc-media-live-alert{align-items:flex-start;padding:12px}.tc-media-live-alert-actions{width:100%;display:grid;grid-template-columns:1fr 1fr}.tc-media-live-alert-actions a{font-size:10px;padding:9px 7px}}
