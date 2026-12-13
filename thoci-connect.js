@@ -5,9 +5,52 @@ const db=window.supabase.createClient(URL,KEY,{auth:{persistSession:true,autoRef
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const whatsappHref=value=>{const digits=String(value||"").replace(/\D/g,"");return digits.length>=8&&digits.length<=15?"https://wa.me/"+digits:"";};
 const whatsappProfileLink=value=>{const href=whatsappHref(value);return href?'<p class="tc-whatsapp-profile"><a class="tc-whatsapp-button" href="'+href+'" target="_blank" rel="noopener noreferrer">WhatsApp · Message this member</a></p>':"";};
-let user=null,profile=null,activeChat=null,activeGroup=null,liveRoom=null,liveSessionId=null,liveRole=null,currentView="feed",realtimeChannel=null,realtimeUserId=null;
+let user=null,profile=null,activeChat=null,activeGroup=null,liveRoom=null,liveSessionId=null,liveRole=null,currentView="feed",realtimeChannel=null,realtimeUserId=null,mediaLiveTimer=null,mediaLiveSdk=null,mediaLiveCheckBusy=false;
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const status=(id,msg,ok=false)=>{const el=$(id);if(el){el.textContent=msg;el.style.color=ok?"#17643a":"#9a4d16"}};
+async function getMediaLiveSdk(){
+ if(mediaLiveSdk)return mediaLiveSdk;
+ let lastError;
+ for(const url of ["https://cdn.jsdelivr.net/npm/livekit-client@2.25.0/+esm","https://unpkg.com/livekit-client@2.25.0/dist/livekit-client.esm.mjs","https://esm.sh/livekit-client@2.25.0"]){
+  try{const sdk=await import(url);if(sdk?.Room){mediaLiveSdk=sdk;return sdk;}}catch(error){lastError=error;}
+ }
+ throw lastError||new Error("Live broadcast status service is unavailable.");
+}
+async function checkThociMediaRoom(roomName){
+ let room=null;
+ try{
+  const response=await fetch(URL+"/functions/v1/thoci-livekit-token",{method:"POST",headers:{"Content-Type":"application/json",apikey:KEY},body:JSON.stringify({role:"viewer",identity:"thoci-connect-status-"+roomName+"-"+crypto.randomUUID(),name:"THOCI Connect Live Status",room:roomName})});
+  const tokenData=await response.json().catch(()=>({}));
+  if(!response.ok||!tokenData.token||!tokenData.serverUrl)return false;
+  const sdk=await getMediaLiveSdk();room=new sdk.Room({adaptiveStream:false,dynacast:false});
+  await room.connect(tokenData.serverUrl,tokenData.token,{autoSubscribe:false});
+  return [...room.remoteParticipants.values()].some(participant=>[...participant.videoTrackPublications.values(),...participant.audioTrackPublications.values()].some(publication=>publication.kind==="video"||publication.kind==="audio"||publication.track));
+ }catch(error){console.debug("THOCI media live check ("+roomName+"):",error);return false;}
+ finally{if(room){try{await room.disconnect();}catch{}}}
+}
+function paintThociMediaLiveAlert(tvLive,radioLive){
+ const box=$("#tc-media-live-alert"),tv=$("#tc-live-tv-alert-link"),radio=$("#tc-live-radio-alert-link"),copy=$("#tc-media-live-alert-text");
+ if(!box||!tv||!radio)return;
+ tv.hidden=!tvLive;radio.hidden=!radioLive;box.hidden=!(tvLive||radioLive);
+ if(copy)copy.textContent=tvLive&&radioLive?"THOCI TV and THOCI Radio are broadcasting live right now.":tvLive?"THOCI TV is broadcasting live right now.":"THOCI Radio is broadcasting live right now.";
+}
+async function checkThociMediaLiveStatus(){
+ if(mediaLiveCheckBusy||!user||!profile?.connect_enabled||document.hidden)return;
+ mediaLiveCheckBusy=true;
+ try{const [tvLive,radioLive]=await Promise.all([checkThociMediaRoom("thoci-tv-main"),checkThociMediaRoom("thoci-radio-live")]);paintThociMediaLiveAlert(tvLive,radioLive);}
+ finally{mediaLiveCheckBusy=false;}
+}
+function startThociMediaLiveAlerts(){
+ if(mediaLiveTimer)clearInterval(mediaLiveTimer);
+ checkThociMediaLiveStatus();
+ mediaLiveTimer=setInterval(checkThociMediaLiveStatus,20000);
+}
+function stopThociMediaLiveAlerts(){
+ if(mediaLiveTimer){clearInterval(mediaLiveTimer);mediaLiveTimer=null;}
+ paintThociMediaLiveAlert(false,false);
+}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&user&&profile?.connect_enabled)checkThociMediaLiveStatus();});
+
 function authNotice(message,ok=false){
  let el=$("#tc-auth-feedback");
  if(!el){el=document.createElement("div");el.id="tc-auth-feedback";el.setAttribute("role","status");el.setAttribute("aria-live","polite");el.style.cssText="position:relative;z-index:30;margin:12px auto;max-width:900px;padding:13px 16px;border-radius:10px;text-align:center;font-weight:650;border:1px solid;";const main=document.querySelector("main");if(main)main.prepend(el);}
@@ -33,7 +76,7 @@ async function uploadMedia(file,kind){
 }
 function profileMediaUrl(value){if(!value)return null;if(/^https?:\/\//i.test(value))return value;return db.storage.from("thoci-connect-media").getPublicUrl(value).data.publicUrl;}
 function switchView(v){if(!["feed","stories","friends","messages","notifications","groups","pages","profile","live"].includes(v))v="feed";currentView=v;try{localStorage.setItem("thoci-connect-current-view",v);sessionStorage.setItem("thoci-connect-current-view",v);}catch(_){};$$(".tc-view").forEach(x=>x.classList.toggle("active",x.id==="view-"+v));$$(".tc-nav").forEach(x=>x.classList.toggle("active",x.dataset.view===v));$$(".tc-bottom-nav [data-mobile-view]").forEach(x=>x.classList.toggle("active",x.dataset.mobileView===v));$("#tc-mobile-view").value=v;({feed:loadFeed,stories:loadStories,friends:()=>{loadRequests();loadSuggestedPeople("#tc-friend-suggestions",20);},messages:()=>{if(activeChat)loadChat();},notifications:loadNotifications,groups:loadGroups,pages:loadPages,profile:loadProfile,live:loadLive})[v]?.();}
-async function refreshIdentity(){const {data,error}=await db.from("heirs_profiles").select("*").eq("user_id",user.id).maybeSingle();if(error)throw error;profile=data;if(!profile?.connect_enabled){show("#tc-consent");return false;}$("#tc-user-name").textContent=profile.display_name||user.email;$("#tc-member-no").textContent=profile.thoci_connect_membership_number||"THOCI Member";$("#tc-avatar").textContent=initials(profile.display_name);const nextParam=new URLSearchParams(location.search).get("next");if(nextParam){const targetUrl=new URL(nextParam,location.origin);if(targetUrl.origin===location.origin&&targetUrl.pathname!==location.pathname){location.replace(targetUrl.href);return true;}}show("#tc-app");setupRealtime();ensureNotificationBadgeElements();refreshNotificationBadges();loadSuggestedPeople("#tc-suggested-people",8);let restoreView="feed";try{const saved=localStorage.getItem("thoci-connect-current-view")||sessionStorage.getItem("thoci-connect-current-view");if(saved&&["feed","stories","friends","messages","notifications","groups","pages","profile","live"].includes(saved))restoreView=saved;}catch(_){}switchView(restoreView);return true;}
+async function refreshIdentity(){const {data,error}=await db.from("heirs_profiles").select("*").eq("user_id",user.id).maybeSingle();if(error)throw error;profile=data;if(!profile?.connect_enabled){show("#tc-consent");return false;}$("#tc-user-name").textContent=profile.display_name||user.email;$("#tc-member-no").textContent=profile.thoci_connect_membership_number||"THOCI Member";$("#tc-avatar").textContent=initials(profile.display_name);const nextParam=new URLSearchParams(location.search).get("next");if(nextParam){const targetUrl=new URL(nextParam,location.origin);if(targetUrl.origin===location.origin&&targetUrl.pathname!==location.pathname){location.replace(targetUrl.href);return true;}}show("#tc-app");startThociMediaLiveAlerts();setupRealtime();ensureNotificationBadgeElements();refreshNotificationBadges();loadSuggestedPeople("#tc-suggested-people",8);let restoreView="feed";try{const saved=localStorage.getItem("thoci-connect-current-view")||sessionStorage.getItem("thoci-connect-current-view");if(saved&&["feed","stories","friends","messages","notifications","groups","pages","profile","live"].includes(saved))restoreView=saved;}catch(_){}switchView(restoreView);return true;}
 async function boot(){
  const params=new URLSearchParams(location.search),callbackError=params.get("error_description")||params.get("error");
  const {data:{session},error}=await db.auth.getSession();
@@ -472,7 +515,7 @@ function setupRealtime(){if(!user||!profile?.connect_enabled)return;if(realtimeC
  .on("postgres_changes",{event:"*",schema:"public",table:"heirs_connect_page_posts"},()=>{if(currentView==="pages")loadPages();})
  .subscribe();}
 db.auth.onAuthStateChange((event,session)=>{
- if(event==="SIGNED_OUT"){user=null;profile=null;realtimeUserId=null;if(realtimeChannel){db.removeChannel(realtimeChannel);realtimeChannel=null;}show("#tc-auth");}
+ if(event==="SIGNED_OUT"){stopThociMediaLiveAlerts();user=null;profile=null;realtimeUserId=null;if(realtimeChannel){db.removeChannel(realtimeChannel);realtimeChannel=null;}show("#tc-auth");}
  else if(session&&event==="SIGNED_IN"){user=session.user;if(user.email_confirmed_at&&new URLSearchParams(location.search).get("email_confirmed")==="1")authNotice("Your email address has been confirmed successfully. Welcome to THOCI Connect!",true);setTimeout(()=>refreshIdentity().catch(e=>{console.error(e);authNotice("Your email is confirmed, but your THOCI membership profile could not be loaded. Please contact THOCI support.",false);}),0);}
  else if(session&&event==="TOKEN_REFRESHED"){user=session.user;/* Keep the current Connect view open during silent token refreshes. */}
 });
