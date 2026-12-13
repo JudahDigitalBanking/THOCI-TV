@@ -204,3 +204,6 @@
 
 /* Member WhatsApp contact button */
 .tc-whatsapp-profile{margin:12px 0}.tc-whatsapp-button{display:inline-flex;align-items:center;gap:8px;padding:10px 15px;border-radius:9px;background:#168a4a;color:#fff!important;text-decoration:none!important;font-size:13px;font-weight:800;box-shadow:0 2px 5px #168a4a22}.tc-whatsapp-button:hover{background:#10743d}
+
+/* Post sharing */
+.tc-share-context{margin:-4px 0 13px;padding:10px 12px;background:#f3f6fb;border-radius:9px;color:#29456f;font-size:12px;font-weight:800}.tc-share-context p{font-weight:500;margin:5px 0 0;white-space:pre-wrap}.tc-share-dialog{width:min(520px,100%);padding:0}.tc-share-dialog>.tc-card{box-shadow:none;border:0}.tc-share-dialog h2{margin:0 0 8px;color:var(--navy)}.tc-share-dialog label{display:grid;gap:6px;font-size:13px;font-weight:800;color:var(--navy)}.tc-share-dialog select,.tc-share-dialog textarea{width:100%;border:1px solid #d9dfeb;border-radius:10px;padding:12px;background:#fff}.tc-shared-destination{margin-top:12px;padding:12px;border:1px solid #e6e9ef;border-radius:10px;background:#fbfcfe}.tc-shared-destination>small{display:block;margin-top:4px}
