@@ -71,7 +71,7 @@ try {
     assert.equal(await page.locator(".tc-presenter-booking-panel").first().isVisible(), false);
     assert.equal(await page.locator('.links a[href="./connect.html"]').isVisible(), true);
     assert.equal(await page.locator('.links a[href="./advertise.html"]').isVisible(), true);
-    assert.equal(await page.locator(".brand").getAttribute("href"), "#live");
+    assert.equal(await page.locator("a.brand").getAttribute("href"), "#live");
     await page.close();
   }
 
