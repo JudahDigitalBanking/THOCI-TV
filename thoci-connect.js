@@ -28,14 +28,24 @@ async function checkThociMediaRoom(roomName){
  }catch(error){console.debug("THOCI media live check ("+roomName+"):",error);return false;}
  finally{if(room){try{await room.disconnect();}catch{}}}
 }
+const JUDAH_LIVE_ALERT_DISMISSED="thoci-judah-live-alert-dismissed";
 function paintThociMediaLiveAlert(tvLive){
  const box=$("#tc-media-live-alert"),tv=$("#tc-live-tv-alert-link"),radio=$("#tc-live-radio-alert-link"),copy=$("#tc-media-live-alert-text");
  if(!box||!tv)return;
+ if(!tvLive){try{localStorage.removeItem(JUDAH_LIVE_ALERT_DISMISSED);}catch{}}
+ let dismissed=false;try{dismissed=localStorage.getItem(JUDAH_LIVE_ALERT_DISMISSED)==="1";}catch{}
  tv.hidden=!tvLive;
  if(radio)radio.hidden=true;
- box.hidden=!tvLive;
+ box.hidden=!tvLive||dismissed;
  if(copy)copy.textContent=tvLive?"Apostle Professor Judah One is broadcasting live now on JUDAH ONE Channel.":"";
 }
+document.addEventListener("click",event=>{
+ const join=event.target.closest("#tc-live-tv-alert-link");
+ const decline=event.target.closest("#tc-live-alert-decline");
+ if(!join&&!decline)return;
+ try{localStorage.setItem(JUDAH_LIVE_ALERT_DISMISSED,"1");}catch{}
+ const box=$("#tc-media-live-alert");if(box)box.hidden=true;
+});
 async function checkThociMediaLiveStatus(){
  if(mediaLiveCheckBusy||!user||!profile?.connect_enabled||document.hidden)return;
  mediaLiveCheckBusy=true;
