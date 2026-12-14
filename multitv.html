@@ -135,31 +135,40 @@ const ALJAZEERA_LIVE_VIDEO='gCNeDWCI0vo';
 const ALJAZEERA_LIVE_PAGE='https://www.aljazeera.com/video/live/';
 const ALJAZEERA_YOUTUBE='https://www.youtube.com/@aljazeeraenglish';
 async function loadRadioStation(){
- $('stationLabel').textContent='THOCI RADIO • LIVE AUDIO';
- $('programmeTitle').textContent='THOCI Radio';
- $('programmeDetail').textContent='Worship • Prayer • Teachings • Raising Heirs';
- $('playState').textContent='CONNECTING';
- setStatus('Connecting to the THOCI Radio AutoDJ stream…');
- let stream='';
+ $('stationLabel').textContent='THOCI RADIO • 24/7 AUDIO PLAYLIST';
+ $('programmeTitle').textContent='THOCI Radio • Audio Playlist';
+ $('programmeDetail').textContent='Gospel music • Prayer • Sermons • Teachings';
+ $('playState').textContent='LOADING PLAYLIST';
+ setStatus('Loading published THOCI Radio audio programmes…');
  try{
-  const p=new URLSearchParams({select:'value',key:'in.(radio_stream,radio_url,thoci_radio_stream)',limit:'10'});
-  const r=await fetch(BASE+'thoci_settings?'+p,{headers:{apikey:KEY,Accept:'application/json'}});
-  if(r.ok){const rows=await r.json();for(const row of rows){const v=row.value;const u=typeof v==='string'?v:(v?.url||v?.stream_url||v?.streamUrl);if(u&&/^https:\/\//i.test(u)){stream=u;break;}}}
- }catch(_){}
- if(!stream)stream='https://eu4.fastcast4u.com:8612/stream';
- const audio=document.createElement('audio');
- audio.controls=true;audio.preload='none';audio.autoplay=false;audio.playsInline=true;
- audio.style.cssText='width:90%;max-width:640px;position:relative;z-index:2';
- audio.src=stream;
- $('screen').replaceChildren(audio);addBroadcastBranding('THOCI RADIO • RAISING HEIRS • TAKING NATIONS');media=audio;
- $('openSource').href=stream;$('openSource').textContent='Open radio stream ↗';$('openSource').hidden=false;
- audio.addEventListener('playing',()=>{$('playState').textContent='PLAYING LIVE';setStatus('THOCI Radio is playing. Keep this player open while listening.');});
- audio.addEventListener('waiting',()=>{$('playState').textContent='BUFFERING';});
- audio.addEventListener('error',()=>{$('playState').textContent='STREAM UNAVAILABLE';setStatus('The radio player is ready, but the AutoDJ stream could not be reached. The saved public HTTPS listener URL may be different; update it in THOCI TV Admin → Radio Settings.',true);});
- $('play').textContent='▶ Play Radio';
- $('play').onclick=()=>{audio.play().then(()=>{$('playState').textContent='PLAYING LIVE';}).catch(()=>setStatus('Tap the audio Play control to start listening.',true));};
- setStatus('THOCI Radio player loaded. Tap Play. If it cannot connect, the Centova public listener URL must be saved in Radio Settings.');
+  const p=new URLSearchParams({select:'id,title,description,presenter,media_url,day_of_week,start_time,end_time',is_active:'eq.true',media_url:'not.is.null',order:'day_of_week.asc,start_time.asc',limit:'200'});
+  const r=await fetch(BASE+'thoci_radio_schedule?'+p,{headers:{apikey:KEY,Accept:'application/json'}});
+  if(!r.ok)throw new Error('Radio schedule unavailable ('+r.status+')');
+  const rows=await r.json();
+  items=rows.filter(x=>x.media_url&&source(x.media_url)).map(x=>({id:x.id,title:x.title||'THOCI Radio Programme',speaker:x.presenter||'THOCI Radio',media_url:x.media_url,description:x.description}));
+  if(!items.length){
+   const q=new URLSearchParams({select:'id,title,speaker,media_url,created_at,published,playlist_category',published:'eq.true',order:'created_at.asc',limit:'200'});
+   const lib=await fetch(BASE+'thoci_videos?'+q,{headers:{apikey:KEY,Accept:'application/json'}});
+   if(lib.ok){const videos=await lib.json();items=videos.filter(x=>x.media_url&&source(x.media_url)?.kind==='audio').map(x=>({...x,speaker:x.speaker||'THOCI Radio'}));}
+  }
+  if(!items.length){
+   showEmpty('THOCI Radio playlist is empty','Add published MP3, M4A, AAC, OGG or WAV audio to the Radio schedule in THOCI TV Admin. The Radio channel will play the list automatically once audio sources are assigned.');
+   $('playState').textContent='WAITING FOR AUDIO';return;
+  }
+  index=0;
+  $('programmeTitle').textContent=items[0].title;
+  $('programmeDetail').textContent=items[0].speaker+' • '+items.length+' audio programme(s) in rotation';
+  $('playState').textContent='PLAYLIST READY';
+  playItem(0,false);
+  $('play').textContent='▶ PLAY THOCI RADIO';
+  $('play').onclick=()=>{if(media?.play)media.play().then(()=>{$('playState').textContent='PLAYING • '+items[index].title;setStatus('THOCI Radio is live. Audio programmes will continue in sequence.');}).catch(()=>setStatus('Tap the Play control inside the audio player to begin.',true));};
+  setStatus('THOCI Radio playlist loaded: '+items.length+' scheduled audio programme(s). Tap PLAY THOCI RADIO once to start; the next programme plays automatically when each track ends.');
+ }catch(e){
+  showEmpty('Radio playlist could not load',e.message+' Please check the THOCI Radio schedule connection.');
+  $('playState').textContent='PLAYLIST ERROR';setStatus('Unable to load the Radio audio playlist: '+e.message,true);
+ }
 }
+
 async function selectStation(i){
  if(scheduledMoviePollTimer){clearInterval(scheduledMoviePollTimer);scheduledMoviePollTimer=null;}scheduledMovieId=null;movieLibraryItems=[];stopSharedSync();active=i;items=[];index=0;paintSelectors();clearPlayer();const s=stations[i];$('stationLabel').textContent=s.name+' • '+s.title;$('programmeTitle').textContent=s.title;$('programmeDetail').textContent='THE HEIRS OF CHRIST INTERNATIONAL';
  if(s.radio){await loadRadioStation();return;}
