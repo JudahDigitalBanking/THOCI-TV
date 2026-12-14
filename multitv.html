@@ -188,9 +188,12 @@ async function loadRadioStation(){
 }
 
 const GLOBAL_PREACHER_PLAYLISTS=[
+ {id:'joshua-selman',title:'Apostle Joshua Selman • Official Teachings',speaker:'Apostle Joshua Selman',channelId:'UCq2ueL6wl7slTuInRbFpe7w',url:'https://www.youtube.com/@KoinoniaGlobal'},
  {id:'dag-heward-mills',title:'Bishop Dag Heward-Mills • Official Teachings',speaker:'Bishop Dag Heward-Mills',channelId:'UCmpJUHS40NNiHGCV_K7ya-A',url:'https://www.youtube.com/@DagHewardMillsvideos'},
  {id:'ea-adeboye',title:'Pastor E. A. Adeboye • Official Teachings',speaker:'Pastor E. A. Adeboye',channelId:'UCZMSEwiLNbwbs_e25dZQhhg',url:'https://www.youtube.com/@PastorEAAdeboye'},
- {id:'femi-lazarus',title:'Apostle Femi Lazarus • Official Teachings',speaker:'Apostle Femi Lazarus',channelId:'UCgXEDFzk3TwStyRnlUJrMVA',url:'https://www.youtube.com/@femi_lazarus'}
+ {id:'femi-lazarus',title:'Apostle Femi Lazarus • Official Teachings',speaker:'Apostle Femi Lazarus',channelId:'UCgXEDFzk3TwStyRnlUJrMVA',url:'https://www.youtube.com/@femi_lazarus'},
+ {id:'pastor-chris',title:'Pastor Chris Oyakhilome • Official Teachings',speaker:'Pastor Chris Oyakhilome',channelId:'UCOGnLDJABiBR8RDNbXbRqgA',url:'https://www.youtube.com/@WatchPastorChris'},
+ {id:'joel-osteen',title:'Pastor Joel Osteen • Official Teachings',speaker:'Pastor Joel Osteen',channelId:'UCvxWyn4rfcI2H9APhfUIB1Q',url:'https://www.youtube.com/@joelosteen'}
 ].map(p=>({...p,media_url:'https://www.youtube.com/playlist?list=UU'+p.channelId.slice(2)}));
 async function selectStation(i){
  if(scheduledMoviePollTimer){clearInterval(scheduledMoviePollTimer);scheduledMoviePollTimer=null;}scheduledMovieId=null;movieLibraryItems=[];stopSharedSync();active=i;items=[];index=0;paintSelectors();clearPlayer();const s=stations[i];$('stationLabel').textContent=s.name+' • '+s.title;$('programmeTitle').textContent=s.title;$('programmeDetail').textContent='THE HEIRS OF CHRIST INTERNATIONAL';
