@@ -28,17 +28,23 @@ async function checkThociMediaRoom(roomName){
  }catch(error){console.debug("THOCI media live check ("+roomName+"):",error);return false;}
  finally{if(room){try{await room.disconnect();}catch{}}}
 }
-function paintThociMediaLiveAlert(tvLive,radioLive){
+function paintThociMediaLiveAlert(tvLive){
  const box=$("#tc-media-live-alert"),tv=$("#tc-live-tv-alert-link"),radio=$("#tc-live-radio-alert-link"),copy=$("#tc-media-live-alert-text");
- if(!box||!tv||!radio)return;
- tv.hidden=!tvLive;radio.hidden=!radioLive;box.hidden=!(tvLive||radioLive);
- if(copy)copy.textContent=tvLive&&radioLive?"THOCI TV and THOCI Radio are broadcasting live right now.":tvLive?"THOCI TV is broadcasting live right now.":"THOCI Radio is broadcasting live right now.";
+ if(!box||!tv)return;
+ tv.hidden=!tvLive;
+ if(radio)radio.hidden=true;
+ box.hidden=!tvLive;
+ if(copy)copy.textContent=tvLive?"Apostle Professor Judah One is broadcasting live now on JUDAH ONE Channel.":"";
 }
 async function checkThociMediaLiveStatus(){
  if(mediaLiveCheckBusy||!user||!profile?.connect_enabled||document.hidden)return;
  mediaLiveCheckBusy=true;
- try{const [tvLive,radioLive]=await Promise.all([checkThociMediaRoom("thoci-tv-main"),checkThociMediaRoom("thoci-radio-live")]);paintThociMediaLiveAlert(tvLive,radioLive);}
- finally{mediaLiveCheckBusy=false;}
+ try{
+  // The Connect alert is exclusively for an active Judah One TV broadcast.
+  // Do not trigger it from THOCI Radio or from a saved/stale stream URL.
+  const tvLive=await checkThociMediaRoom("thoci-tv-main");
+  paintThociMediaLiveAlert(tvLive);
+ }finally{mediaLiveCheckBusy=false;}
 }
 function startThociMediaLiveAlerts(){
  if(mediaLiveTimer)clearInterval(mediaLiveTimer);
@@ -47,7 +53,7 @@ function startThociMediaLiveAlerts(){
 }
 function stopThociMediaLiveAlerts(){
  if(mediaLiveTimer){clearInterval(mediaLiveTimer);mediaLiveTimer=null;}
- paintThociMediaLiveAlert(false,false);
+ paintThociMediaLiveAlert(false);
 }
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&user&&profile?.connect_enabled)checkThociMediaLiveStatus();});
 
