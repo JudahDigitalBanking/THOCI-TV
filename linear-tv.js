@@ -32,8 +32,8 @@ function ensureYoutubeApi(){
  return youtubeApiPromise;
 }
 function advanceAfterEnd(){if(scheduledItemId&&scheduledQueueLoop&&items.length){play((index+1)%items.length);return;}if(scheduledItemId){completedScheduledIds.add(scheduledItemId);scheduledItemId=null;scheduledQueueLoop=false;if(channels.length){status("Scheduled programme finished. Returning to the continuous THOCI TV channel playlist.");selectChannel(0);}else{status("Scheduled programme finished. No further published programmes are available.");}return;}play(index+1)}
-// Official FEJOSBABA TV - YORUBA uploads playlist is embedded from YouTube. Playback stays in the rights-holder's YouTube player, and new uploads appear automatically. It is not copied or rebroadcast as THOCI-owned media.
-const CURATED=[{id:"fejosbaba-yoruba-channel",title:"FEJOSBABA TV YORUBA • Official uploads playlist",speaker:"FEJOSBABA TV - YORUBA",media_url:"https://www.youtube.com/playlist?list=UUeEI5BN5oqX2BTZBxfyrIKQ",playlist_category:"Christian Movie Yoruba Channel"}];
+// Official Damilola Mike-Bamiloye / Mount Zion Films uploads playlist. It is embedded in YouTube's player; new uploads are added by the channel owner and appear automatically. This is a continuous playlist channel, not a THOCI-owned rebroadcast or a claim of a live feed.
+const CURATED=[{id:"mount-zion-television",title:"MOUNT ZION TELEVISION • Official Mount Zion Films playlist",speaker:"MOUNT ZION FILMS",media_url:"https://www.youtube.com/playlist?list=UUGyPHwlkRV_Ai7aLRXpXJow",playlist_category:"MOUNT ZION TELEVISION • 24/7 CHRISTIAN MOVIE CHANNEL"}];
 function buildChannels(rows){
  const map=new Map();
  rows.concat(CURATED).forEach(v=>{const cat=(v.playlist_category||"THOCI General").trim();if(!map.has(cat))map.set(cat,[]);map.get(cat).push(v)});
