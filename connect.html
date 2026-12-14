@@ -3,7 +3,28 @@
 <meta name="theme-color" content="#071b49"><meta name="description" content="THOCI Connect — a global community of The Heirs of Christ International.">
 <link rel="icon" href="./logo.svg"><title>THOCI CONNECT | Raising Heirs • Connecting People • Taking Nations</title>
 <link rel="stylesheet" href="./thoci-connect.css?v=live-media-alert-v2-20261213">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script></head>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+.tc-group-card{overflow:hidden;padding:0!important;border:1px solid rgba(100,130,190,.2);border-radius:18px}
+.tc-group-card-cover{height:92px;background:linear-gradient(120deg,#09265c,#176b8d,#4c388e);display:flex;align-items:center;padding:18px;color:#fff;font-size:34px}
+.tc-group-card-body{padding:16px}.tc-group-card-body h3{margin:7px 0}
+.tc-group-card-meta{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0;color:var(--muted,#718096);font-size:12px}
+.tc-group-card .tc-primary,.tc-group-card .tc-secondary{width:100%;margin-top:8px}
+.tc-group-view{display:grid;gap:14px}
+.tc-group-cover{min-height:155px;border-radius:18px;padding:22px;display:flex;align-items:end;gap:15px;color:white;background:linear-gradient(120deg,#08265c,#126b83,#48378e)}
+.tc-group-cover h2{color:white;margin:5px 0}.tc-group-cover p{margin:0;color:#e6efff}.tc-group-cover-mark{font-size:42px}
+.tc-group-tabs{display:flex;gap:22px;padding:12px 16px;border-bottom:1px solid rgba(120,140,180,.25);font-weight:700}
+.tc-group-tabs .active{color:#1672cf;border-bottom:3px solid #1672cf;padding-bottom:8px}
+.tc-group-post{margin:0}.tc-group-post .tc-post-head{display:flex;gap:10px;align-items:center}
+.tc-post-owner-actions{display:flex;justify-content:flex-end;gap:8px;margin-bottom:10px}
+.tc-post-owner-actions button,.tc-post-actions button{border:0;background:transparent;color:var(--muted,#68758a);padding:7px 10px;border-radius:8px;cursor:pointer}
+.tc-post-owner-actions button:hover,.tc-post-actions button:hover{background:rgba(100,130,190,.12)}
+.tc-open-profile{background:transparent;border:0;color:inherit;font:inherit;font-weight:700;text-align:left;cursor:pointer}
+.tc-person-avatar{border:0;cursor:pointer;overflow:hidden;padding:0;display:grid;place-items:center}
+.tc-person-avatar img{width:100%;height:100%;object-fit:cover;border-radius:inherit}
+@media(max-width:640px){.tc-group-cover{min-height:130px;padding:16px}.tc-group-card-cover{height:72px}.tc-post-owner-actions button{font-size:12px}}
+</style>
+</head>
 <body>
 <div class="thoci-announcement" id="thociAnnouncementBar" role="region" aria-label="THOCI ministry announcements" hidden><div class="thoci-announcement-track" id="thociAnnouncementTrack" aria-live="off"></div></div>
 <header class="tc-top"><a class="tc-brand" href="./index.html"><img src="./logo.svg" alt="THOCI"><span>THOCI <b>CONNECT</b><small>RAISING HEIRS • CONNECTING PEOPLE • TAKING NATIONS</small></span></a>
