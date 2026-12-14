@@ -342,7 +342,7 @@ async function openMemberProfile(memberId){
   const [{data,error},leaders]=await Promise.all([db.from("heirs_profiles").select("*").eq("user_id",memberId).single(),leadershipMap()]);
   if(error)throw error;
   const [followers,following,posts]=await Promise.all([db.from("heirs_connect_follows").select("follower_id",{count:"exact",head:true}).eq("followed_id",memberId),db.from("heirs_connect_follows").select("followed_id",{count:"exact",head:true}).eq("follower_id",memberId),db.from("heirs_connect_posts").select("id,body,media_url,media_type,created_at").eq("author_id",memberId).order("created_at",{ascending:false}).limit(6)]);
-  const role=leaders.get(memberId),cover=data.cover_url?'<img src="'+esc(data.cover_url)+'" alt="Cover photo">':"",avatar=data.avatar_url||"./logo.svg";
+  const role=leaders.get(memberId),coverUrl=profileMediaUrl(data.cover_url),cover=coverUrl?'<img src="'+esc(coverUrl)+'" alt="Cover photo">':"",avatar=profileMediaUrl(data.avatar_url)||"./logo.svg";
   let appointment=null;
   if(profile?.role==="general_overseer"){
    const {data:activeAppointment}=await db.from("heirs_leadership_appointments").select("office_title,hierarchy_level,jurisdiction").eq("user_id",memberId).eq("is_active",true).order("appointed_at",{ascending:false}).limit(1).maybeSingle();
