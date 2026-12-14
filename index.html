@@ -689,7 +689,7 @@ if("serviceWorker" in navigator){
   };
   window.addEventListener("load",async()=>{
     try{
-      const reg=await navigator.serviceWorker.register("./service-worker.js",{updateViaCache:"none"});
+      const reg=await navigator.serviceWorker.register("./service-worker.js?v=99",{updateViaCache:"none"});
       await checkForAppUpdate(reg);
       // Check on return to the app and periodically while it remains open.
       document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")checkForAppUpdate(reg)});
