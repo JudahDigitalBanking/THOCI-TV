@@ -1,6 +1,6 @@
-const CACHE_NAME = "thoci-tv-shell-v93";
+const CACHE_NAME = "thoci-tv-shell-v94";
 const APP_SHELL = [
-  "./", "./index.html", "./thoci-portals.js?v=20261210-5", "/tv.html", "./manifest.webmanifest", "./logo.svg",
+  "./", "./index.html", "./news.html", "./thoci-portals.js?v=20261210-5", "/tv.html", "./manifest.webmanifest", "./logo.svg",
   "./international-platform.js", "./media-library.js", "./newsletter-slides.js?v=3",
   "./linear-tv.js?v=10", "./radio-station.js?v=1.0.21", "./heirs-online-church.js?v=59",
   "./heirs-online-church.css?v=46", "./data-saver.js?v=4",
@@ -53,16 +53,18 @@ self.addEventListener("fetch", event => {
         if (fresh && fresh.ok) {
           const cache = await caches.open(CACHE_NAME);
           const isTvPage = url.pathname.endsWith("/tv.html");
-          cache.put(isTvPage ? "./tv.html" : "./index.html", fresh.clone());
+          const isNewsPage = url.pathname.endsWith("/news.html");
+          cache.put(isTvPage ? "./tv.html" : (isNewsPage ? "./news.html" : "./index.html"), fresh.clone());
         }
-        if (url.pathname.endsWith("/tv.html") || url.pathname.endsWith("/connect.html")) return fresh;
+        if (url.pathname.endsWith("/tv.html") || url.pathname.endsWith("/connect.html") || url.pathname.endsWith("/news.html")) return fresh;
         return await addChurchAssets(fresh);
       } catch (_) {
         const isTvPage = url.pathname.endsWith("/tv.html");
+        const isNewsPage = url.pathname.endsWith("/news.html");
         const cached = isTvPage
           ? (await caches.match("./tv.html"))
-          : ((await caches.match("./index.html")) || (await caches.match("./")));
-        if (url.pathname.endsWith("/tv.html") || url.pathname.endsWith("/connect.html")) return cached || Response.error();
+          : (isNewsPage ? (await caches.match("./news.html")) : ((await caches.match("./index.html")) || (await caches.match("./"))));
+        if (url.pathname.endsWith("/tv.html") || url.pathname.endsWith("/connect.html") || url.pathname.endsWith("/news.html")) return cached || Response.error();
         return await addChurchAssets(cached);
       }
     })());
