@@ -1,6 +1,6 @@
-const CACHE_NAME = "thoci-tv-shell-v104";
+const CACHE_NAME = "thoci-tv-shell-v105";
 const APP_SHELL = [
-  "./", "./index.html", "./news.html", "./multitv.html", "./thoci-portals.js?v=20261210-5", "/tv.html", "./manifest.webmanifest", "./logo.svg",
+  "./", "./index.html", "./connect.html", "./news.html", "./multitv.html", "./thoci-connect.js?v=facebook-groups-post-edit-20261214-v5", "./thoci-connect.css?v=facebook-groups-performance-20261214-v1", "./thoci-portals.js?v=20261210-5", "/tv.html", "./manifest.webmanifest", "./logo.svg",
   "./international-platform.js", "./media-library.js", "./newsletter-slides.js?v=3",
   "./linear-tv.js?v=10", "./radio-station.js?v=1.0.21", "./heirs-online-church.js?v=59",
   "./heirs-online-church.css?v=46", "./data-saver.js?v=4",
@@ -52,6 +52,19 @@ self.addEventListener("fetch", event => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
   if (url.pathname.includes("/rest/") || url.pathname.includes("/auth/") || url.pathname.includes("/storage/")) return;
+  if (request.mode === "navigate" && url.pathname.endsWith("/connect.html")) {
+    event.respondWith((async () => {
+      const cache = await caches.open(CACHE_NAME);
+      const cached = await cache.match("./connect.html");
+      const refresh = fetch(request, {cache:"no-store"}).then(async fresh => {
+        if (fresh && fresh.ok) await cache.put("./connect.html", fresh.clone());
+        return fresh;
+      });
+      if (cached) { event.waitUntil(refresh.catch(() => {})); return cached; }
+      try { return await refresh; } catch (_) { return Response.error(); }
+    })());
+    return;
+  }
   if (request.mode === "navigate") {
     event.respondWith((async () => {
       try {
@@ -81,13 +94,13 @@ self.addEventListener("fetch", event => {
   if (/\.(?:js|css)$/i.test(url.pathname)) {
     event.respondWith((async () => {
       const cache = await caches.open(CACHE_NAME);
-      try {
-        const fresh = await fetch(request, {cache:"no-store"});
+      const cached = await cache.match(request);
+      const refresh = fetch(request, {cache:"no-store"}).then(async fresh => {
         if (fresh && fresh.ok) await cache.put(request, fresh.clone());
         return fresh;
-      } catch (_) {
-        return (await cache.match(request)) || Response.error();
-      }
+      });
+      if (cached) { event.waitUntil(refresh.catch(() => {})); return cached; }
+      try { return await refresh; } catch (_) { return Response.error(); }
     })());
     return;
   }
