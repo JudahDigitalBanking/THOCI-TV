@@ -176,64 +176,66 @@ async function loadSuggestedPeople(target,limit=12){
   db.from("heirs_connect_follows").select("followed_id").eq("follower_id",user.id)
  ]);
  if(profiles.error){host.textContent="Member suggestions are temporarily unavailable.";return;}
- const excluded=new Set([user.id]), reqMap=new Map();
- (requests.data||[]).forEach(r=>{const other=r.requester_id===user.id?r.recipient_id:r.requester_id;if(r.status==="pending"||r.status==="accepted")excluded.add(other);reqMap.set(other,r);});
+ const excluded=new Set([user.id]);
+ (requests.data||[]).forEach(r=>{const other=r.requester_id===user.id?r.recipient_id:r.requester_id;if(r.status==="pending"||r.status==="accepted")excluded.add(other);});
  const following=new Set((follows.data||[]).map(x=>x.followed_id));
  const people=(profiles.data||[]).filter(p=>!excluded.has(p.user_id)).slice(0,limit);
  const leaders=await leadershipMap();
- host.innerHTML=people.map(p=>'<div class="tc-card tc-person">'+personAvatar(p.user_id,p.display_name,p.avatar_url)+'<div><button type="button" class="tc-open-profile" data-open-profile="'+p.user_id+'">'+esc(p.display_name)+'</button><div class="tc-muted">'+esc(p.thoci_connect_membership_number||p.membership_number||"THOCI Member")+'</div>'+(leaders.get(p.user_id)?'<div class="tc-post-role">✦ '+esc(leaders.get(p.user_id))+'</div>':'')+'</div><button class="tc-primary" data-follow="'+p.user_id+'" data-following="'+(following.has(p.user_id)?"true":"false")+'">'+(following.has(p.user_id)?"Following":"Follow")+'</button><button class="tc-secondary" data-friend="'+p.user_id+'">Add friend</button></div>').join("")||'<p class="tc-muted">No new member suggestions right now.</p>'
+ host.innerHTML=people.map(p=>'<div class="tc-card tc-person">'+personAvatar(p.user_id,p.display_name,p.avatar_url)+'<div><button type="button" class="tc-open-profile" data-open-profile="'+p.user_id+'">'+esc(p.display_name)+'</button><div class="tc-muted">'+esc(p.thoci_connect_membership_number||p.membership_number||"THOCI Member")+'</div>'+(leaders.get(p.user_id)?'<div class="tc-post-role">✦ '+esc(leaders.get(p.user_id))+'</div>':'')+'</div><button class="tc-primary" data-follow="'+p.user_id+'" data-following="'+(following.has(p.user_id)?"true":"false")+'">'+(following.has(p.user_id)?"Following":"Follow")+'</button><button class="tc-secondary" data-friend="'+p.user_id+'">Add friend</button></div>').join("")||'<p class="tc-muted">No new member suggestions right now.</p>';
+}
+async function searchPeople(term,target){
+ const host=$(target),messageMode=target==="#tc-message-people";
+ const {data,error}=await db.from("heirs_profiles").select("user_id,display_name,thoci_connect_membership_number,membership_number,avatar_url").eq("connect_enabled",true).ilike("display_name","%"+term+"%").neq("user_id",user.id).limit(30);
+ if(error){host.textContent=error.message;return;}
+ const leaders=await leadershipMap();
+ const {data:following}=await db.from("heirs_connect_follows").select("followed_id").eq("follower_id",user.id);
+ const followingIds=new Set((following||[]).map(x=>x.followed_id));
+ host.innerHTML=(data||[]).map(p=>'<div class="tc-card tc-person">'+personAvatar(p.user_id,p.display_name,p.avatar_url)+'<div><button type="button" class="tc-open-profile" data-open-profile="'+p.user_id+'">'+esc(p.display_name)+'</button>'+(leaders.get(p.user_id)?'<div class="tc-post-role">✦ '+esc(leaders.get(p.user_id))+'</div>':'')+'<div class="tc-muted">'+esc(p.thoci_connect_membership_number||p.membership_number||"THOCI Member")+'</div></div>'+(messageMode?'<button class="tc-primary" data-chat-user="'+p.user_id+'">Message</button>':'<button class="tc-primary" data-follow="'+p.user_id+'" data-following="'+(followingIds.has(p.user_id)?"true":"false")+'">'+(followingIds.has(p.user_id)?"Following":"Follow")+'</button><button class="tc-secondary" data-friend="'+p.user_id+'">Add friend</button>')+'</div>').join("")||'<p class="tc-muted">No members found.</p>';
+}
+$("#tc-people-search").addEventListener("submit",e=>{e.preventDefault();searchPeople(new FormData(e.currentTarget).get("term"),"#tc-people-list");});
+async function handleFriendAndFollowClick(e){
+ const followButton=e.target.closest("[data-follow]");
+ const friendButton=e.target.closest("[data-friend]");
+ if(followButton){
+  const target=followButton.dataset.follow;if(!target||target===user.id)return;
+  followButton.disabled=true;
+  try{
+   const query=followButton.dataset.following==="true"
+    ?db.from("heirs_connect_follows").delete().eq("follower_id",user.id).eq("followed_id",target)
+    :db.from("heirs_connect_follows").insert({follower_id:user.id,followed_id:target});
+   const {error}=await query;if(error)throw error;
+   await Promise.all([loadRequests(),loadSuggestedPeople("#tc-friend-suggestions",20),loadSuggestedPeople("#tc-suggested-people",8)]);
+  }catch(err){alert("Follow update failed: "+err.message);}finally{followButton.disabled=false;}
+  return;
  }
  if(!friendButton)return;
- const target=friendButton.dataset.friend;
- if(!target||target===user.id)return;
- friendButton.disabled=true;
- const originalLabel=friendButton.textContent;
- friendButton.textContent="Please wait…";
+ const target=friendButton.dataset.friend;if(!target||target===user.id)return;
+ friendButton.disabled=true;const originalLabel=friendButton.textContent;friendButton.textContent="Please wait…";
  try{
-  const {data:rows,error:lookupError}=await db.from("heirs_connect_friend_requests")
-   .select("id,requester_id,recipient_id,status")
-   .or("and(requester_id.eq."+user.id+",recipient_id.eq."+target+"),and(requester_id.eq."+target+",recipient_id.eq."+user.id+")");
+  const {data:rows,error:lookupError}=await db.from("heirs_connect_friend_requests").select("id,requester_id,recipient_id,status").or("and(requester_id.eq."+user.id+",recipient_id.eq."+target+"),and(requester_id.eq."+target+",recipient_id.eq."+user.id+")");
   if(lookupError)throw lookupError;
   const existing=(rows||[]).find(r=>(r.requester_id===user.id&&r.recipient_id===target)||(r.requester_id===target&&r.recipient_id===user.id));
-  if(existing?.status==="accepted"){
-   friendButton.textContent="Friends";
-   return;
-  }
+  if(existing?.status==="accepted"){friendButton.textContent="Friends";return;}
   if(existing?.status==="pending"){
    if(existing.recipient_id===user.id){
-    const {error}=await db.from("heirs_connect_friend_requests").update({status:"accepted",updated_at:new Date().toISOString()}).eq("id",existing.id);
-    if(error)throw error;
-    friendButton.textContent="Friends";
-   }else{
-    friendButton.textContent="Request sent";
-   }
-   await loadRequests();
-   return;
+    const {error}=await db.from("heirs_connect_friend_requests").update({status:"accepted",updated_at:new Date().toISOString()}).eq("id",existing.id).eq("recipient_id",user.id).eq("status","pending");
+    if(error)throw error;friendButton.textContent="Friends";
+   }else{friendButton.textContent="Request sent";}
+   await loadRequests();return;
   }
   if(existing&&existing.requester_id===user.id&&["declined","cancelled"].includes(existing.status)){
-   const {error}=await db.from("heirs_connect_friend_requests").update({status:"pending",updated_at:new Date().toISOString()}).eq("id",existing.id);
+   const {error}=await db.from("heirs_connect_friend_requests").update({status:"pending",updated_at:new Date().toISOString()}).eq("id",existing.id).eq("requester_id",user.id);
    if(error)throw error;
   }else{
    const {error}=await db.from("heirs_connect_friend_requests").insert({requester_id:user.id,recipient_id:target});
    if(error)throw error;
   }
   friendButton.textContent="Request sent";
-  await loadRequests();
-  await Promise.all([
-   loadSuggestedPeople("#tc-friend-suggestions",20),
-   loadSuggestedPeople("#tc-suggested-people",8)
-  ]);
- }catch(err){
-  friendButton.textContent=originalLabel;
-  alert("Friend request could not be completed: "+err.message);
- }finally{
-  friendButton.disabled=false;
- }
+  await Promise.all([loadRequests(),loadSuggestedPeople("#tc-friend-suggestions",20),loadSuggestedPeople("#tc-suggested-people",8)]);
+ }catch(err){friendButton.textContent=originalLabel;alert("Friend request could not be completed: "+err.message);}
+ finally{friendButton.disabled=false;}
 }
-["#tc-people-list","#tc-friend-suggestions","#tc-suggested-people"].forEach(selector=>{
- const root=$(selector);
- if(root)root.addEventListener("click",handleFriendAndFollowClick);
-});
+["#tc-people-list","#tc-friend-suggestions","#tc-suggested-people"].forEach(selector=>{const root=$(selector);if(root)root.addEventListener("click",handleFriendAndFollowClick);});
 async function loadRequests(){const [incoming,accepted,sent,following,followers]=await Promise.all([
  db.from("heirs_connect_friend_requests").select("id,requester_id,requester:heirs_profiles!heirs_connect_friend_requests_requester_id_fkey(display_name,avatar_url)").eq("recipient_id",user.id).eq("status","pending"),
  db.from("heirs_connect_friend_requests").select("id,requester_id,recipient_id,requester:heirs_profiles!heirs_connect_friend_requests_requester_id_fkey(display_name,avatar_url),recipient:heirs_profiles!heirs_connect_friend_requests_recipient_id_fkey(display_name,avatar_url)").or("requester_id.eq."+user.id+",recipient_id.eq."+user.id).eq("status","accepted"),
