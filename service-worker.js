@@ -4,7 +4,7 @@ const APP_SHELL = [
   "./international-platform.js", "./media-library.js", "./newsletter-slides.js?v=3",
   "./linear-tv.js?v=10", "./radio-station.js?v=1.0.21", "./heirs-online-church.js?v=59",
   "./heirs-online-church.css?v=46", "./data-saver.js?v=4",
-  "./global-data-saver.js?v=1", "./free-phone-studio.js", "./live-alerts.js?v=4", "./broadcast-push.js"
+  "./global-data-saver.js?v=2", "./free-phone-studio.js", "./live-alerts.js?v=4", "./broadcast-push.js"
 ];
 self.addEventListener("message", event => {
   if (event.data?.type === "SKIP_WAITING") self.skipWaiting();
