@@ -89,14 +89,12 @@ header{background:linear-gradient(115deg,#061638,#123d7e);color:#fff;padding:22p
   });
 
   const feeds=[
-    {category:"world",name:"BBC News — World",url:"https://feeds.bbci.co.uk/news/world/rss.xml"},
-    {category:"world",name:"Al Jazeera English",url:"https://www.aljazeera.com/xml/rss/all.xml"},
-    {category:"world",name:"DW News",url:"https://rss.dw.com/xml/rss-en-all"},
-    {category:"world",name:"FRANCE 24",url:"https://www.france24.com/en/rss"},
-    {category:"africa",name:"Africanews",url:"https://www.africanews.com/feed/rss"},
-    {category:"africa",name:"UN News",url:"https://news.un.org/feed/subscribe/en/news/all/rss.xml"},
-    {category:"nigeria",name:"Google News — Nigeria",url:"https://news.google.com/rss/search?q=Nigeria&hl=en-NG&gl=NG&ceid=NG:en"},
-    {category:"business",name:"BBC News — Business",url:"https://feeds.bbci.co.uk/news/business/rss.xml"}
+    {category:"world",name:"Google News — International",url:"https://news.google.com/rss/search?q=world+news&hl=en&gl=US&ceid=US:en"},
+    {category:"world",name:"UN News",url:"https://news.un.org/feed/subscribe/en/news/all/rss.xml"},
+    {category:"africa",name:"Google News — Africa",url:"https://news.google.com/rss/search?q=Africa+news&hl=en&gl=NG&ceid=NG:en"},
+    {category:"nigeria",name:"Google News — Nigeria",url:"https://news.google.com/rss/search?q=Nigeria+news&hl=en-NG&gl=NG&ceid=NG:en"},
+    {category:"business",name:"Google News — Business",url:"https://news.google.com/rss/search?q=world+business+economy&hl=en&gl=US&ceid=US:en"},
+    {category:"africa",name:"WHO Africa",url:"https://www.afro.who.int/rss-feeds"}
   ];
   let activeCategory="all",allItems=[];
   const grid=document.getElementById("newsGrid"),status=document.getElementById("feedStatus");
@@ -128,14 +126,14 @@ header{background:linear-gradient(115deg,#061638,#123d7e);color:#fff;padding:22p
       const json=await response.json();
       if(json.status!=="ok"||!Array.isArray(json.items))throw new Error("Publisher feed unavailable");
       return json.items.slice(0,12).map(item=>({
-        category:feed.category,source:feed.name,title:cleanText(item.title).slice(0,240),
+        category:feed.category,source:(function(){const t=cleanText(item.title);const m=t.match(/\\s[-–]\\s([^\\-–]+)$/);return m?m[1].trim():feed.name;})(),title:(function(){const t=cleanText(item.title);return t.replace(/\\s[-–]\\s[^\\-–]+$/,"").slice(0,240);})(),
         description:cleanText(item.description).slice(0,180),link:safeUrl(item.link),
-        date:item.pubDate?new Date(item.pubDate).toLocaleString(): "Recently published"
+        date:item.pubDate?new Date(item.pubDate).toLocaleString(): "Recently published",publishedAt:item.pubDate?new Date(item.pubDate).getTime():0
       })).filter(x=>x.title&&x.link!=="#");
     }));
     allItems=results.flatMap(r=>r.status==="fulfilled"?r.value:[]);
     const seen=new Set();allItems=allItems.filter(x=>{const key=x.link;if(seen.has(key))return false;seen.add(key);return true;});
-    allItems.sort((a,b)=>new Date(b.date)-new Date(a.date));
+    allItems.sort((a,b)=>(b.publishedAt||0)-(a.publishedAt||0));
     if(allItems.length){sessionStorage.setItem("thoci-news-cache",JSON.stringify({time:Date.now(),items:allItems}));status.textContent="Showing "+allItems.length+" attributed headlines. Feeds refresh when you revisit or tap Refresh.";}
     else {status.textContent="The headline feeds could not be reached right now. Live channel links remain available above.";status.className="status error";}
     render();
