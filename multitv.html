@@ -215,11 +215,14 @@ async function selectStation(i){
    $('programmeTitle').textContent='MOUNT ZION FILMS • CONTINUOUS MOVIE CHANNEL';
    $('programmeDetail').textContent='Official uploads • Automatic next movie • Playlist repeats continuously';
    currentItem={id:'mount-zion-continuous-channel',title:'Mount Zion Films • Continuous Movie Channel',speaker:'OFFICIAL MOUNT ZION FILMS PLAYLIST',media_url:'https://www.youtube.com/playlist?list='+s.playlistId};
+   sharedState=await readSharedProgress(s);
+   lastSharedSeen=sharedState?.updated_at||'';
+   startSharedSync();
    const playlist='https://www.youtube-nocookie.com/embed/videoseries?list='+encodeURIComponent(s.playlistId)+'&autoplay=1&mute=0&playsinline=1&controls=1&rel=0&loop=1&playlist='+encodeURIComponent(s.playlistId);
    embed(playlist,s.title,true,s.playlistId);
    $('openSource').href=s.url;$('openSource').textContent='Open official Mount Zion channel ↗';$('openSource').hidden=false;
    $('playState').textContent='CONTINUOUS CHANNEL';
-   setStatus('Mount Zion continuous movie channel is connected to the official uploads playlist. Movies play in sequence and the playlist is set to repeat. On phones, tap Play once if the browser blocks autoplay; playback then continues automatically.');
+   setStatus('Mount Zion is synchronized across viewers using the shared channel playback position and playlist index. Devices joining late catch up to the current movie; playback advances in sequence and repeats. On phones, tap Play once if autoplay is blocked.');
    return;
   }
   if(s.abn){
