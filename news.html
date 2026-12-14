@@ -114,32 +114,52 @@ header{background:linear-gradient(115deg,#061638,#123d7e);color:#fff;padding:22p
       meta.append(date,link);card.append(source,title);if(item.description)card.append(desc);card.append(meta);grid.appendChild(card);
     });
   }
+  function renderFallback(){
+    const links=[
+      {category:"world",name:"International headlines",url:"https://news.google.com/search?q=world+news"},
+      {category:"africa",name:"Africa headlines",url:"https://news.google.com/search?q=Africa+news"},
+      {category:"nigeria",name:"Nigeria headlines",url:"https://news.google.com/search?q=Nigeria+news&hl=en-NG&gl=NG&ceid=NG:en"},
+      {category:"business",name:"Business & economy",url:"https://news.google.com/search?q=world+business+economy"}
+    ].filter(x=>activeCategory==="all"||x.category===activeCategory);
+    grid.innerHTML="";
+    links.forEach(item=>{
+      const card=document.createElement("article");card.className="news-card";
+      const label=document.createElement("div");label.className="source";label.textContent="NEWS SEARCH";
+      const title=document.createElement("h3");title.textContent=item.name;
+      const desc=document.createElement("p");desc.textContent="Open current stories from multiple publishers in Google News.";
+      const link=document.createElement("a");link.href=item.url;link.target="_blank";link.rel="noopener noreferrer";link.textContent="Browse headlines ↗";
+      card.append(label,title,desc,link);grid.appendChild(card);
+    });
+  }
   async function loadFeeds(force){
     status.textContent="Loading headlines from publishers…";status.className="status";
     const cached=!force?sessionStorage.getItem("thoci-news-cache"):null;
     if(cached){try{const data=JSON.parse(cached);if(Date.now()-data.time<10*60*1000){allItems=data.items;render();status.textContent="Headlines refreshed "+new Date(data.time).toLocaleTimeString()+" (cached for 10 minutes).";return;}}catch(_){}}
-    const results=await Promise.allSettled(feeds.map(async feed=>{
-      const api="https://api.rss2json.com/v1/api.json?rss_url="+encodeURIComponent(feed.url);
-      const response=await fetch(api,{headers:{Accept:"application/json"}});
-      if(!response.ok)throw new Error("Feed request failed");
-      const json=await response.json();
-      if(json.status!=="ok"||!Array.isArray(json.items))throw new Error("Publisher feed unavailable");
-      return json.items.slice(0,12).map(item=>({
-        category:feed.category,source:(function(){const p=cleanText(item.title).split(" - ");return p.length>1?p.pop().trim():feed.name;})(),title:(function(){const p=cleanText(item.title).split(" - ");if(p.length>1)p.pop();return p.join(" - ").slice(0,240);})(),
-        description:cleanText(item.description).slice(0,180),link:safeUrl(item.link),
-        date:item.pubDate?new Date(item.pubDate).toLocaleString(): "Recently published",publishedAt:item.pubDate?new Date(item.pubDate).getTime():0
-      })).filter(x=>x.title&&x.link!=="#");
-    }));
-    allItems=results.flatMap(r=>r.status==="fulfilled"?r.value:[]);
+    const collected=[];
+    for(const feed of feeds){
+      try{
+        const api="https://api.rss2json.com/v1/api.json?rss_url="+encodeURIComponent(feed.url);
+        const response=await fetch(api,{headers:{Accept:"application/json"}});
+        if(!response.ok)throw new Error("Feed request failed");
+        const json=await response.json();
+        if(json.status!=="ok"||!Array.isArray(json.items))throw new Error("Feed unavailable");
+        collected.push(...json.items.slice(0,12).map(item=>({
+          category:feed.category,source:(function(){const p=cleanText(item.title).split(" - ");return p.length>1?p.pop().trim():feed.name;})(),title:(function(){const p=cleanText(item.title).split(" - ");if(p.length>1)p.pop();return p.join(" - ").slice(0,240);})(),
+          description:cleanText(item.description).slice(0,180),link:safeUrl(item.link),
+          date:item.pubDate?new Date(item.pubDate).toLocaleString():"Recently published",publishedAt:item.pubDate?new Date(item.pubDate).getTime():0
+        })).filter(x=>x.title&&x.link!=="#"));
+      }catch(error){console.debug("THOCI news feed unavailable:",feed.name,error);}
+      await new Promise(resolve=>setTimeout(resolve,1100));
+    }
+    allItems=collected;
     const seen=new Set();allItems=allItems.filter(x=>{const key=x.link;if(seen.has(key))return false;seen.add(key);return true;});
     allItems.sort((a,b)=>(b.publishedAt||0)-(a.publishedAt||0));
-    if(allItems.length){sessionStorage.setItem("thoci-news-cache",JSON.stringify({time:Date.now(),items:allItems}));status.textContent="Showing "+allItems.length+" attributed headlines. Feeds refresh when you revisit or tap Refresh.";}
-    else {status.textContent="The headline feeds could not be reached right now. Live channel links remain available above.";status.className="status error";}
-    render();
+    if(allItems.length){sessionStorage.setItem("thoci-news-cache",JSON.stringify({time:Date.now(),items:allItems}));status.textContent="Showing "+allItems.length+" attributed headlines. Feeds refresh when you revisit or tap Refresh.";render();}
+    else {status.textContent="Live headline feeds are temporarily unavailable. Use these direct news searches or choose a live broadcaster above.";status.className="status error";renderFallback();}
   }
   document.getElementById("filters").addEventListener("click",e=>{
     const b=e.target.closest("button[data-category]");if(!b)return;
-    activeCategory=b.dataset.category;document.querySelectorAll("#filters .filter").forEach(x=>x.classList.toggle("active",x===b));render();
+    activeCategory=b.dataset.category;document.querySelectorAll("#filters .filter").forEach(x=>x.classList.toggle("active",x===b));if(allItems.length)render();else renderFallback();
   });
   document.getElementById("refresh").addEventListener("click",()=>loadFeeds(true));
   loadFeeds(false);
