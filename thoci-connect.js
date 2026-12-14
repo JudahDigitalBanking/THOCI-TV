@@ -285,7 +285,7 @@ async function loadGroupChat(){
 }
 $("#tc-groups-list").addEventListener("click",async e=>{
  const join=e.target.closest("[data-join-group]"),open=e.target.closest("[data-open-group]");
- if(join){join.disabled=true;const groupId=join.dataset.joinGroup;const {error}=await db.from("heirs_group_members").insert({group_id:groupId,user_id:user.id});if(error&&error.code!=="23505"){alert("Could not join group: "+error.message);join.disabled=false;return;}await loadGroups();const card=join.closest(".tc-group-card"),openButton=card?.querySelector("[data-open-group]");if(openButton){activeGroup=groupId;$("#tc-group-chat").hidden=false;await loadGroupChat();$("#tc-group-chat").scrollIntoView({behavior:"smooth",block:"start"});}return;}
+ if(join){join.disabled=true;const groupId=join.dataset.joinGroup;const {error}=await db.from("heirs_group_members").insert({group_id:groupId,user_id:user.id});if(error&&error.code!=="23505"){alert("Could not join group: "+error.message);join.disabled=false;return;}await loadGroups();const openButton=$('#tc-groups-list [data-open-group="'+groupId+'"]');if(openButton){activeGroup=groupId;$("#tc-group-chat").hidden=false;await loadGroupChat();$("#tc-group-chat").scrollIntoView({behavior:"smooth",block:"start"});}return;}
  if(open){activeGroup=open.dataset.openGroup;$("#tc-group-chat").hidden=false;$("#tc-group-chat-title").textContent=open.dataset.groupName||"THOCI Group";$("#tc-group-description").textContent=open.dataset.groupDescription||"A place to connect, encourage and grow together.";$("#tc-group-chat").scrollIntoView({behavior:"smooth",block:"start"});await loadGroupChat();}
 });
 $("#tc-group-post-form").addEventListener("submit",async e=>{
