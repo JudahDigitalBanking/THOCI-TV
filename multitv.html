@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#061638"><meta name="description" content="THOCI MultiTV — seven television channels and THOCI Radio.">
 <link rel="icon" type="image/svg+xml" href="./logo.svg">
-<title>THOCI MULTITV | Seven TV Channels + Radio</title>
+<title>THOCI MULTITV | Eight TV Channels + Radio</title>
 <style>
 :root{--navy:#061638;--navy2:#0b2857;--gold:#efc96f;--ink:#eaf0fb;--muted:#aebdd5;--line:#29466f;--panel:#0c2042;--green:#55d49a}
 *{box-sizing:border-box}body{margin:0;background:#050e20;color:var(--ink);font:15px/1.5 Inter,system-ui,Arial,sans-serif}a{color:inherit;text-decoration:none}button{font:inherit;cursor:pointer}
@@ -50,16 +50,16 @@ header{background:linear-gradient(110deg,#061638,#123a77);border-bottom:1px soli
 <body>
 <div class="topline">THE HEIRS OF CHRIST INTERNATIONAL <b>• RAISING HEIRS • TAKING NATIONS</b></div>
 <header>
-<a class="brand" href="./index.html"><img src="./logo.svg" alt="THOCI crest"><span><strong>THOCI MULTITV</strong><small>7 TELEVISION CHANNELS • 1 RADIO STATION</small></span></a>
+<a class="brand" href="./index.html"><img src="./logo.svg" alt="THOCI crest"><span><strong>THOCI MULTITV</strong><small>8 TELEVISION CHANNELS • 1 RADIO STATION</small></span></a>
 <div class="head-actions"><a href="./index.html">THOCI TV Home</a><a class="gold" href="./index.html#radio">♫ Open THOCI Radio</a></div>
 </header>
 <main class="wrap">
-<section class="intro"><div><div class="eyebrow">YOUR CHRISTIAN TELEVISION NETWORK</div><h1>One Network. Seven Stations.</h1><p>Choose a station from the channel guide and watch THOCI programmes, worship, teaching, films, documentaries and international news in one place.</p></div><div class="livebadge"><i></i> THOCI MULTITV CHANNEL GUIDE</div></section>
+<section class="intro"><div><div class="eyebrow">YOUR CHRISTIAN TELEVISION NETWORK</div><h1>One Network. Eight TV Channels + Radio.</h1><p>Choose a station from the channel guide and watch THOCI programmes, worship, teaching, films, documentaries and international news in one place.</p></div><div class="livebadge"><i></i> THOCI MULTITV CHANNEL GUIDE</div></section>
 <div class="stationbar" id="stationbar" aria-label="THOCI MultiTV channel selector"></div>
 <div class="layout">
 <section>
 <div class="screen-wrap">
-<div class="screen" id="screen"><div class="prayer-overlay"><b>THOCI PRAYER LINE</b>0700-7000-566</div><img class="watermark" src="./logo.svg" alt="THOCI"><div class="empty"><img src="./logo.svg" alt=""><h2>WELCOME TO THOCI MULTITV</h2><p>Select one of the seven TV channels below to begin. Published programmes are loaded from the existing THOCI TV media library.</p></div></div>
+<div class="screen" id="screen"><div class="prayer-overlay"><b>THOCI PRAYER LINE</b>0700-7000-566</div><img class="watermark" src="./logo.svg" alt="THOCI"><div class="empty"><img src="./logo.svg" alt=""><h2>WELCOME TO THOCI MULTITV</h2><p>Select one of the eight TV channels below or THOCI Radio to begin.</p></div></div>
 <div class="ad-ticker" aria-label="THOCI ministry information"><strong>THOCI • PRAYER LINE</strong><div class="ticker-track">THE HEIRS OF CHRIST INTERNATIONAL • RAISING HEIRS • TAKING NATIONS • PRAYER LINE: 0700-7000-566 • WHATSAPP PRAYER &amp; COUNSELLING: +234 810 158 9945 • PRAYER LINE: 0700-7000-566 •</div></div><div class="player-meta"><div><small id="stationLabel">THOCI MULTITV • CHANNEL GUIDE</small><h2 id="programmeTitle">Choose your station</h2><p id="programmeDetail">Raising Heirs • Taking Nations</p></div><div class="livebadge"><i></i><span id="playState">READY</span></div></div>
 <div class="controls"><button id="previous">◀ Previous</button><button id="play" class="primary">▶ Play</button><button id="next">Next ▶</button><button id="fullscreen">⛶ Full Screen</button><a id="openSource" href="#" target="_blank" rel="noopener" hidden>Open source ↗</a></div>
 <div id="status" role="status">Connecting to THOCI programme library…</div>
@@ -69,7 +69,7 @@ header{background:linear-gradient(110deg,#061638,#123a77);border-bottom:1px soli
 </section>
 <aside class="sidebar">
 <div class="box"><h3>Channel Guide</h3><div class="guide" id="guide"></div></div>
-<div class="box"><h3>Broadcast Information</h3><p class="source-note">THOCI TV programmes are loaded from the existing published THOCI media library. A channel with no published media will show a clear station message instead of playing unrelated content. Channel 6 carries Al Jazeera English live news from its official live stream. The broadcaster controls the live feed and its availability.</p></div>
+<div class="box"><h3>Broadcast Information</h3><p class="source-note">THOCI TV programmes are loaded from the existing published THOCI media library. Channel 6 carries Al Jazeera English live news. Channel 8, Christian Movie Channel 2, uses the ABN Bible Movies player linked from ABN’s official website. External live feeds depend on the broadcaster’s availability and embedding permissions.</p></div>
 <div class="box"><h3>THOCI Radio</h3><p>THOCI Radio is integrated into the channel lineup above. Select the Radio station to listen without leaving MultiTV.</p></div>
 </aside>
 </div>
@@ -87,6 +87,7 @@ const stations=[
  {id:'thoci5',name:'Documentary Channel',title:'Christian Documentaries',icon:'🎞',terms:['documentaries','bibleproject series library']},
  {id:'thoci6',name:'International News Channel',title:'Al Jazeera English • Live International News',icon:'🌍',news:true},
  {id:'presenters',name:'Solution Hour & Live Presenters Channel',title:'Solution Hour & Presenters Live Studio',icon:'🎙',terms:['solution hour'],presenters:true},
+ {id:'abnmovies',name:'Christian Movie Channel 2',title:'ABN Bible Movies • International Live Channel',icon:'🎬',abn:true},
  {id:'radio',name:'THOCI Radio',title:'Christian Radio',icon:'📻',radio:true}
 ];
 let active=0,items=[],index=0,media=null,liveUrl=null,radioUrl=null,currentItem=null,ytPlayer=null,progressTimer=null,sharedPollTimer=null,scheduledMoviePollTimer=null,lastSharedWrite=0,lastSharedSeen='',scheduledMovieId=null,movieLibraryItems=[];const RESUME_KEY='thoci_multitv_progress_v2';let resumeState=null,sharedState=null;function getProgress(item){try{return JSON.parse(localStorage.getItem(RESUME_KEY)||'{}')[String(item.id||item.media_url)]||{position:0,playlistIndex:0}}catch(_){return{position:0,playlistIndex:0}}}function saveProgress(item,position,playlistIndex=0){if(!item)return;const pos=Math.max(0,Number(position)||0);try{const all=JSON.parse(localStorage.getItem(RESUME_KEY)||'{}');all[String(item.id||item.media_url)]={position:pos,playlistIndex:Math.max(0,Number(playlistIndex)||0)};all._stationState={station:stations[active]?.id,index:index,media_url:item.media_url};localStorage.setItem(RESUME_KEY,JSON.stringify(all))}catch(_){}if(!item.starts_at&&Date.now()-lastSharedWrite>7000){lastSharedWrite=Date.now();writeSharedProgress(item,pos).catch(()=>{});}}
@@ -138,6 +139,7 @@ const ALJAZEERA_YOUTUBE='https://www.youtube.com/@aljazeeraenglish';
 async function selectStation(i){
  if(scheduledMoviePollTimer){clearInterval(scheduledMoviePollTimer);scheduledMoviePollTimer=null;}scheduledMovieId=null;movieLibraryItems=[];stopSharedSync();active=i;items=[];index=0;paintSelectors();clearPlayer();const s=stations[i];$('stationLabel').textContent=s.name+' • '+s.title;$('programmeTitle').textContent=s.title;$('programmeDetail').textContent='THE HEIRS OF CHRIST INTERNATIONAL';
  if(s.radio){await loadRadioStation();return;}
+ if(s.abn){$('stationLabel').textContent='THOCI 8 • CHRISTIAN MOVIE CHANNEL 2';$('programmeTitle').textContent='ABN BIBLE MOVIES • INTERNATIONAL';$('programmeDetail').textContent='Live Christian movies from Aramaic Broadcasting Network';embed('https://vidmgr.abnvideos.com/embed/abnbiblemovies','ABN Bible Movies • Christian Movie Channel 2');$('openSource').href='https://www.abnsat.com/english';$('openSource').textContent='ABN Official Website ↗';$('openSource').hidden=false;$('playState').textContent='LIVE CHANNEL';setStatus('Opening the ABN Bible Movies live player linked from ABN’s official website. The programme schedule is controlled by ABN.');return;}
  if(s.presenters){liveUrl=await loadLiveSetting();if(liveUrl&&source(liveUrl)){const t=source(liveUrl);if(t.kind==='youtube'){embed('https://www.youtube-nocookie.com/embed/'+encodeURIComponent(t.id)+'?autoplay=1','THOCI Presenters Live Studio');$('programmeTitle').textContent='THOCI Presenters Live Studio';$('programmeDetail').textContent='Live presenter broadcast';$('playState').textContent='LIVE NOW';setStatus('The current THOCI live broadcast is available on the dedicated presenters channel.');return;}if(['video','hls'].includes(t.kind)){items=[{title:'THOCI Presenters Live Studio',speaker:'Live presenter broadcast',media_url:liveUrl}];playItem(0);setStatus('The current THOCI live broadcast is available on the dedicated presenters channel.');return;}}try{items=await loadLibrary(s);if(items.length){sharedState=await readSharedProgress(s);lastSharedSeen=sharedState?.updated_at||'';startSharedSync();const sharedIndex=sharedState?items.findIndex(x=>x.media_url===sharedState.media_url):-1;playItem(sharedIndex>=0?sharedIndex:0);setStatus('Solution Hour loaded '+items.length+' programmes with shared playback position. The live presenter feed takes priority whenever a broadcast is active.');return;}}catch(e){setStatus(e.message||'Could not load Solution Hour.',true);}showEmpty('THOCI Presenters & Live Studio','The channel is ready for the next presenter broadcast. Solution Hour programmes will also appear here when published.');setStatus('Waiting for a live presenter broadcast or published Solution Hour programme.');return;}
  if(s.news){$('stationLabel').textContent='THOCI 6 • AL JAZEERA ENGLISH';$('programmeTitle').textContent='AL JAZEERA • LIVE WORLD NEWS';$('programmeDetail').textContent='Official Al Jazeera English live broadcast';embed('https://www.youtube-nocookie.com/embed/'+encodeURIComponent(ALJAZEERA_LIVE_VIDEO)+'?rel=0&autoplay=1','Al Jazeera English live news');$('openSource').href=ALJAZEERA_LIVE_PAGE;$('openSource').textContent='Al Jazeera Live ↗';$('openSource').hidden=false;$('playState').textContent='LIVE NEWS';setStatus('Connected to Al Jazeera English’s official live stream. New live coverage appears through the broadcaster’s ongoing feed.');return;}
  try{
