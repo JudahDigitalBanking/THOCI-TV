@@ -65,7 +65,7 @@ self.addEventListener("fetch", event => {
         const isMultiTvPage = url.pathname.endsWith("/multitv.html");
         const cached = isTvPage
           ? (await caches.match("./tv.html"))
-          : (isNewsPage ? (await caches.match("./news.html")) : ((await caches.match("./index.html")) || (await caches.match("./"))));
+          : (isNewsPage ? (await caches.match("./news.html")) : (isMultiTvPage ? (await caches.match("./multitv.html")) : ((await caches.match("./index.html")) || (await caches.match("./")))));
         if (url.pathname.endsWith("/tv.html") || url.pathname.endsWith("/connect.html") || url.pathname.endsWith("/news.html") || url.pathname.endsWith("/multitv.html")) return cached || Response.error();
         return await addChurchAssets(cached);
       }
