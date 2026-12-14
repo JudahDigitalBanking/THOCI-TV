@@ -1,6 +1,6 @@
-const CACHE_NAME = "thoci-tv-shell-v94";
+const CACHE_NAME = "thoci-tv-shell-v95";
 const APP_SHELL = [
-  "./", "./index.html", "./news.html", "./thoci-portals.js?v=20261210-5", "/tv.html", "./manifest.webmanifest", "./logo.svg",
+  "./", "./index.html", "./news.html", "./multitv.html", "./thoci-portals.js?v=20261210-5", "/tv.html", "./manifest.webmanifest", "./logo.svg",
   "./international-platform.js", "./media-library.js", "./newsletter-slides.js?v=3",
   "./linear-tv.js?v=10", "./radio-station.js?v=1.0.21", "./heirs-online-church.js?v=59",
   "./heirs-online-church.css?v=46", "./data-saver.js?v=4",
@@ -54,17 +54,19 @@ self.addEventListener("fetch", event => {
           const cache = await caches.open(CACHE_NAME);
           const isTvPage = url.pathname.endsWith("/tv.html");
           const isNewsPage = url.pathname.endsWith("/news.html");
-          cache.put(isTvPage ? "./tv.html" : (isNewsPage ? "./news.html" : "./index.html"), fresh.clone());
+          const isMultiTvPage = url.pathname.endsWith("/multitv.html");
+          cache.put(isTvPage ? "./tv.html" : (isNewsPage ? "./news.html" : (isMultiTvPage ? "./multitv.html" : "./index.html")), fresh.clone());
         }
-        if (url.pathname.endsWith("/tv.html") || url.pathname.endsWith("/connect.html") || url.pathname.endsWith("/news.html")) return fresh;
+        if (url.pathname.endsWith("/tv.html") || url.pathname.endsWith("/connect.html") || url.pathname.endsWith("/news.html") || url.pathname.endsWith("/multitv.html")) return fresh;
         return await addChurchAssets(fresh);
       } catch (_) {
         const isTvPage = url.pathname.endsWith("/tv.html");
         const isNewsPage = url.pathname.endsWith("/news.html");
+        const isMultiTvPage = url.pathname.endsWith("/multitv.html");
         const cached = isTvPage
           ? (await caches.match("./tv.html"))
           : (isNewsPage ? (await caches.match("./news.html")) : ((await caches.match("./index.html")) || (await caches.match("./"))));
-        if (url.pathname.endsWith("/tv.html") || url.pathname.endsWith("/connect.html") || url.pathname.endsWith("/news.html")) return cached || Response.error();
+        if (url.pathname.endsWith("/tv.html") || url.pathname.endsWith("/connect.html") || url.pathname.endsWith("/news.html") || url.pathname.endsWith("/multitv.html")) return cached || Response.error();
         return await addChurchAssets(cached);
       }
     })());
