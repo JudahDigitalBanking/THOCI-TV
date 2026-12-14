@@ -1,4 +1,4 @@
-const CACHE_NAME = "thoci-tv-shell-v98";
+const CACHE_NAME = "thoci-tv-shell-v99";
 const APP_SHELL = [
   "./", "./index.html", "./news.html", "./multitv.html", "./thoci-portals.js?v=20261210-5", "/tv.html", "./manifest.webmanifest", "./logo.svg",
   "./international-platform.js", "./media-library.js", "./newsletter-slides.js?v=3",
@@ -12,7 +12,13 @@ self.addEventListener("message", event => {
 self.addEventListener("install", event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
-    await cache.addAll(APP_SHELL);
+    // Warm each shell asset independently. A single optional/missing asset
+    // must never abort the whole service-worker install and leave the app
+    // stuck on an older worker or a broken offline cache.
+    await Promise.all(APP_SHELL.map(async path => {
+      try { await cache.add(path); }
+      catch (error) { console.warn("THOCI optional shell asset skipped:", path, error); }
+    }));
     await self.skipWaiting();
   })());
 });
