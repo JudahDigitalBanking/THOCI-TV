@@ -42,7 +42,8 @@ header{background:linear-gradient(110deg,#061638,#123a77);border-bottom:1px soli
 .ad-ticker:hover .ticker-track{animation-play-state:paused}
 @keyframes thociTicker{from{transform:translateX(100vw)}to{transform:translateX(-100%)}}
 .screen .watermark{animation:thociLogoOrbit 18s linear infinite}
-.screen .prayer-overlay{position:absolute;z-index:7;top:10px;left:10px;max-width:calc(100% - 82px);padding:6px 10px;border:1px solid #efc96f;border-radius:7px;background:#061638ed;color:#fff;font-size:clamp(9px,1.2vw,12px);font-weight:950;letter-spacing:.04em;line-height:1.25;box-shadow:0 3px 12px #0008;pointer-events:none}.screen .prayer-overlay b{color:#efc96f;display:block;font-size:.82em;letter-spacing:.12em}.screen .onair-lowerthird{position:absolute;z-index:6;left:0;right:0;bottom:0;min-height:30px;display:flex;align-items:center;gap:10px;overflow:hidden;background:linear-gradient(90deg,#061638ed,#0b2857e8);border-top:2px solid #efc96f;padding:5px 10px;color:#fff;font-size:11px;font-weight:900;pointer-events:none}.screen .onair-lowerthird img{width:24px;height:24px;object-fit:contain;flex:0 0 auto}.screen .onair-lowerthird span{white-space:nowrap;min-width:max-content;animation:thociTicker 24s linear infinite}.screen .now-showing{position:absolute;z-index:8;left:9px;bottom:43px;max-width:min(68%,290px);padding:5px 8px;border-left:2px solid #efc96f;border-radius:0 5px 5px 0;background:rgba(3,12,29,.88);color:#fff;font-size:10px;line-height:1.25;box-shadow:0 2px 8px #0008;pointer-events:none}.screen .now-showing b{display:block;margin-bottom:2px;color:#efc96f;font-size:8px;font-weight:900;letter-spacing:.13em}.screen .now-showing span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:800}@media(max-width:620px){.screen .now-showing{left:6px;bottom:37px;max-width:70%;padding:4px 6px;font-size:9px}.screen .now-showing b{font-size:7px}}
+.screen .prayer-overlay{position:absolute;z-index:7;top:10px;left:10px;max-width:calc(100% - 82px);padding:6px 10px;border:1px solid #efc96f;border-radius:7px;background:#061638ed;color:#fff;font-size:clamp(9px,1.2vw,12px);font-weight:950;letter-spacing:.04em;line-height:1.25;box-shadow:0 3px 12px #0008;pointer-events:none}.screen .prayer-overlay b{color:#efc96f;display:block;font-size:.82em;letter-spacing:.12em}.screen .onair-lowerthird{position:absolute;z-index:6;left:0;right:0;bottom:0;min-height:30px;display:flex;align-items:center;gap:10px;overflow:hidden;background:linear-gradient(90deg,#061638ed,#0b2857e8);border-top:2px solid #efc96f;padding:5px 10px;color:#fff;font-size:11px;font-weight:900;pointer-events:none}.screen .onair-lowerthird img{width:24px;height:24px;object-fit:contain;flex:0 0 auto}.screen .onair-lowerthird span{white-space:nowrap;min-width:max-content;animation:thociTicker 24s linear infinite}.screen .premiere-notice{position:absolute;z-index:9;left:9px;right:9px;bottom:45px;padding:9px 11px;border:1px solid #efc96f;border-left:4px solid #efc96f;border-radius:8px;background:linear-gradient(110deg,rgba(5,18,43,.96),rgba(13,45,88,.94));box-shadow:0 4px 16px #0009;color:#fff;pointer-events:none}.screen .premiere-notice b{display:block;color:#efc96f;font-size:9px;letter-spacing:.13em}.screen .premiere-notice strong{display:block;margin:3px 0;font: bold 15px Georgia;line-height:1.2}.screen .premiere-notice span{display:block;color:#d5e2f5;font-size:10px;font-weight:800}@media(max-width:620px){.screen .premiere-notice{left:6px;right:6px;bottom:38px;padding:6px 8px}.screen .premiere-notice strong{font-size:12px}.screen .premiere-notice span{font-size:9px}}
+.screen .now-showing{position:absolute;z-index:8;left:9px;bottom:43px;max-width:min(68%,290px);padding:5px 8px;border-left:2px solid #efc96f;border-radius:0 5px 5px 0;background:rgba(3,12,29,.88);color:#fff;font-size:10px;line-height:1.25;box-shadow:0 2px 8px #0008;pointer-events:none}.screen .now-showing b{display:block;margin-bottom:2px;color:#efc96f;font-size:8px;font-weight:900;letter-spacing:.13em}.screen .now-showing span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:800}@media(max-width:620px){.screen .now-showing{left:6px;bottom:37px;max-width:70%;padding:4px 6px;font-size:9px}.screen .now-showing b{font-size:7px}}
 @keyframes thociLogoOrbit{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.brand img,.screen .watermark,.ticker-track{animation:none!important}}
 </style>
@@ -184,6 +185,8 @@ async function loadRadioStation(){
 
 async function selectStation(i){
  if(scheduledMoviePollTimer){clearInterval(scheduledMoviePollTimer);scheduledMoviePollTimer=null;}scheduledMovieId=null;movieLibraryItems=[];stopSharedSync();active=i;items=[];index=0;paintSelectors();clearPlayer();const s=stations[i];$('stationLabel').textContent=s.name+' • '+s.title;$('programmeTitle').textContent=s.title;$('programmeDetail').textContent='THE HEIRS OF CHRIST INTERNATIONAL';
+ if(upcomingPremiereTimer){clearInterval(upcomingPremiereTimer);upcomingPremiereTimer=null;}upcomingPremiereId=null;
+ if(s.judah){refreshUpcomingPremiere();upcomingPremiereTimer=setInterval(refreshUpcomingPremiere,30000);}
  if(s.radio){await loadRadioStation();return;}
  if(s.externalLive){
   $('stationLabel').textContent='THOCI '+(i+1)+' • '+s.name.toUpperCase();
@@ -228,6 +231,32 @@ async function selectStation(i){
   items=await loadLibrary(s);if(!items.length){showEmpty(s.title,'No matching published programmes were found for this station yet. Add and publish videos in the THOCI TV dashboard under the matching playlist category: '+s.terms.join(', ')+'.');setStatus(s.name+' is online, but its programme library is awaiting matching published media.',true);return;}sharedState=await readSharedProgress(s);lastSharedSeen=sharedState?.updated_at||'';startSharedSync();
   if(s.movies){movieLibraryItems=items.slice();scheduledMoviePollTimer=setInterval(checkScheduledMovie,30000);try{const scheduled=await loadScheduledMovie();if(scheduled){items=[{id:scheduled.id,title:scheduled.title,speaker:scheduled.presenter||'THOCI TV • Scheduled Movie Premiere',media_url:scheduled.media_url,starts_at:scheduled.starts_at,ends_at:scheduled.ends_at,isScheduledMovie:true}];playItem(0);setStatus('SCHEDULED MOVIE ON AIR: '+scheduled.title+'. Playback is aligned to the published broadcast start time so every viewer joining during the showing meets the film in progress.');return;}}catch(e){setStatus('The scheduled movie calendar could not be checked; continuing with the movie library.',true);}}const saved=resumeState&&resumeState.station===s.id?resumeState:null,sharedIndex=sharedState?items.findIndex(x=>x.media_url===sharedState.media_url):-1;playItem(sharedIndex>=0?sharedIndex:(saved&&items[saved.index]&&items[saved.index].media_url===saved.media_url?saved.index:0));setStatus(s.name+' loaded '+items.length+' published programme(s). Playback position is shared with other viewers.');
  }catch(e){showEmpty(s.title,'The programme library could not be reached right now. Check the internet connection and try again.');setStatus(e.message||'Could not load the station.',true);}
+}
+let upcomingPremiereTimer=null,upcomingPremiereId=null;
+async function loadUpcomingPremiere(){
+ const now=new Date().toISOString();
+ const p=new URLSearchParams({select:'id,title,presenter,category,media_url,starts_at,ends_at,description,published',published:'eq.true',category:'ilike.*movie*',starts_at:'gt.'+now,order:'starts_at.asc',limit:'10'});
+ const r=await fetch(BASE+'thoci_broadcast_schedule?'+p,{headers:{apikey:KEY,Accept:'application/json'}});
+ if(!r.ok)throw new Error('Premiere schedule unavailable ('+r.status+')');
+ const rows=await r.json();
+ return rows.filter(x=>Number.isFinite(Date.parse(x.starts_at))&&source(x.media_url)).sort((a,b)=>Date.parse(a.starts_at)-Date.parse(b.starts_at))[0]||null;
+}
+function showUpcomingPremiere(event){
+ const old=$('screen').querySelector('.premiere-notice');if(old)old.remove();
+ upcomingPremiereId=event?String(event.id):null;
+ if(!event||!stations[active]?.judah)return;
+ const card=document.createElement('div');card.className='premiere-notice';
+ const when=new Date(event.starts_at);
+ const date=when.toLocaleString('en-NG',{timeZone:'Africa/Lagos',weekday:'short',day:'numeric',month:'short',hour:'numeric',minute:'2-digit',hour12:true});
+ const heading=document.createElement('b');heading.textContent='COMING UP • MOVIE PREMIERE';
+ const title=document.createElement('strong');title.textContent=event.title||'Upcoming THOCI Movie Premiere';
+ const time=document.createElement('span');time.textContent='Premiere: '+date+' (WAT)';
+ card.append(heading,title,time);$('screen').append(card);
+}
+async function refreshUpcomingPremiere(){
+ if(!stations[active]?.judah)return;
+ try{const event=await loadUpcomingPremiere();showUpcomingPremiere(event);}
+ catch(e){setStatus('Judah One Channel is playing. The upcoming premiere schedule could not be checked just now.',true);}
 }
 let movieScheduleCheckBusy=false;setInterval(async()=>{if(stations[active]?.movies&&!movieScheduleCheckBusy){movieScheduleCheckBusy=true;try{const scheduled=await loadScheduledMovie();if(scheduled&&currentItem?.id!==scheduled.id){items=[{id:scheduled.id,title:scheduled.title,speaker:scheduled.presenter||'THOCI TV • Scheduled Movie Premiere',media_url:scheduled.media_url,starts_at:scheduled.starts_at,ends_at:scheduled.ends_at,isScheduledMovie:true}];playItem(0);setStatus('SCHEDULED MOVIE NOW ON AIR: '+scheduled.title+'. All viewers are aligned to the same programme start.');}else if(!scheduled&&currentItem?.isScheduledMovie){selectStation(active);}}catch(_){}finally{movieScheduleCheckBusy=false;}}},20000);
 $('previous').addEventListener('click',()=>{if(items.length)playItem(index-1);});
