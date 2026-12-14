@@ -80,13 +80,13 @@ header{background:linear-gradient(110deg,#061638,#123a77);border-bottom:1px soli
 const BASE='https://jqvwvayrjmwphgpdnrbm.supabase.co/rest/v1/',KEY='sb_publishable_SH1gmg8dVbIFYZmiYeIDQA_ZLg8DnzP';
 const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const stations=[
- {id:'thoci1',name:'THOCI 1',title:'Live Worship',icon:'✦',terms:['worship','praise','prayer'],live:true},
- {id:'thoci2',name:'THOCI 2',title:'Word Encounter',icon:'📖',terms:['word encounter','teaching','sermon','preaching']},
- {id:'thoci3',name:'THOCI 3',title:'Christian Movies',icon:'🎬',terms:['movie','film','drama','cinema']},
- {id:'thoci4',name:'THOCI 4',title:'Gospel Music',icon:'♫',terms:['gospel music','music','gospel songs','worship songs']},
- {id:'thoci5',name:'THOCI 5',title:'Christian Documentaries',icon:'🎞',terms:['documentary','documentaries','bible history','fathers of faith']},
+ {id:'thoci1',name:'THOCI 1',title:'Live Worship & Intercession',icon:'✦',terms:['prayer & intercessions'],live:true},
+ {id:'thoci2',name:'JUDAH ONE Channel',title:'Apostle Professor Judah One • Teachings & Revelation',icon:'📖',terms:['judah one channel'],judah:true},
+ {id:'thoci3',name:'THOCI 3',title:'Christian Movies',icon:'🎬',terms:['movies','nigerian christian films']},
+ {id:'thoci4',name:'THOCI 4',title:'Gospel Music',icon:'♫',terms:['gospel music']},
+ {id:'thoci5',name:'THOCI 5',title:'Christian Documentaries',icon:'🎞',terms:['documentaries','bibleproject series library']},
  {id:'thoci6',name:'THOCI 6',title:'International News',icon:'🌍',news:true},
- {id:'presenters',name:'THOCI 7',title:'Presenters & Live Studio',icon:'🎙',presenters:true},
+ {id:'presenters',name:'THOCI 7',title:'Solution Hour & Presenters Live Studio',icon:'🎙',terms:['solution hour'],presenters:true},
  {id:'radio',name:'THOCI Radio',title:'Christian Radio',icon:'📻',radio:true}
 ];
 let active=0,items=[],index=0,media=null,liveUrl=null,radioUrl=null;const RESUME_KEY='thoci_multitv_resume_v1';let resumeState=null;
@@ -115,7 +115,7 @@ function paintQueue(){
  $('queue').innerHTML=items.length?items.map((v,i)=>'<div class="item"><b>'+(i===index?'▶ ON AIR • ':'')+esc(v.title||'Untitled programme')+'</b><span>'+(v.speaker?esc(v.speaker)+' • ':'')+(i===index?'Now selected':'Programme '+(i+1))+'</span><button data-play-index="'+i+'" style="margin-top:5px;border:0;background:none;color:#efc96f;padding:0;font-size:11px;font-weight:900">Play programme →</button></div>').join(''):'<p>No published programmes are currently assigned to this channel.</p>';
  $('queue').querySelectorAll('[data-play-index]').forEach(b=>b.addEventListener('click',()=>playItem(Number(b.dataset.playIndex))));
 }
-function matches(item,station){const category=String(item.playlist_category||'').toLowerCase(),title=String(item.title||'').toLowerCase();return station.terms.some(t=>category.includes(t)||title.includes(t));}
+function matches(item,station){const category=String(item.playlist_category||'').toLowerCase(),title=String(item.title||'').toLowerCase(),speaker=String(item.speaker||'').toLowerCase();if(station.judah)return category.includes('judah one channel')||speaker.includes('apostle judah one');return station.terms.some(t=>category.includes(t)||title.includes(t));}
 async function loadLibrary(station){
  setStatus('Loading '+station.title+' from the THOCI TV published media library…');
  const params=new URLSearchParams({select:'id,title,speaker,media_url,created_at,published,playlist_category',published:'eq.true',order:'created_at.asc',limit:'200'});
