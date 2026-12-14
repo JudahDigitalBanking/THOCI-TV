@@ -32,11 +32,14 @@ function ensureYoutubeApi(){
  return youtubeApiPromise;
 }
 function advanceAfterEnd(){if(scheduledItemId&&scheduledQueueLoop&&items.length){play((index+1)%items.length);return;}if(scheduledItemId){completedScheduledIds.add(scheduledItemId);scheduledItemId=null;scheduledQueueLoop=false;if(channels.length){status("Scheduled programme finished. Returning to the continuous THOCI TV channel playlist.");selectChannel(0);}else{status("Scheduled programme finished. No further published programmes are available.");}return;}play(index+1)}
-// Official Damilola Mike-Bamiloye / Mount Zion Films uploads playlist. It is embedded in YouTube's player; new uploads are added by the channel owner and appear automatically. This is a continuous playlist channel, not a THOCI-owned rebroadcast or a claim of a live feed.
-const CURATED=[{id:"mount-zion-television",title:"MOUNT ZION TELEVISION • Official Mount Zion Films playlist",speaker:"MOUNT ZION FILMS",media_url:"https://www.youtube.com/playlist?list=UUGyPHwlkRV_Ai7aLRXpXJow",playlist_category:"MOUNT ZION TELEVISION • 24/7 CHRISTIAN MOVIE CHANNEL"}];
+// Official Damilola Mike-Bamiloye / Mount Zion Films uploads playlist, embedded directly from the creator's YouTube channel.
+const CURATED=[{id:"mount-zion-television",title:"Mount Zion Films • Official Christian Movie Playlist",speaker:"MOUNT ZION FILMS",media_url:"https://www.youtube.com/playlist?list=UUGyPHwlkRV_Ai7aLRXpXJow",playlist_category:"Christian Movie Channel Nigeria"}];
 function buildChannels(rows){
  const map=new Map();
- rows.concat(CURATED).forEach(v=>{const cat=(v.playlist_category||"THOCI General").trim();if(!map.has(cat))map.set(cat,[]);map.get(cat).push(v)});
+ const yorubaChristian=rows.filter(v=>/christian/i.test(v.playlist_category||"")&&/yoruba/i.test(v.playlist_category||""));
+ const otherRows=rows.filter(v=>!(/christian/i.test(v.playlist_category||"")&&/yoruba/i.test(v.playlist_category||"")));
+ otherRows.forEach(v=>{const cat=(v.playlist_category||"THOCI General").trim();if(!map.has(cat))map.set(cat,[]);map.get(cat).push(v)});
+ if(yorubaChristian.length||CURATED.length)map.set("Christian Movie Channel Nigeria",CURATED);
  const advert=rows.find(v=>/Apostle Professor Judah One Welcomes You/i.test(v.title||"")&&source(v.media_url)?.kind==="video");
  const mainContent=rows.filter(v=>!advert||v.id!==advert.id);
  const mainPlaylist=mainContent.flatMap(v=>advert?[v,advert]:[v]);
