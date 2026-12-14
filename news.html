@@ -126,7 +126,7 @@ header{background:linear-gradient(115deg,#061638,#123d7e);color:#fff;padding:22p
       const json=await response.json();
       if(json.status!=="ok"||!Array.isArray(json.items))throw new Error("Publisher feed unavailable");
       return json.items.slice(0,12).map(item=>({
-        category:feed.category,source:(function(){const t=cleanText(item.title);const m=t.match(/\\s[-–]\\s([^\\-–]+)$/);return m?m[1].trim():feed.name;})(),title:(function(){const t=cleanText(item.title);return t.replace(/\\s[-–]\\s[^\\-–]+$/,"").slice(0,240);})(),
+        category:feed.category,source:(function(){const p=cleanText(item.title).split(" - ");return p.length>1?p.pop().trim():feed.name;})(),title:(function(){const p=cleanText(item.title).split(" - ");if(p.length>1)p.pop();return p.join(" - ").slice(0,240);})(),
         description:cleanText(item.description).slice(0,180),link:safeUrl(item.link),
         date:item.pubDate?new Date(item.pubDate).toLocaleString(): "Recently published",publishedAt:item.pubDate?new Date(item.pubDate).getTime():0
       })).filter(x=>x.title&&x.link!=="#");
