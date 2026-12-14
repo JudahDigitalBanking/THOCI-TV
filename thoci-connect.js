@@ -77,7 +77,7 @@ async function uploadMedia(file,kind){
 function profileMediaUrl(value){if(!value)return null;if(/^https?:\/\//i.test(value))return value;return db.storage.from("thoci-connect-media").getPublicUrl(value).data.publicUrl;}
 function personAvatar(id,name,value){
  const url=profileMediaUrl(value),fallback=esc(initials(name));
- return '<button type="button" class="tc-avatar tc-person-avatar" data-open-profile="'+esc(id)+'" aria-label="View '+esc(name||"THOCI member")+' profile picture">'+(url?'<img src="'+esc(url)+'" alt="'+esc(name||"Profile picture")+'" loading="lazy" onerror="this.remove();this.parentElement.textContent=\\''+fallback+'\\'">':fallback)+'</button>';
+ return '<button type="button" class="tc-avatar tc-person-avatar" data-open-profile="'+esc(id)+'" aria-label="View '+esc(name||"THOCI member")+' profile picture">'+(url?'<img src="'+esc(url)+'" alt="'+esc(name||"Profile picture")+'" loading="lazy">':fallback)+'</button>';
 }
 function switchView(v){if(!["feed","stories","friends","messages","notifications","groups","pages","profile","live"].includes(v))v="feed";currentView=v;try{localStorage.setItem("thoci-connect-current-view",v);sessionStorage.setItem("thoci-connect-current-view",v);}catch(_){};$$(".tc-view").forEach(x=>x.classList.toggle("active",x.id==="view-"+v));$$(".tc-nav").forEach(x=>x.classList.toggle("active",x.dataset.view===v));$$(".tc-bottom-nav [data-mobile-view]").forEach(x=>x.classList.toggle("active",x.dataset.mobileView===v));$("#tc-mobile-view").value=v;({feed:loadFeed,stories:loadStories,friends:()=>{loadRequests();loadSuggestedPeople("#tc-friend-suggestions",20);},messages:()=>{if(activeChat)loadChat();},notifications:loadNotifications,groups:loadGroups,pages:loadPages,profile:loadProfile,live:loadLive})[v]?.();}
 async function refreshIdentity(){const {data,error}=await db.from("heirs_profiles").select("*").eq("user_id",user.id).maybeSingle();if(error)throw error;profile=data;if(!profile?.connect_enabled){show("#tc-consent");return false;}$("#tc-user-name").textContent=profile.display_name||user.email;$("#tc-member-no").textContent=profile.thoci_connect_membership_number||"THOCI Member";$("#tc-avatar").textContent=initials(profile.display_name);const nextParam=new URLSearchParams(location.search).get("next");if(nextParam){const targetUrl=new URL(nextParam,location.origin);if(targetUrl.origin===location.origin&&targetUrl.pathname!==location.pathname){location.replace(targetUrl.href);return true;}}show("#tc-app");startThociMediaLiveAlerts();setupRealtime();ensureNotificationBadgeElements();refreshNotificationBadges();loadSuggestedPeople("#tc-suggested-people",8);let restoreView="feed";try{const saved=localStorage.getItem("thoci-connect-current-view")||sessionStorage.getItem("thoci-connect-current-view");if(saved&&["feed","stories","friends","messages","notifications","groups","pages","profile","live"].includes(saved))restoreView=saved;}catch(_){}switchView(restoreView);return true;}
@@ -181,37 +181,7 @@ async function loadSuggestedPeople(target,limit=12){
  const following=new Set((follows.data||[]).map(x=>x.followed_id));
  const people=(profiles.data||[]).filter(p=>!excluded.has(p.user_id)).slice(0,limit);
  const leaders=await leadershipMap();
- host.innerHTML=people.map(p=>'<div class="tc-card tc-person"'+personAvatar(p.user_id,p.display_name,p.avatar_url)+'+(leaders.get(p.user_id)?'<div class="tc-post-role">✦ '+esc(leaders.get(p.user_id))+'</div>':'')+'</div><button class="tc-primary" data-follow="'+p.user_id+'" data-following="'+(following.has(p.user_id)?"true":"false")+'">'+(following.has(p.user_id)?"Following":"Follow")+'</button><button class="tc-secondary" data-friend="'+p.user_id+'">Add friend</button></div>').join("")||'<p class="tc-muted">No new member suggestions right now.</p>';
-}
-async function searchPeople(term,target){
- const host=$(target),messageMode=target==="#tc-message-people";
- const {data,error}=await db.from("heirs_profiles").select("user_id,display_name,thoci_connect_membership_number,membership_number,avatar_url").eq("connect_enabled",true).ilike("display_name","%"+term+"%").neq("user_id",user.id).limit(30);
- if(error){host.textContent=error.message;return;}
- const leaders=await leadershipMap();
- const {data:following}=await db.from("heirs_connect_follows").select("followed_id").eq("follower_id",user.id);
- const followingIds=new Set((following||[]).map(x=>x.followed_id));
- host.innerHTML=(data||[]).map(p=>'<div class="tc-card tc-person"'+personAvatar(p.user_id,p.display_name,p.avatar_url)+':'')+'<div class="tc-muted">'+esc(p.thoci_connect_membership_number||p.membership_number||"THOCI Member")+'</div></div>'+(messageMode?'<button class="tc-primary" data-chat-user="'+p.user_id+'">Message</button>':'<button class="tc-primary" data-follow="'+p.user_id+'" data-following="'+(followingIds.has(p.user_id)?"true":"false")+'">'+(followingIds.has(p.user_id)?"Following":"Follow")+'</button><button class="tc-secondary" data-friend="'+p.user_id+'">Add friend</button>')+'</div>').join("")||'<p class="tc-muted">No members found.</p>';
-}
-$("#tc-people-search").addEventListener("submit",e=>{e.preventDefault();searchPeople(new FormData(e.currentTarget).get("term"),"#tc-people-list");});
-async function handleFriendAndFollowClick(e){
- const followButton=e.target.closest("[data-follow]");
- const friendButton=e.target.closest("[data-friend]");
- if(followButton){
-  const target=followButton.dataset.follow;
-  const following=followButton.dataset.following==="true";
-  followButton.disabled=true;
-  try{
-   const query=following
-    ?db.from("heirs_connect_follows").delete().eq("follower_id",user.id).eq("followed_id",target)
-    :db.from("heirs_connect_follows").insert({follower_id:user.id,followed_id:target});
-   const {error}=await query;
-   if(error)throw error;
-   followButton.dataset.following=following?"false":"true";
-   followButton.textContent=following?"Follow":"Following";
-   await loadRequests();
-  }catch(err){alert("Follow update failed: "+err.message);}
-  finally{followButton.disabled=false;}
-  return;
+ host.innerHTML=people.map(p=>'<div class="tc-card tc-person">'+personAvatar(p.user_id,p.display_name,p.avatar_url)+'<div><button type="button" class="tc-open-profile" data-open-profile="'+p.user_id+'">'+esc(p.display_name)+'</button><div class="tc-muted">'+esc(p.thoci_connect_membership_number||p.membership_number||"THOCI Member")+'</div>'+(leaders.get(p.user_id)?'<div class="tc-post-role">✦ '+esc(leaders.get(p.user_id))+'</div>':'')+'</div><button class="tc-primary" data-follow="'+p.user_id+'" data-following="'+(following.has(p.user_id)?"true":"false")+'">'+(following.has(p.user_id)?"Following":"Follow")+'</button><button class="tc-secondary" data-friend="'+p.user_id+'">Add friend</button></div>').join("")||'<p class="tc-muted">No new member suggestions right now.</p>'
  }
  if(!friendButton)return;
  const target=friendButton.dataset.friend;
@@ -421,37 +391,7 @@ async function loadNotifications(){
  const host=$("#tc-notifications-list");if(!host)return;
  const {data,error}=await db.from("heirs_connect_notifications").select("id,message,notification_type,entity_id,created_at,read_at,actor:heirs_profiles!heirs_connect_notifications_actor_id_fkey(display_name)").eq("user_id",user.id).order("created_at",{ascending:false}).limit(60);
  if(error){host.textContent=error.message;return;}
- host.innerHTML=(data||[]).map(n=>'<article class="tc-card tc-person" style="'+(n.read_at?'opacity:.68':'border-left:4px solid #d8ad4b')+'"><div class="tc-avatar">'+esc(initials(n.actor?.display_name||"THOCI"))+'</div><div><b>'+esc(n.actor?.display_name||"THOCI Connect")+'</b><p style="margin:3px 0">'+esc(n.message)+'</p><small class="tc-muted">'+new Date(n.created_at).toLocaleString()+'</small></div>'+(n.notification_type==="friend_request"&&!n.read_at?'<button class="tc-primary" data-review-friend-request="'+esc(n.entity_id||"")+'">Accept / Review</button>':'')+(n.read_at?'':'<button class="tc-secondary" data-read-notice="'+n.id+'">Mark read</button>')+'</article>').join("")||'<p class="tc-muted">You are all caught up. New activity will appear here.</p>';
- await refreshNotificationBadges();
-}
-$("#tc-notifications-refresh")?.addEventListener("click",loadNotifications);
-$("#tc-notifications-list")?.addEventListener("click",async e=>{
- const review=e.target.closest("[data-review-friend-request]");
- if(review){const id=review.dataset.reviewFriendRequest;await db.from("heirs_connect_notifications").update({read_at:new Date().toISOString()}).eq("entity_id",id).eq("user_id",user.id);switchView("friends");return;}
- const b=e.target.closest("[data-read-notice]");if(!b)return;
- const {error}=await db.from("heirs_connect_notifications").update({read_at:new Date().toISOString()}).eq("id",b.dataset.readNotice).eq("user_id",user.id);
- if(error)alert(error.message);else loadNotifications();
-});
-document.addEventListener("click",async e=>{
- const review=e.target.closest("#tc-friend-request-toast [data-review-friend-request]");
- if(review){const id=review.dataset.reviewFriendRequest;await db.from("heirs_connect_notifications").update({read_at:new Date().toISOString()}).eq("entity_id",id).eq("user_id",user.id);$("#tc-friend-request-toast")?.remove();switchView("friends");}
- if(e.target.closest("[data-dismiss-friend-toast]"))$("#tc-friend-request-toast")?.remove();
-});
-async function connectLiveRoom(roomName,role,sessionId){
- status("#tc-live-status",role==="publisher"?"Preparing your live broadcast…":"Connecting to the live broadcast…");
- const {data,error}=await db.functions.invoke("thoci-connect-livekit-token",{body:{room_name:roomName,role}});
- if(error)throw error;if(data?.error)throw new Error(data.error);
- const {Room,RoomEvent}=await import("https://esm.sh/livekit-client@2.15.6?bundle");
- liveRoom=new Room({adaptiveStream:true,dynacast:true});liveRole=role;liveSessionId=sessionId;
- const stage=$("#tc-live-stage");stage.innerHTML="";
- liveRoom.on(RoomEvent.TrackSubscribed,track=>{const el=track.attach();el.className="tc-live-media";stage.appendChild(el);});
- liveRoom.on(RoomEvent.TrackUnsubscribed,track=>track.detach().forEach(el=>el.remove()));
- await liveRoom.connect(data.serverUrl,data.token);
- if(role==="publisher"){
-  await liveRoom.localParticipant.enableCameraAndMicrophone();
-  for(const pub of liveRoom.localParticipant.videoTrackPublications.values()){if(pub.track){const el=pub.track.attach();el.className="tc-live-media";stage.appendChild(el);}}
-  const {error:updateError}=await db.from("heirs_connect_live_sessions").update({status:"live",started_at:new Date().toISOString()}).eq("id",sessionId);
-  if(updateError)throw updateError;$("#tc-live-stop").hidden=false;status("#tc-live-status","You are live on THOCI Connect.",true);
+ host.innerHTML=(data||[]).map(p=>'<div class="tc-card tc-person">'+personAvatar(p.user_id,p.display_name,p.avatar_url)+'<div><button type="button" class="tc-open-profile" data-open-profile="'+p.user_id+'">'+esc(p.display_name)+'</button>'+(leaders.get(p.user_id)?'<div class="tc-post-role">✦ '+esc(leaders.get(p.user_id))+'</div>':'')+'<div class="tc-muted">'+esc(p.thoci_connect_membership_number||p.membership_number||"THOCI Member")+'</div></div>'+(messageMode?'<button class="tc-primary" data-chat-user="'+p.user_id+'">Message</button>':'<button class="tc-primary" data-follow="'+p.user_id+'" data-following="'+(followingIds.has(p.user_id)?"true":"false")+'">'+(followingIds.has(p.user_id)?"Following":"Follow")+'</button><button class="tc-secondary" data-friend="'+p.user_id+'">Add friend</button>')+'</div>').join("")||'<p class="tc-muted">No members found.</p>'
  }else{
   for(const participant of liveRoom.remoteParticipants.values()){for(const pub of participant.trackPublications.values()){if(pub.track){const el=pub.track.attach();el.className="tc-live-media";stage.appendChild(el);}}}
   $("#tc-live-stop").hidden=false;status("#tc-live-status","Connected to THOCI Connect Live.",true);
