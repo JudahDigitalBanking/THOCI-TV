@@ -87,6 +87,7 @@ header{background:linear-gradient(115deg,#061638,#123d7e);color:#fff;padding:22p
     const b=document.createElement("button");b.type="button";b.className="channel";b.innerHTML='<span><strong>'+c.name+'</strong><small>'+c.region+'</small></span><span class="num">'+String(i+1).padStart(2,"0")+'</span>';
     b.addEventListener("click",()=>selectChannel(i));list.appendChild(b);
   });
+  selectChannel(0);
 
   const feeds=[
     {category:"world",name:"Google News — International",url:"https://news.google.com/rss/search?q=world+news&hl=en&gl=US&ceid=US:en"},
