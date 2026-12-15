@@ -1,7 +1,7 @@
-const CACHE_NAME = "thoci-tv-shell-v108";
+const CACHE_NAME = "thoci-tv-shell-v109";
 const APP_SHELL = [
   "./", "./index.html", "./connect.html", "./news.html", "./multitv.html", "./thoci-connect.js?v=facebook-groups-post-edit-20261214-v5", "./thoci-connect.css?v=facebook-groups-performance-20261214-v1", "./thoci-portals.js?v=20261210-5", "/tv.html", "./manifest.webmanifest", "./logo.svg",
-  "./international-platform.js", "./media-library.js", "./newsletter-slides.js?v=2",
+  "./international-platform.js?v=gallery-images-fix-20261215", "./media-library.js", "./newsletter-slides.js?v=2",
   "./linear-tv.js?v=14", "./radio-station.js?v=1.0.21", "./heirs-online-church.js?v=59",
   "./heirs-online-church.css?v=46", "./data-saver.js?v=4",
   "./global-data-saver.js?v=3", "./free-phone-studio.js", "./live-alerts.js?v=5", "./broadcast-push.js"
