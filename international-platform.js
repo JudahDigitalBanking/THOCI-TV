@@ -31,7 +31,7 @@
   }
   function card(x,type) {
     const rawImage=String(x.image_url||"").trim();
-    const fallbackPath=String(x.resource_path||"").replace(/^\\/+/, "");
+    const fallbackPath=String(x.resource_path||"").replace(/^\/+/, "");
     const imageUrl=/^https:\/\//i.test(rawImage)?rawImage:(fallbackPath?"https://jqvwvayrjmwphgpdnrbm.supabase.co/storage/v1/object/public/thoci-media/"+fallbackPath.split("/").map(encodeURIComponent).join("/"):"");
     const image = imageUrl
       ? '<img src="'+esc(imageUrl)+'" alt="'+esc(x.title||"THOCI ministry photograph")+'" loading="lazy" decoding="async" onerror="this.replaceWith(Object.assign(document.createElement(\'div\'),{className:\'thumb\',textContent:\''+(type==="bookstore"?"▤":"✦")+'\'}))" style="width:100%;aspect-ratio:' + (type==="leadership"?"4/5":"16/9") + ';object-fit:cover">'
