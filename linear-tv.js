@@ -49,7 +49,7 @@ function buildChannels(rows){
  const advert=rows.find(v=>/Apostle Professor Judah One Welcomes You/i.test(v.title||"")&&source(v.media_url)?.kind==="video");
  const mainContent=rows.filter(v=>!advert||v.id!==advert.id);
  const mainPlaylist=mainContent.flatMap(v=>advert?[v,advert]:[v]);
- const categoryChannels=[...map.entries()].map(([name,videos])=>({name,videos})).sort((a,b)=>a.name.localeCompare(b.name));
+ const categoryChannels=[...map.entries()].filter(([name])=>!/(^movies?$|christian films|christian movie|movie channel|film channel)/i.test(name)).map(([name,videos])=>({name,videos})).sort((a,b)=>a.name.localeCompare(b.name));
  channels=[{name:"THOCI TV • 24/7 Main Channel",videos:mainPlaylist},...categoryChannels];
  const tabs=$("thociChannelTabs"),cards=$("thociChannelCards");
  tabs.innerHTML=channels.map((c,i)=>'<button type="button" class="btn '+(i===0?"blue":"ghost")+'" data-channel="'+i+'" style="white-space:nowrap">'+esc(c.name)+'</button>').join("");
