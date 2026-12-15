@@ -30,8 +30,11 @@
     return index<0?999:index;
   }
   function card(x,type) {
-    const image = x.image_url && /^https:\/\//i.test(x.image_url)
-      ? '<img src="'+esc(x.image_url)+'" alt="" loading="lazy" style="width:100%;aspect-ratio:' + (type==="leadership"?"4/5":"16/9") + ';object-fit:cover">'
+    const rawImage=String(x.image_url||"").trim();
+    const fallbackPath=String(x.resource_path||"").replace(/^\\/+/, "");
+    const imageUrl=/^https:\/\//i.test(rawImage)?rawImage:(fallbackPath?"https://jqvwvayrjmwphgpdnrbm.supabase.co/storage/v1/object/public/thoci-media/"+fallbackPath.split("/").map(encodeURIComponent).join("/"):"");
+    const image = imageUrl
+      ? '<img src="'+esc(imageUrl)+'" alt="'+esc(x.title||"THOCI ministry photograph")+'" loading="lazy" decoding="async" onerror="this.replaceWith(Object.assign(document.createElement(\'div\'),{className:\'thumb\',textContent:\''+(type==="bookstore"?"▤":"✦")+'\'}))" style="width:100%;aspect-ratio:' + (type==="leadership"?"4/5":"16/9") + ';object-fit:cover">'
       : '<div class="thumb">'+(type==="bookstore"?"▤":"✦")+'</div>';
     const media = (type!=="leadership") && (type!=="bookstore" || !(Number(x.price_ngn)>0)) && x.media_url && /^https:\/\//i.test(x.media_url)
       ? (/\.(mp4|webm|mov)(?:$|[?#])/i.test(x.media_url)
