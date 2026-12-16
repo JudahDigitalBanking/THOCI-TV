@@ -301,12 +301,14 @@ function showUpcomingPremiere(event){
  const title=document.createElement('strong');title.textContent=event.title||'Upcoming THOCI Programme';
  const time=document.createElement('span');time.textContent='Starts: '+date+' (WAT)';
  card.append(heading,title,time);$('screen').append(card);
- // Keep the coming-soon card from becoming a permanent, stagnant overlay.
- // It clears after 45 seconds and is refreshed/reintroduced on the next minute.
+ // Briefly show the next-programme banner, then clear it.
+ // refreshUpcomingPremiere runs once per minute while Judah One Channel is selected,
+ // so the banner reappears with the latest schedule instead of remaining stagnant.
  upcomingPremiereClearTimer=setTimeout(()=>{
-  const current=$('screen').querySelector('.premiere-notice');if(current===card)current.remove();
+  const current=$('screen').querySelector('.premiere-notice');
+  if(current===card)current.remove();
   upcomingPremiereClearTimer=null;
- },45000);
+ },10000);
 }
 async function refreshUpcomingPremiere(){
  if(!stations[active]?.judah)return;
