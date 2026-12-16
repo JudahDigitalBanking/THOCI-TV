@@ -203,7 +203,7 @@ const GLOBAL_PREACHER_PLAYLISTS=[
 async function selectStation(i){
  if(scheduledMoviePollTimer){clearInterval(scheduledMoviePollTimer);scheduledMoviePollTimer=null;}scheduledMovieId=null;movieLibraryItems=[];stopSharedSync();active=i;items=[];index=0;paintSelectors();clearPlayer();const s=stations[i];$('stationLabel').textContent=s.name+' • '+s.title;$('programmeTitle').textContent=s.title;$('programmeDetail').textContent='THE HEIRS OF CHRIST INTERNATIONAL';
  if(upcomingPremiereTimer){clearInterval(upcomingPremiereTimer);upcomingPremiereTimer=null;}upcomingPremiereId=null;
- if(s.judah){refreshUpcomingPremiere();upcomingPremiereTimer=setInterval(refreshUpcomingPremiere,30000);}
+ if(s.judah){refreshUpcomingPremiere();upcomingPremiereTimer=setInterval(refreshUpcomingPremiere,60000);}
  if(s.radio){await loadRadioStation();return;}
  if(s.global){
   items=GLOBAL_PREACHER_PLAYLISTS.map(p=>({...p}));
@@ -288,22 +288,30 @@ async function loadUpcomingPremiere(){
  const rows=await r.json();
  return rows.filter(x=>Number.isFinite(Date.parse(x.starts_at))&&source(x.media_url)).sort((a,b)=>Date.parse(a.starts_at)-Date.parse(b.starts_at))[0]||null;
 }
+let upcomingPremiereClearTimer=null;
 function showUpcomingPremiere(event){
  const old=$('screen').querySelector('.premiere-notice');if(old)old.remove();
+ if(upcomingPremiereClearTimer){clearTimeout(upcomingPremiereClearTimer);upcomingPremiereClearTimer=null;}
  upcomingPremiereId=event?String(event.id):null;
  if(!event||!stations[active]?.judah)return;
  const card=document.createElement('div');card.className='premiere-notice';
  const when=new Date(event.starts_at);
  const date=when.toLocaleString('en-NG',{timeZone:'Africa/Lagos',weekday:'short',day:'numeric',month:'short',hour:'numeric',minute:'2-digit',hour12:true});
- const heading=document.createElement('b');heading.textContent='COMING UP • MOVIE PREMIERE';
- const title=document.createElement('strong');title.textContent=event.title||'Upcoming THOCI Movie Premiere';
- const time=document.createElement('span');time.textContent='Premiere: '+date+' (WAT)';
+ const heading=document.createElement('b');heading.textContent='COMING SOON • UPCOMING PROGRAMME';
+ const title=document.createElement('strong');title.textContent=event.title||'Upcoming THOCI Programme';
+ const time=document.createElement('span');time.textContent='Starts: '+date+' (WAT)';
  card.append(heading,title,time);$('screen').append(card);
+ // Keep the coming-soon card from becoming a permanent, stagnant overlay.
+ // It clears after 45 seconds and is refreshed/reintroduced on the next minute.
+ upcomingPremiereClearTimer=setTimeout(()=>{
+  const current=$('screen').querySelector('.premiere-notice');if(current===card)current.remove();
+  upcomingPremiereClearTimer=null;
+ },45000);
 }
 async function refreshUpcomingPremiere(){
  if(!stations[active]?.judah)return;
  try{const event=await loadUpcomingPremiere();showUpcomingPremiere(event);}
- catch(e){setStatus('Judah One Channel is playing. The upcoming premiere schedule could not be checked just now.',true);}
+ catch(e){showUpcomingPremiere(null);setStatus('Judah One Channel is playing. The upcoming programme schedule could not be checked just now.',true);}
 }
 let movieScheduleCheckBusy=false;setInterval(async()=>{if(stations[active]?.movies&&!movieScheduleCheckBusy){movieScheduleCheckBusy=true;try{const scheduled=await loadScheduledMovie();if(scheduled&&currentItem?.id!==scheduled.id){items=[{id:scheduled.id,title:scheduled.title,speaker:scheduled.presenter||'THOCI TV • Scheduled Movie Premiere',media_url:scheduled.media_url,starts_at:scheduled.starts_at,ends_at:scheduled.ends_at,isScheduledMovie:true}];playItem(0);setStatus('SCHEDULED MOVIE NOW ON AIR: '+scheduled.title+'. All viewers are aligned to the same programme start.');}else if(!scheduled&&currentItem?.isScheduledMovie){selectStation(active);}}catch(_){}finally{movieScheduleCheckBusy=false;}}},20000);
 $('previous').addEventListener('click',()=>{if(items.length)playItem(index-1);});
