@@ -1090,11 +1090,15 @@ app.post("/api/paystack/webhook", async (req, res) => {
   const raw = req.rawBody;
   if (!raw || !Buffer.isBuffer(raw)) return res.status(400).json({ error: "Missing raw webhook body." });
 
+  // Authenticate at the central boundary before forwarding any payment event.
+  if (!validPaystackWebhook(req)) return res.status(401).json({ error: "Invalid Paystack webhook signature." });
+
   // Central fan-out: downstream applications verify the original Paystack
   // signature independently before touching their own isolated databases.
   const targets = [
     "https://heirs-international-university-n7gr.onrender.com/api/payments/webhook",
     "https://judah-one-business-manager-v778.onrender.com/api/billing/webhook",
+    "https://ouqcgyqeiznwrpvwztin.supabase.co/functions/v1/business-subscriptions/webhook",
     "https://ouqcgyqeiznwrpvwztin.supabase.co/functions/v1/telecom-api/paystack-webhook"
   ];
   const forwardHeaders = { "Content-Type": "application/json" };
