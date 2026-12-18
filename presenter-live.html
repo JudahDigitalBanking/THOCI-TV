@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#071b49">
+<meta name="description" content="Private, time-limited THOCI presenter live studio.">
+<title>THOCI Presenter Live Studio</title>
+<style>
+:root{--navy:#071b49;--blue:#123d70;--gold:#e1b84e;--ink:#17233b;--muted:#64748b;--line:#dbe4f0}
+*{box-sizing:border-box}body{margin:0;background:#f4f7fb;color:var(--ink);font:15px/1.55 system-ui,-apple-system,Segoe UI,sans-serif}
+header{background:linear-gradient(120deg,var(--navy),var(--blue));color:#fff;padding:26px 18px 32px;text-align:center}
+header img{width:68px;height:68px;object-fit:contain}header h1{font:clamp(28px,5vw,40px) Georgia;margin:8px 0}header p{color:#dce8f7;margin:0}
+main{max-width:900px;margin:-14px auto 40px;padding:0 14px}.card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:22px;margin:16px 0;box-shadow:0 12px 32px #071b4910}
+.tag{font-size:11px;font-weight:900;letter-spacing:.14em;color:#a27b20}.muted{color:var(--muted)}
+#bookingTitle{font:27px Georgia;color:var(--navy);margin:7px 0}
+#slotClock{font:800 clamp(24px,5vw,36px) system-ui;color:var(--navy);margin:8px 0}
+.notice{padding:13px 15px;border-radius:11px;background:#eff6ff;color:#174079;margin:12px 0;white-space:pre-wrap}.notice.error{background:#fff0f0;color:#922}.notice.success{background:#eaf8ef;color:#17643a}
+button,.btn{border:0;border-radius:11px;padding:13px 18px;background:var(--navy);color:#fff;font:inherit;font-weight:850;cursor:pointer;text-decoration:none;display:inline-block}
+button.gold,.btn.gold{background:var(--gold);color:var(--navy)}button:disabled{opacity:.45;cursor:not-allowed}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+video{width:100%;aspect-ratio:16/9;background:#020817;border-radius:14px;object-fit:contain;margin-top:14px}
+#previewWrap[hidden]{display:none}.footer{text-align:center;color:var(--muted);font-size:12px;padding:18px}
+@media(max-width:560px){.card{padding:17px}header{padding-bottom:27px}}
+</style>
+</head>
+<body>
+<header><img src="/logo.svg" alt="THOCI TV"><h1>THOCI Presenter Live Studio</h1><p>THE HEIRS OF CHRIST INTERNATIONAL • RAISING HEIRS • TAKING NATIONS</p></header>
+<main>
+<section class="card">
+<div class="tag" id="channelLabel">PAID PRESENTER ACCESS</div>
+<h2 id="bookingTitle">Checking your booking…</h2>
+<div id="bookingMeta" class="muted">Verifying your private presenter access.</div>
+<div id="slotClock">--:--:--</div>
+<div id="studioStatus" class="notice" role="status" aria-live="polite">Verifying your booking…</div>
+<div class="actions">
+<button id="startButton" class="gold" type="button" disabled>● START LIVE BROADCAST</button>
+<button id="muteButton" type="button" disabled>Mute microphone</button>
+<button id="stopButton" type="button" disabled>END BROADCAST</button>
+<a id="returnLink" class="btn" href="/">Return to THOCI TV</a>
+</div>
+<div id="previewWrap" hidden><video id="preview" autoplay muted playsinline></video></div>
+<p class="muted" style="font-size:13px;margin-top:16px">Your paid presenter access is private and limited to the selected booking, channel and time. Your camera/microphone will be disconnected and this private access will close automatically when your slot ends.</p>
+</section>
+</main>
+<div class="footer">THOCI TV • Raising Heirs • Taking Nations</div>
+<script src="./presenter-live.js?v=1"></script>
+</body>
+</html>
