@@ -246,6 +246,81 @@ html.tc-access-checking .page:not(#live):not(#radio),html.tc-access-checking .na
 html.tc-access-checking #live,html.tc-access-checking #radio{display:block!important}
 html.tc-access-checking .links>a:not([href="#live"]):not([href="#radio"]):not([href="/tv-presenter.html"]):not([href="/radio-presenter.html"]):not([href="./connect.html"]):not([href="./advertise.html"]),html.tc-access-checking .nav>div .btn:not([href="#live"]):not([href="/tv.html"]){display:none!important}
 .tc-access-notice{margin:14px auto;max-width:1100px;padding:10px 16px;border:1px solid #d8ad4b;border-radius:10px;background:#fff9e9;color:#071b49;font-size:12px;font-weight:750}
+
+/* THOCI TV visual refresh — presentation only; existing pages, content and app logic retained */
+:root{--navy:#071b49;--blue:#123d7c;--gold:#d8ad4b;--cream:#f7f5ef;--ink:#18243b;--muted:#68758b;--line:#e7ebf2;--shadow:0 16px 42px rgba(7,27,73,.09)}
+body{background:#fbfcfe;color:var(--ink);font-size:15px}
+.top{padding:8px 16px;font-size:11px;letter-spacing:.11em}
+.header{top:0;box-shadow:0 8px 28px rgba(7,27,73,.06);background:rgba(255,255,255,.96)}
+.nav{max-width:1440px;padding:12px clamp(14px,2.2vw,30px);gap:18px}
+.brand{min-width:220px;gap:10px}.brand-mark{width:50px;height:50px;object-fit:contain}
+.brand>span{font-size:15px;line-height:1.2}.brand small{font-size:9px;letter-spacing:.08em;margin-top:4px}
+.links{gap:clamp(8px,1vw,16px);font-size:12px;white-space:nowrap}
+.links>a{padding:10px 0;transition:color .18s ease}.links>a:hover{color:#9a701c}
+.nav-more{position:relative}.nav-more summary{list-style:none;cursor:pointer;padding:10px 2px;font-weight:800;color:#3c4960}
+.nav-more summary::-webkit-details-marker{display:none}.nav-more[open] summary{color:#9a701c}
+.nav-more-menu{position:absolute;top:calc(100% + 8px);right:0;z-index:10030;display:grid;grid-template-columns:repeat(2,minmax(170px,1fr));gap:2px;min-width:min(480px,90vw);max-height:min(70vh,560px);overflow:auto;padding:12px;background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:0 22px 60px rgba(7,27,73,.18);white-space:normal}
+.nav-more-menu a{display:block;padding:10px 12px;border-radius:9px;font-size:12px;font-weight:700;color:#35445e}
+.nav-more-menu a:hover{background:#f4f6fa;color:#9a701c}
+.nav-actions{display:flex;align-items:center;gap:7px;flex:0 0 auto}.nav-actions .btn{padding:10px 12px;font-size:11px;white-space:nowrap;border-radius:9px}
+.thoci-giving-dock{position:relative!important;top:auto!important;z-index:8!important;padding:8px 12px}
+.thoci-announcement{height:36px}main{min-height:65vh}#home{background:#fff}
+.thoci-photo-carousel{min-height:clamp(440px,54vw,680px);border-bottom:4px solid var(--gold)}
+.thoci-photo-track,.thoci-photo-slide{min-height:clamp(440px,54vw,680px)}
+.thoci-photo-slide{padding:clamp(36px,6vw,90px) max(22px,calc((100vw - 1200px)/2))}
+.thoci-photo-slide:after{background:linear-gradient(90deg,rgba(3,13,35,.94) 0%,rgba(4,22,52,.72) 48%,rgba(4,22,52,.14) 100%)}
+.thoci-photo-copy{max-width:760px}.thoci-photo-copy h2{font-size:clamp(44px,6.2vw,78px);line-height:1.02;max-width:760px}
+.thoci-photo-copy p{font-size:clamp(15px,1.4vw,18px);max-width:620px;line-height:1.75}
+.thoci-photo-copy .home-gold-btn{padding:14px 22px;border-radius:999px}.thoci-photo-controls{bottom:22px}
+.thoci-home-testimony-showcase{padding-top:64px;padding-bottom:64px}
+.home-quickbar{max-width:1180px;margin:24px auto 0;padding:0 18px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.home-quickbar>a{border:1px solid var(--line);border-radius:16px;padding:18px 20px;background:#fff;box-shadow:0 8px 24px rgba(7,27,73,.05);transition:transform .2s ease,box-shadow .2s ease}
+.home-quickbar>a:hover{transform:translateY(-3px);box-shadow:var(--shadow)}
+.home-quickbar>a span{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:#eef3fb;color:var(--navy);margin-bottom:10px}
+.home-quickbar>a b{display:block;color:var(--navy);font-size:15px}.home-quickbar>a small{display:block;color:var(--muted);margin-top:4px}
+.section{padding-top:clamp(42px,5vw,72px);padding-bottom:clamp(42px,5vw,72px)}
+.section-head{margin-bottom:28px}.section-head h2{font-size:clamp(29px,3.2vw,40px);letter-spacing:-.02em}
+.section-head p{line-height:1.7}.home-featured{padding-top:64px}.home-feature-grid{gap:16px}
+.home-feature-card{border-radius:18px;box-shadow:0 12px 34px rgba(7,27,73,.08);transition:transform .2s ease,box-shadow .2s ease}
+.home-feature-card:hover{transform:translateY(-4px);box-shadow:0 20px 48px rgba(7,27,73,.14)}
+.card{border-radius:18px;box-shadow:0 10px 30px rgba(7,27,73,.055);transition:transform .2s ease,box-shadow .2s ease}
+.card:hover{transform:translateY(-3px);box-shadow:var(--shadow)}.card-body{padding:20px}.card-body h3{line-height:1.2}
+.home-word-band{padding:clamp(42px,6vw,78px) 22px}.home-word-inner{max-width:1200px}
+.home-founder-card{border-radius:24px;overflow:hidden;box-shadow:0 20px 55px rgba(7,27,73,.1)}
+.thoci-mandates,.thoci-motion,.home-connect,.thoci-global-centre{padding-top:48px}
+.home-connect-grid{gap:13px}.home-connect-grid>a{border:1px solid var(--line);border-radius:15px;padding:20px;background:#fff;box-shadow:0 8px 24px rgba(7,27,73,.045);transition:transform .2s ease}
+.home-connect-grid>a:hover{transform:translateY(-3px);border-color:#d8ad4b}
+.newsletter-band{padding:clamp(42px,6vw,72px) 22px}.newsletter-layout{max-width:1200px}
+.newsletter-layout h2{font-size:clamp(28px,3.4vw,40px);line-height:1.15}
+.page:not(#home){background:#fbfcfe;min-height:60vh}.page>.section,.page .section{max-width:1200px}
+.page .section>h2:first-of-type{line-height:1.12;letter-spacing:-.02em}.page .panel{border-radius:18px}
+.page .grid{gap:18px}.page .card{height:100%}
+.footer{padding-top:55px}.foot-inner{gap:clamp(24px,4vw,60px)}
+.footer h3,.footer h4{letter-spacing:.01em}.footer a:hover{color:#f0cd7b}
+:focus-visible{outline:3px solid #d8ad4b!important;outline-offset:3px}
+@media(max-width:1120px){.nav{flex-wrap:wrap;gap:8px 16px}.brand{min-width:190px}.links{order:3;width:100%;justify-content:center;flex-wrap:wrap;white-space:normal;padding:4px 0}.nav-actions{margin-left:auto}}
+@media(max-width:760px){
+ .nav{flex-wrap:nowrap;padding:10px 14px}.brand{min-width:0}.brand-mark{width:43px;height:43px}.brand small{font-size:8px}
+ .links{order:initial;position:absolute;top:100%;left:0;right:0;width:auto;max-height:calc(100dvh - 110px);overflow:auto;padding:14px 18px 20px;gap:0;align-items:stretch;border-top:1px solid var(--line)}
+ .links>a,.nav-more summary{display:flex;align-items:center;padding:13px 8px;border-bottom:1px solid #eef1f5;font-size:14px}
+ .nav-more-menu{position:static;min-width:0;max-height:none;grid-template-columns:1fr 1fr;margin:8px 0 12px;box-shadow:none;border-radius:12px;background:#f8f9fc}
+ .nav-actions{display:none}.menu{margin-left:auto}.thoci-giving-dock{position:relative!important}
+ .thoci-photo-carousel,.thoci-photo-track,.thoci-photo-slide{min-height:470px}.thoci-photo-slide{padding:46px 20px 78px}
+ .thoci-photo-copy h2{font-size:clamp(39px,10vw,56px)}
+ .home-quickbar{grid-template-columns:1fr;margin:14px 13px 0;padding:0}
+ .home-quickbar>a{display:grid;grid-template-columns:42px 1fr;column-gap:12px;align-items:center;padding:13px 15px}
+ .home-quickbar>a span{grid-row:span 2;margin:0}.home-quickbar>a b{align-self:end}.home-quickbar>a small{align-self:start}
+ .section-head{align-items:flex-start}
+}
+@media(max-width:480px){
+ .top{font-size:9px;letter-spacing:.07em}.brand>span{font-size:13px}.brand small{font-size:7px;letter-spacing:.05em}
+ .thoci-photo-carousel,.thoci-photo-track,.thoci-photo-slide{min-height:455px}.thoci-photo-slide{padding-left:17px;padding-right:17px}
+ .thoci-photo-copy h2{font-size:39px}.thoci-photo-copy p{font-size:14px}
+ .nav-more-menu{grid-template-columns:1fr}.home-feature-grid{grid-template-columns:1fr}
+ .section{padding-left:16px;padding-right:16px}
+}
+@media(prefers-reduced-motion:reduce){.card,.home-feature-card,.home-quickbar>a,.home-connect-grid>a{transition:none!important}}
+
 </style></head>
 <body>
 <div class="top">THE HEIRS OF CHRIST INTERNATIONAL <b>• RAISING HEIRS • TAKING NATIONS</b></div>
@@ -253,8 +328,14 @@ html.tc-access-checking .links>a:not([href="#live"]):not([href="#radio"]):not([h
 <div class="thoci-giving-dock" role="region" aria-label="THOCI Giving Portal"><span>♥ TITHES • OFFERINGS • PARTNERSHIP</span><a href="#giving">OPEN GIVING PORTAL →</a></div><header class="header"><nav class="nav">
 <a class="brand" href="#home"><img class="brand-mark" src="./logo.svg" alt="THOCI TV crest"><span>THOCI TV<small>THE HEIRS OF CHRIST INTERNATIONAL TELEVISION</small></span></a>
 <button class="menu" id="menu" aria-label="Open menu">☰</button>
-<div class="links" id="links"><a href="#home">Home</a><a href="#live">📺 Live TV</a><a href="/tv-presenter.html">📺 TV Slot Booking</a><a href="/radio-presenter.html">📻 Radio Slot Booking</a><a href="./news.html">🌍 News 24</a><a href="./multitv.html">📺 MultiTV</a><a href="#watch">Watch</a><a href="#listen">Listen</a><a href="./connect.html">✦ THOCI Connect</a><a href="./online-church.html">✝ Heirs Online Church</a><a data-thoci-whatsapp-group href="https://chat.whatsapp.com/Jr8401r12gB5eQjHe4EJz0?s=cl&p=a&iam=2" target="_blank" rel="noopener noreferrer">💬 Join WhatsApp Group</a><a href="./advertise.html">Advert Registration</a><details class="nav-more"><summary>Explore ▾</summary><div class="nav-more-menu"><a href="#channels">TV Channels</a><a href="#hymns">Gospel Hymns</a><a href="#programmes">Programmes</a><a href="#prayer">Prayer &amp; Counselling</a><a href="#testimonies">Testimonies</a><a href="#leadership">Leadership</a><a href="#history">Our History</a><a href="#crusades">Crusades</a><a href="#humanitarian">Humanitarian</a><a href="#blog">Blog</a><a href="#bookstore">Bookstore</a><a href="./advertise.html">Featured Adverts</a><a href="#partners">Partners</a><a href="#newsletter">Newsletter</a><a href="#giving">Giving</a><a href="./ministry-centre.html">Global Ministry Centre</a><a href="./dream-centre.html">Dream & Prophecy Portal</a><a href="/download.html">App Downloads</a></div></details></div>
-<div style="display:flex;gap:8px;align-items:center"><button class="btn ghost" id="shareApp" type="button" aria-label="Share THOCI TV">↗ Share</button><a class="btn ghost" href="#giving">Give</a><a class="btn" href="/download.html">⬇ All Downloads</a><a class="btn blue" href="#live">▶ Watch Live</a><a class="btn ghost" href="/tv.html" aria-label="Open THOCI MultiTV television mode">📺 MULTI TV CHANNELS</a><a class="btn blue" href="/connect.html">JOIN HEIRS CONNECT</a></div>
+<div class="links" id="links">
+  <a href="#home">Home</a><a href="#live">📺 Live TV</a><a href="/tv-presenter.html">TV Booking</a><a href="/radio-presenter.html">Radio Booking</a><a href="#watch">Watch</a><a href="#listen">Listen</a><a href="./connect.html">Connect</a>
+  <details class="nav-more"><summary>Explore ▾</summary><div class="nav-more-menu">
+   <a href="./news.html">🌍 News 24</a><a href="./multitv.html">📺 MultiTV</a><a href="./online-church.html">✝ Heirs Online Church</a><a data-thoci-whatsapp-group href="https://chat.whatsapp.com/Jr8401r12gB5eQjHe4EJz0?s=cl&p=a&iam=2" target="_blank" rel="noopener noreferrer">💬 Join WhatsApp Group</a><a href="./advertise.html">Advert Registration</a>
+   <a href="#channels">TV Channels</a><a href="#hymns">Gospel Hymns</a><a href="#programmes">Programmes</a><a href="#prayer">Prayer &amp; Counselling</a><a href="#testimonies">Testimonies</a><a href="#leadership">Leadership</a><a href="#history">Our History</a><a href="#crusades">Crusades</a><a href="#humanitarian">Humanitarian</a><a href="#blog">Blog</a><a href="#bookstore">Bookstore</a><a href="./advertise.html">Featured Adverts</a><a href="#partners">Partners</a><a href="#newsletter">Newsletter</a><a href="#giving">Giving</a><a href="./ministry-centre.html">Global Ministry Centre</a><a href="./dream-centre.html">Dream &amp; Prophecy Portal</a><a href="/download.html">App Downloads</a>
+  </div></details>
+ </div>
+ <div class="nav-actions"><button class="btn ghost" id="shareApp" type="button" aria-label="Share THOCI TV">↗ Share</button><a class="btn ghost" href="#giving">Give</a><a class="btn" href="/download.html">⬇ App</a><a class="btn blue" href="#live">▶ Watch Live</a></div>
 </nav></header>
 <div class="mobile-live-launchers" aria-label="THOCI live broadcast links"><a class="mobile-tv-launch" href="/tv.html" aria-label="Open MultiTV Channels">📺 MULTI TV CHANNELS</a><a class="mobile-tv-launch" href="/connect.html">JOIN HEIRS CONNECT</a></div>
 <main>
