@@ -77,7 +77,7 @@ self.addEventListener("fetch", event => {
           const isPresenterPage = ["/tv-presenter.html", "/radio-presenter.html", "/presenter-live.html"].includes(url.pathname);
           if (!isPresenterPage) cache.put(isTvPage ? "./tv.html" : (isNewsPage ? "./news.html" : (isMultiTvPage ? "./multitv.html" : "./index.html")), fresh.clone());
         }
-        if (url.pathname.endsWith("/tv.html") || url.pathname.endsWith("/connect.html") || url.pathname.endsWith("/news.html") || url.pathname.endsWith("/multitv.html") || /\\/(?:tv-presenter|radio-presenter|presenter-live)\\.html$/.test(url.pathname)) return fresh;
+        if (url.pathname.endsWith("/tv.html") || url.pathname.endsWith("/connect.html") || url.pathname.endsWith("/news.html") || url.pathname.endsWith("/multitv.html") || ["/tv-presenter.html", "/radio-presenter.html", "/presenter-live.html"].includes(url.pathname)) return fresh;
         return await addChurchAssets(fresh);
       } catch (_) {
         const isTvPage = url.pathname.endsWith("/tv.html");
