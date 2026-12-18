@@ -1,4 +1,4 @@
-const CACHE_NAME = "thoci-tv-shell-v111";
+const CACHE_NAME = "thoci-tv-shell-v112";
 const APP_SHELL = [
   "./", "./index.html", "./connect.html", "./news.html", "./multitv.html", "./thoci-connect.js?v=facebook-groups-post-edit-20261214-v5", "./thoci-connect.css?v=facebook-groups-performance-20261214-v1", "./thoci-portals.js?v=20261210-5", "/tv.html", "./manifest.webmanifest", "./logo.svg",
   "./international-platform.js?v=gallery-images-fix-20261215", "./media-library.js", "./newsletter-slides.js?v=2",
@@ -74,14 +74,17 @@ self.addEventListener("fetch", event => {
           const isTvPage = url.pathname.endsWith("/tv.html");
           const isNewsPage = url.pathname.endsWith("/news.html");
           const isMultiTvPage = url.pathname.endsWith("/multitv.html");
-          cache.put(isTvPage ? "./tv.html" : (isNewsPage ? "./news.html" : (isMultiTvPage ? "./multitv.html" : "./index.html")), fresh.clone());
+          const isPresenterPage = /\\/(?:tv-presenter|radio-presenter|presenter-live)\\.html$/.test(url.pathname);
+          if (!isPresenterPage) cache.put(isTvPage ? "./tv.html" : (isNewsPage ? "./news.html" : (isMultiTvPage ? "./multitv.html" : "./index.html")), fresh.clone());
         }
-        if (url.pathname.endsWith("/tv.html") || url.pathname.endsWith("/connect.html") || url.pathname.endsWith("/news.html") || url.pathname.endsWith("/multitv.html")) return fresh;
+        if (url.pathname.endsWith("/tv.html") || url.pathname.endsWith("/connect.html") || url.pathname.endsWith("/news.html") || url.pathname.endsWith("/multitv.html") || /\\/(?:tv-presenter|radio-presenter|presenter-live)\\.html$/.test(url.pathname)) return fresh;
         return await addChurchAssets(fresh);
       } catch (_) {
         const isTvPage = url.pathname.endsWith("/tv.html");
         const isNewsPage = url.pathname.endsWith("/news.html");
         const isMultiTvPage = url.pathname.endsWith("/multitv.html");
+        const isPresenterPage = /\\/(?:tv-presenter|radio-presenter|presenter-live)\\.html$/.test(url.pathname);
+        if (isPresenterPage) return Response.error();
         const cached = isTvPage
           ? (await caches.match("./tv.html"))
           : (isNewsPage ? (await caches.match("./news.html")) : (isMultiTvPage ? (await caches.match("./multitv.html")) : ((await caches.match("./index.html")) || (await caches.match("./")))));
