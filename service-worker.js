@@ -74,7 +74,7 @@ self.addEventListener("fetch", event => {
           const isTvPage = url.pathname.endsWith("/tv.html");
           const isNewsPage = url.pathname.endsWith("/news.html");
           const isMultiTvPage = url.pathname.endsWith("/multitv.html");
-          const isPresenterPage = /\\/(?:tv-presenter|radio-presenter|presenter-live)\\.html$/.test(url.pathname);
+          const isPresenterPage = ["/tv-presenter.html", "/radio-presenter.html", "/presenter-live.html"].includes(url.pathname);
           if (!isPresenterPage) cache.put(isTvPage ? "./tv.html" : (isNewsPage ? "./news.html" : (isMultiTvPage ? "./multitv.html" : "./index.html")), fresh.clone());
         }
         if (url.pathname.endsWith("/tv.html") || url.pathname.endsWith("/connect.html") || url.pathname.endsWith("/news.html") || url.pathname.endsWith("/multitv.html") || /\\/(?:tv-presenter|radio-presenter|presenter-live)\\.html$/.test(url.pathname)) return fresh;
@@ -83,7 +83,7 @@ self.addEventListener("fetch", event => {
         const isTvPage = url.pathname.endsWith("/tv.html");
         const isNewsPage = url.pathname.endsWith("/news.html");
         const isMultiTvPage = url.pathname.endsWith("/multitv.html");
-        const isPresenterPage = /\\/(?:tv-presenter|radio-presenter|presenter-live)\\.html$/.test(url.pathname);
+        const isPresenterPage = ["/tv-presenter.html", "/radio-presenter.html", "/presenter-live.html"].includes(url.pathname);
         if (isPresenterPage) return Response.error();
         const cached = isTvPage
           ? (await caches.match("./tv.html"))
