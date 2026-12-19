@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#061638"><meta name="description" content="THOCI MultiTV — twelve television channels and THOCI Radio.">
 <link rel="icon" type="image/svg+xml" href="./logo.svg">
-<title>THOCI MULTITV | Twelve TV Channels + Radio</title>
+<title>THOCI MULTITV | Thirteen TV Channels + Radio</title>
 <style>
 :root{--navy:#061638;--navy2:#0b2857;--gold:#efc96f;--ink:#eaf0fb;--muted:#aebdd5;--line:#29466f;--panel:#0c2042;--green:#55d49a}
 *{box-sizing:border-box}body{margin:0;background:#050e20;color:var(--ink);font:15px/1.5 Inter,system-ui,Arial,sans-serif}a{color:inherit;text-decoration:none}button{font:inherit;cursor:pointer}
@@ -128,6 +128,7 @@ const stations=[
  {id:'celebration-tv',name:'Celebration TV',title:'Celebration TV • Apostle Johnson Suleman & Global Gospel Broadcasts',icon:'✨',youtubeUploads:true,channelId:'UCrF3Zv8PGIT4R4f2LMQvQSQ',url:'https://www.youtube.com/channel/UCrF3Zv8PGIT4R4f2LMQvQSQ',home:'https://mycelebrationtv.com/'},
  {id:'miracle-tv',name:'Miracle TV',title:'Miracle TV • Prophet Uebert Angel • 24/7 Christian Broadcasts',icon:'🌟',youtubeUploads:true,channelId:'UC-tEjU3PrA8aGhxa5WpaJwA',url:'https://www.youtube.com/channel/UC-tEjU3PrA8aGhxa5WpaJwA',home:'https://www.miracletvlive.com/'},
  {id:'prophetic-channel',name:'Prophetic Channel',title:'Prophetic Channel TV • Christian Teaching & Prophetic Messages',icon:'📡',youtubeUploads:true,channelId:'UCR5cdhOqFmWvS76oaFAU8ew',url:'https://www.youtube.com/channel/UCR5cdhOqFmWvS76oaFAU8ew'},
+ {id:'mount-zion-tv',name:'Mount Zion TV',title:'Mount Zion Television • Christian Movies & Drama',icon:'🎬',youtubePlaylist:true,playlistId:'UU77uMmME7XO6Dgh9pPaDtAA',url:'https://www.youtube.com/channel/UC77uMmME7XO6Dgh9pPaDtAA'},
  {id:'radio',name:'THOCI Radio',title:'Christian Radio',icon:'📻',radio:true}
 ];
 let active=0,items=[],index=0,media=null,liveUrl=null,radioUrl=null,currentItem=null,ytPlayer=null,progressTimer=null,sharedPollTimer=null,scheduledMoviePollTimer=null,lastSharedWrite=0,lastSharedSeen='',scheduledMovieId=null,movieLibraryItems=[],sharedCatchupSeconds=0,sharedCatchupActive=false;
