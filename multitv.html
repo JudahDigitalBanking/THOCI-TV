@@ -137,15 +137,15 @@ const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,
 const stations=[
  {id:'thoci2',name:'JUDAH ONE Channel',title:'Apostle Professor Judah One • Teachings & Revelation',icon:'📖',terms:['judah one channel'],judah:true,movies:true},
 
- {id:'thoci4',name:'Gospel Music Live Channel',title:'3ABN Praise Him • Live Gospel Music & Worship',icon:'♫',youtubeLive:true,channelId:'UCbEh8L7DEVZDVHGcJEudy-g',url:'https://www.3abnpraisehim.tv/watch.html'},
+ {id:'thoci4',name:'Gospel Music Live Channel',title:'3ABN Praise Him • Gospel Music & Worship',icon:'♫',youtubeUploads:true,channelId:'UCbEh8L7DEVZDVHGcJEudy-g',url:'https://www.youtube.com/channel/UCbEh8L7DEVZDVHGcJEudy-g'},
  {id:'thoci6',name:'International News Channel',title:'Al Jazeera English • Live International News',icon:'🌍',news:true},
  {id:'global-preachers',name:'Global Preachers Channel',title:'39 Nigerian, African and international gospel preachers • Continuous synchronized sermons',icon:'🎙️',global:true,terms:['global preachers','apostle joshua selman','bishop david oyedepo','pastor e. a. adeboye','apostle johnson suleman','pastor chris oyakhilome','pastor matthew ashimolowo','pastor kingsley okonkwo','prophet hezekiah oladeji','pastor sam adeyemi','apostle femi lazarus','pastor poju oyemade','pastor tunde bakare','bishop dag heward-mills','pastor mensa otabil','bishop charles agyinasare','bishop tudor bismark','bishop john francis','bishop jj gitahi','pastor robert kayanja','bishop t. d. jakes','pastor joel osteen','pastor john hagee','pastor benny hinn','pastor creflo dollar','pastor kenneth copeland','pastor steven furtick','pastor john macarthur','pastor charles stanley','pastor david jeremiah','pastor joyce meyer','pastor jentezen franklin','pastor greg laurie','pastor andrew wommack','pastor joseph prince','pastor reinhard bonnke','pastor billy graham','pastor derek prince','a. w. tozer','smith wigglesworth']},
- {id:'youth-campus',name:'Youth and Campus Gospel Channel',title:'Flame TV • Youth and Faith Programming',icon:'🎓',externalLive:true,url:'https://iframe.viewmedia.tv?channel=010',home:'https://flametv.tv/'},
- {id:'daystar',name:'Daystar Television',title:'Daystar • Christian Teaching & Inspiration',icon:'📺',externalLive:true,url:'https://daystar.com/watch',home:'https://daystar.com/'},
- {id:'tbn-africa',name:'TBN Africa',title:'TBN Africa • Faith & Family Television',icon:'📺',externalLive:true,url:'https://www.tbnafrica.org/vod/webcast',home:'https://www.tbnafrica.org/'},
+ {id:'youth-campus',name:'Youth and Campus Gospel Channel',title:'Flame TV • Youth and Faith Programming',icon:'🎓',youtubeUploads:true,channelId:'UCWtUWKZLfn1tI86rhW9y0nQ',url:'https://www.youtube.com/channel/UCWtUWKZLfn1tI86rhW9y0nQ',home:'https://flametv.tv/'},
+ {id:'daystar',name:'Daystar Television',title:'Daystar • Christian Teaching & Inspiration',icon:'📺',youtubeUploads:true,channelId:'UCMJ4wAQ3-NcmPADJ7_GURpw',url:'https://www.youtube.com/channel/UCMJ4wAQ3-NcmPADJ7_GURpw',home:'https://daystar.com/'},
+ {id:'tbn-africa',name:'TBN Africa',title:'TBN Africa • Faith & Family Television',icon:'📺',youtubeUploads:true,channelId:'UCpcdAUDIWcBtG5ym_w3oeLg',url:'https://www.youtube.com/channel/UCpcdAUDIWcBtG5ym_w3oeLg',home:'https://www.tbnafrica.org/vod/webcast'},
  {id:'redemption-tv',name:'Redemption TV',title:'Redemption Television Ministry • RCCG Broadcasts',icon:'📺',externalLive:true,url:'https://redemptiontm.tv/',home:'https://redemptiontm.tv/'},
  {id:'hope-channel',name:'Hope Channel Africa',title:'Hope Channel • Bible Teaching & Family Life',icon:'📺',externalLive:true,url:'https://hopeafrica.tv/ways-to-watch',home:'https://hopeafrica.tv/'},
- {id:'loveworld-tv',name:'LoveWorld TV',title:'LoveWorld Television Ministry • Live Christian Broadcast',icon:'📺',externalLive:true,url:'https://loveworldtelevisionministry.org/live_tv.php',home:'https://loveworldtelevisionministry.org/'},
+ {id:'loveworld-tv',name:'LoveWorld TV',title:'LoveWorld Television Ministry • Christian Broadcasts',icon:'📺',youtubeUploads:true,channelId:'UCuY-hDKtFzmcOWvI6c9fuCg',url:'https://www.youtube.com/channel/UCuY-hDKtFzmcOWvI6c9fuCg',home:'https://loveworldtelevisionministry.org/'},
  {id:'kingdom-kids',name:'Kingdom Kids TV',title:'Kingdom Kids • Bible Stories & Christian Cartoons',icon:'🧒',externalLive:true,url:'https://handofjesus.in/radio-tv/tv/kids/',home:'https://handofjesus.in/radio-tv/tv/kids/'},
  {id:'christian-prayer',name:'Christian Prayer TV',title:'Christian Prayer • Devotionals, Prayer & Worship',icon:'🙏',externalLive:true,url:'https://hstvn.org/hstvn-africa',home:'https://hstvn.org/hstvn-africa'},
  {id:'african-gospel',name:'African Gospel TV',title:'Sunny TV • African Gospel Music & Worship',icon:'🎶',externalLive:true,url:'https://sunnygh.com/watch-tv/',home:'https://sunnygh.com/'},
@@ -308,6 +308,18 @@ async function selectStation(i){
   $('programmeDetail').textContent='Official preacher channels • '+items.length+' verified playlist(s) • Continuous rotation';
   $('openSource').href=items[startIndex].url;$('openSource').textContent='Open '+items[startIndex].speaker+' official channel ↗';$('openSource').hidden=false;
   setStatus('Global Preachers is playing verified official preacher uploads in sequence. Shared video, playlist index and playback position synchronize across viewers. More official channels will be added as verified sources are confirmed. On phones, tap Play once if autoplay is blocked.');
+  return;
+ }
+ if(s.youtubeUploads){
+  const uploadsPlaylist='UU'+String(s.channelId||'').slice(2);
+  const playlistUrl='https://www.youtube-nocookie.com/embed/videoseries?list='+encodeURIComponent(uploadsPlaylist)+'&autoplay=1&playsinline=1&controls=1&rel=0';
+  $('stationLabel').textContent='THOCI '+(i+1)+' • '+s.name.toUpperCase();
+  $('programmeTitle').textContent=s.title;
+  $('programmeDetail').textContent='Official broadcaster videos • Continuous playlist playback';
+  embed(playlistUrl,s.title);
+  $('openSource').href=s.url;$('openSource').textContent='Open official channel ↗';$('openSource').hidden=false;
+  $('playState').textContent='PLAYING CHANNEL';
+  setStatus('Playing the broadcaster’s official YouTube uploads in a continuous playlist. This channel plays verified publisher content; it is not represented as a live feed unless the broadcaster is currently streaming.');
   return;
  }
  if(s.externalLive){
