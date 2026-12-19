@@ -1,4 +1,4 @@
-const CACHE_NAME = "thoci-tv-shell-v113";
+const CACHE_NAME = "thoci-tv-shell-v114";
 const APP_SHELL = [
   "./", "./index.html", "./connect.html", "./news.html", "./multitv.html", "./thoci-connect.js?v=facebook-groups-post-edit-20261214-v5", "./thoci-connect.css?v=facebook-groups-performance-20261214-v1", "./thoci-portals.js?v=20261210-5", "/tv.html", "./manifest.webmanifest", "./logo.svg",
   "./international-platform.js?v=gallery-images-fix-20261215", "./media-library.js", "./newsletter-slides.js?v=2",
