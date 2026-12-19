@@ -290,13 +290,15 @@ async function selectStation(i){
  if(s.youtubeUploads){
   const uploadsPlaylist='UU'+String(s.channelId||'').slice(2);
   const playlistUrl='https://www.youtube-nocookie.com/embed/videoseries?list='+encodeURIComponent(uploadsPlaylist)+'&autoplay=1&playsinline=1&controls=1&rel=0';
+  currentItem={id:'official-uploads-'+s.id,title:s.name+' • Official Continuous Playlist',speaker:s.name,media_url:'https://www.youtube.com/playlist?list='+uploadsPlaylist};
+  sharedState=await readSharedProgress(s);lastSharedSeen=sharedState?.updated_at||'';lastSharedWrite=0;startSharedSync();
   $('stationLabel').textContent='THOCI '+(i+1)+' • '+s.name.toUpperCase();
   $('programmeTitle').textContent=s.title;
-  $('programmeDetail').textContent='Official broadcaster videos • Continuous playlist playback';
-  embed(playlistUrl,s.title);
+  $('programmeDetail').textContent='Official broadcaster videos • Shared continuous playlist • Viewers join the current video and playback position';
+  embed(playlistUrl,s.title,true,uploadsPlaylist);
   $('openSource').href=s.url;$('openSource').textContent='Open official channel ↗';$('openSource').hidden=false;
-  $('playState').textContent='PLAYING CHANNEL';
-  setStatus('Playing the broadcaster’s official YouTube uploads in a continuous playlist. This channel plays verified publisher content; it is not represented as a live feed unless the broadcaster is currently streaming.');
+  $('playState').textContent='SYNCHRONIZED PLAYLIST';
+  setStatus('Shared playback is enabled for '+s.name+'. Viewers joining this channel catch up to the same current playlist item and playback position, while the channel continues for everyone. If autoplay is blocked, tap Play once.');
   return;
  }
  if(s.externalLive){
