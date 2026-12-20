@@ -1425,19 +1425,12 @@ document.addEventListener('DOMContentLoaded',()=>{
        if($("thociEndRadioBroadcast"))$("thociEndRadioBroadcast").disabled=false;
        if(status)status.textContent="🔴 LIVE ON THOCI RADIO. Recording is active. Press END BROADCAST & SAVE RECORDING when finished; 20-minute MP3 parts are archived automatically.";
      }catch(recordError){
-       try{await radioStudioRoom?.disconnect()}catch{}
-       radioStudioRoom=null;
-       try{radioLocalTrack?.stop()}catch{}
-       radioLocalTrack=null;
-       await releaseRadioWakeLock();
-       if($("thociStartRadioLive"))$("thociStartRadioLive").disabled=false;
-       if($("thociStartBothLive"))$("thociStartBothLive").disabled=false;
-       if($("thociMuteRadioMic"))$("thociMuteRadioMic").disabled=true;
-       if($("thociStopRadioLive"))$("thociStopRadioLive").disabled=true;
-       if($("thociEndRadioBroadcast"))$("thociEndRadioBroadcast").disabled=true;
+       // Recording is an optional archive feature. Never take the live Radio
+       // room offline just because LiveKit Egress or archive storage is unavailable.
        activeRadioRecording=null;
        localStorage.removeItem("thoci-radio-pending-recording-v1");
-       throw new Error("The broadcast was stopped because automatic cloud recording could not start: "+recordError.message);
+       console.error("THOCI Radio is live, but cloud recording could not start:",recordError);
+       if(status)status.textContent="🔴 LIVE ON THOCI RADIO. Your microphone broadcast is active, but cloud recording is temporarily unavailable: "+(recordError.message||"Recording service error")+". Keep this page open; listeners can still hear you. You can end the broadcast normally.";
      }
    }catch(err){
      console.error("THOCI Radio live start failed",err);
