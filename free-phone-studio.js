@@ -8,13 +8,10 @@
   document.head.appendChild(style);
   const panel=document.getElementById("adminPanel");
   const button=document.createElement("button");
-  button.id="thociStudioLaunch";button.type="button";button.textContent="📡 GO LIVE";
+  button.id="thociStudioLaunch";button.type="button";button.textContent="🎬 PROFESSIONAL TV STUDIO";
   const syncVisibility=()=>{button.hidden=!panel||panel.classList.contains("hide");};
   button.addEventListener("click",()=>{
-    const target=document.getElementById("thociPhoneLiveStudio");
-    if(target)target.scrollIntoView({behavior:"smooth",block:"center"});
-    else location.hash="#admin";
-    document.getElementById("thociStartPhoneLive")?.focus({preventScroll:true});
+    window.open("/professional-tv-studio.html","_blank","noopener");
   });
   document.body.appendChild(button);
   syncVisibility();
