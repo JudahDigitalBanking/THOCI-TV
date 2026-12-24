@@ -1,0 +1,82 @@
+/* THOCI TV Professional Studio: authenticated LiveKit publishing with composed scenes. */
+(()=>{"use strict";
+const $=id=>document.getElementById(id);
+const SUPABASE_URL="https://jqvwvayrjmwphgpdnrbm.supabase.co",SUPABASE_KEY="sb_publishable_SH1gmg8dVbIFYZmiYeIDQA_ZLg8DnzP",TOKEN_URL=SUPABASE_URL+"/functions/v1/thoci-livekit-token",ROOM_NAME="thoci-tv-main";
+let sb=null,room=null,sdk=null,cameraStream=null,screenStream=null,sourceVideo=null,mediaItems=[],mediaIndex=-1,mediaUrl=null,raf=0,canvasStream=null,mixCtx=null,mixDestination=null,micSource=null,mediaSource=null,micGain=null,mediaGain=null,recorder=null,chunks=[],muted=false,live=false;
+const canvas=document.createElement("canvas");canvas.width=1920;canvas.height=1080;const ctx=canvas.getContext("2d");
+const status=t=>{const e=$("status");if(e)e.textContent=t;const s=$("broadcastStatus");if(s)s.textContent=t;};
+const err=e=>{console.error("THOCI Studio",e);status("ERROR · "+(e?.message||e));};
+function addControls(){
+ const bar=document.querySelector(".toolbar");if(!bar)return;
+ const go=document.createElement("button");go.id="goLive";go.className="gold";go.textContent="🔴 GO LIVE TO THOCI TV";bar.insertBefore(go,bar.querySelector("#record"));
+ const stop=document.createElement("button");stop.id="endLive";stop.textContent="■ END LIVE";stop.disabled=true;bar.insertBefore(stop,bar.querySelector("#record"));
+ const label=document.createElement("span");label.id="broadcastStatus";label.className="status";label.textContent="LIVEKIT · OFFLINE";bar.append(label);
+ const preview=document.querySelector(".preview");const slide=$("slide");
+ if(slide){const ref=document.createElement("div");ref.id="slideRef";ref.className="muted";slide.after(ref);}
+}
+function drawCover(text){ctx.fillStyle="#071b49";ctx.fillRect(0,0,1920,1080);ctx.fillStyle="#e1b84e";ctx.textAlign="center";ctx.font="bold 58px Georgia";ctx.fillText("THOCI TV",960,430);ctx.fillStyle="#fff";ctx.font="42px Georgia";ctx.fillText(text||"RAISING HEIRS · TAKING NATIONS",960,535);}
+function draw(){
+ ctx.fillStyle="#030914";ctx.fillRect(0,0,canvas.width,canvas.height);
+ const source=sourceVideo;
+ if(source&&source.readyState>=2&&source.videoWidth){const scale=Math.max(canvas.width/source.videoWidth,canvas.height/source.videoHeight);const w=source.videoWidth*scale,h=source.videoHeight*scale;ctx.drawImage(source,(canvas.width-w)/2,(canvas.height-h)/2,w,h);}else drawCover("RAISING HEIRS · TAKING NATIONS");
+ // Optional media picture-in-picture, keeping presenter visible.
+ const m=$("media"),im=$("image");
+ if(m&&m.style.display!=="none"&&m.readyState>=2&&m.videoWidth){const w=520,h=w*m.videoHeight/m.videoWidth;ctx.fillStyle="#fff";ctx.fillRect(1350,35,535,Math.min(h+35,345));ctx.drawImage(m,1360,45,515,Math.min(h,325));}
+ else if(im&&im.style.display!=="none"&&im.complete&&im.naturalWidth){ctx.drawImage(im,1370,50,500,280);}
+ // Brand bug
+ ctx.fillStyle="#071b49dd";ctx.fillRect(42,38,300,68);ctx.fillStyle="#f5d47c";ctx.font="bold 38px Arial";ctx.textAlign="left";ctx.fillText("THOCI TV",62,84);
+ if($("lower").style.display!=="none"){ctx.fillStyle="#071b49e8";ctx.fillRect(0,850,1920,170);ctx.fillStyle="#e1b84e";ctx.fillRect(0,850,12,170);ctx.fillStyle="#fff";ctx.font="bold 48px Arial";ctx.fillText(($("lowerTitle").textContent||"").slice(0,55),55,920);ctx.font="32px Arial";ctx.fillText(($("lowerSub").textContent||"").slice(0,85),55,975);}
+ const ticker=$("tickerText")?.textContent||"";if(ticker){const t=(ticker+"     •     ").repeat(4);const offset=(Date.now()/35)%(ctx.measureText(t).width||2000);ctx.fillStyle="#e1b84e";ctx.fillRect(0,1020,1920,60);ctx.fillStyle="#071b49";ctx.font="bold 28px Arial";ctx.fillText(t,1920-offset,1060);ctx.fillText(t,1920-offset+(ctx.measureText(t).width),1060);}
+ const ref=$("reference")?.value||"",slide=$("slideText")?.value||"";
+ if(slide){ctx.fillStyle="#071b49e8";ctx.fillRect(220,210,1480,600);ctx.strokeStyle="#e1b84e";ctx.lineWidth=8;ctx.strokeRect(220,210,1480,600);ctx.fillStyle="#e1b84e";ctx.textAlign="center";ctx.font="bold 38px Arial";ctx.fillText(ref.slice(0,70),960,300);ctx.fillStyle="#fff";ctx.font="48px Georgia";const words=slide.split(/\s+/);let lines=[],line="";for(const word of words){const test=line?line+" "+word:word;if(ctx.measureText(test).width>1300){lines.push(line);line=word;}else line=test;}if(line)lines.push(line);lines.slice(0,7).forEach((x,i)=>ctx.fillText(x,960,410+i*62));}
+ raf=requestAnimationFrame(draw);
+}
+async function initAuth(){
+ if(!window.supabase){await new Promise((resolve,reject)=>{const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";s.onload=resolve;s.onerror=()=>reject(new Error("Authentication library could not load."));document.head.append(s);});}
+ sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storage:localStorage}});
+ const {data,error}=await sb.auth.getSession();if(error)throw error;if(!data.session)throw new Error("Sign in to THOCI TV as an authorised administrator first, then open the studio from the admin dashboard.");
+ return data.session;
+}
+async function loadSDK(){if(sdk)return sdk;const sources=["https://cdn.jsdelivr.net/npm/livekit-client@2.25.0/+esm","https://unpkg.com/livekit-client@2.25.0/dist/livekit-client.esm.mjs"];let last;for(const u of sources){try{sdk=await import(u);if(sdk.Room&&sdk.RoomEvent)return sdk;}catch(e){last=e;}}throw new Error("LiveKit client could not load: "+(last?.message||"network error"));}
+async function getPublisherToken(){const {data}=await sb.auth.getSession(),token=data.session?.access_token;if(!token)throw new Error("Administrator session expired. Sign in again.");const r=await fetch(TOKEN_URL,{method:"POST",headers:{"Content-Type":"application/json","apikey":SUPABASE_KEY,"Authorization":"Bearer "+token},body:JSON.stringify({role:"publisher",identity:"thoci-tv-broadcaster",name:"THOCI TV Professional Studio",room:ROOM_NAME})});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||"The server refused broadcast access. Confirm administrator permission and LiveKit configuration.");if(!d.serverUrl||!d.token)throw new Error("Secure LiveKit credentials were not returned.");return d;}
+function getSourceVideo(){if(!$("sourceVideo")){const v=document.createElement("video");v.id="sourceVideo";v.autoplay=true;v.muted=true;v.playsInline=true;v.style.display="none";document.body.append(v);}return $("sourceVideo");}
+async function setCamera(){if(cameraStream)cameraStream.getTracks().forEach(t=>t.stop());cameraStream=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:1920},height:{ideal:1080},frameRate:{ideal:30}},audio:false});sourceVideo=getSourceVideo();sourceVideo.srcObject=cameraStream;await sourceVideo.play();$("video").srcObject=cameraStream;status("CAMERA READY · SCENE PREVIEW");}
+async function setScreen(){if(screenStream)screenStream.getTracks().forEach(t=>t.stop());screenStream=await navigator.mediaDevices.getDisplayMedia({video:true,audio:false});sourceVideo=getSourceVideo();sourceVideo.srcObject=screenStream;await sourceVideo.play();$("video").srcObject=screenStream;screenStream.getVideoTracks()[0].addEventListener("ended",()=>{if(!live)status("SCREEN SHARE ENDED");});status("SCREEN SHARE READY · SCENE PREVIEW");}
+async function setupAudio(){
+ mixCtx=new AudioContext();mixDestination=mixCtx.createMediaStreamDestination();micGain=mixCtx.createGain();mediaGain=mixCtx.createGain();micGain.gain.value=+$("micVol").value/100;mediaGain.gain.value=+$("mediaVol").value/100;
+ if(cameraStream){const mic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false});micSource=mixCtx.createMediaStreamSource(mic);micSource.connect(micGain);micGain.connect(mixDestination);cameraStream.__mic=mic;}
+ const m=$("media");if(m&&m.src&&!mediaSource){try{mediaSource=mixCtx.createMediaElementSource(m);mediaSource.connect(mediaGain);mediaGain.connect(mixDestination);mediaGain.connect(mixCtx.destination);}catch(e){console.warn("Media deck audio mix unavailable",e);}}
+ await mixCtx.resume();
+}
+async function goLive(){
+ if(live)return;try{
+ status("CHECKING ADMIN ACCESS…");await initAuth();await loadSDK();
+ if(!cameraStream&&!screenStream)await setCamera();
+ await setupAudio();
+ canvasStream=canvas.captureStream(30);const audioTracks=mixDestination.stream.getAudioTracks();audioTracks.forEach(t=>canvasStream.addTrack(t));
+ const credentials=await getPublisherToken();const {Room,RoomEvent}=sdk;room=new Room({adaptiveStream:true,dynacast:true});
+ room.on(RoomEvent.Disconnected,()=>{if(live){live=false;status("LIVE CONNECTION LOST · RECONNECT REQUIRED");$("goLive").disabled=false;$("endLive").disabled=true;}});
+ await room.connect(credentials.serverUrl,credentials.token);
+ const videoTrack=new sdk.LocalVideoTrack(canvasStream.getVideoTracks()[0]);await room.localParticipant.publishTrack(videoTrack,{simulcast:true});
+ const audioTrack=new sdk.LocalAudioTrack(audioTracks[0]);await room.localParticipant.publishTrack(audioTrack);
+ live=true;$("goLive").disabled=true;$("endLive").disabled=false;status("🔴 LIVE ON THOCI TV · "+ROOM_NAME);
+ }catch(e){err(e);await cleanupTracks(false);$("goLive").disabled=false;}
+}
+async function endLive(){if(!live&&!room)return;status("ENDING BROADCAST…");live=false;try{if(room)await room.disconnect();}catch(e){console.warn(e)}room=null;await cleanupTracks(true);$("goLive").disabled=false;$("endLive").disabled=true;status("BROADCAST ENDED");}
+async function cleanupTracks(stopCamera){if(canvasStream)canvasStream.getTracks().forEach(t=>t.stop());canvasStream=null;if(mixCtx){try{await mixCtx.close()}catch{}mixCtx=null;}mixDestination=null;micSource=null;mediaSource=null;micGain=null;mediaGain=null;if(stopCamera){[cameraStream,screenStream].filter(Boolean).forEach(s=>s.getTracks().forEach(t=>t.stop()));cameraStream=screenStream=null;sourceVideo=null;$("video").srcObject=null;}}
+function recordComposed(){if(!canvasStream){status("Start camera or screen share first.");return;}try{const stream=canvas.captureStream(30);if(mixDestination)mixDestination.stream.getAudioTracks().forEach(t=>stream.addTrack(t));const mime=["video/webm;codecs=vp9,opus","video/webm;codecs=vp8,opus","video/webm"].find(x=>MediaRecorder.isTypeSupported(x));recorder=new MediaRecorder(stream,mime?{mimeType:mime}:{});chunks=[];recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};recorder.onstop=()=>{const url=URL.createObjectURL(new Blob(chunks,{type:recorder.mimeType||"video/webm"}));const a=document.createElement("a");a.href=url;a.download="THOCI-TV-studio-"+new Date().toISOString().replace(/[:.]/g,"-")+".webm";a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);$("recordState").textContent="Composed programme recording saved to this device.";};recorder.start(1000);$("record").disabled=true;$("stopRecord").disabled=false;status(live?"🔴 LIVE + LOCAL RECORDING":"LOCAL COMPOSED RECORDING");}catch(e){err(e);}}
+addControls();
+$("camera").onclick=()=>setCamera().catch(err);$("screen").onclick=()=>setScreen().catch(err);
+$("stop").onclick=()=>{[cameraStream,screenStream].filter(Boolean).forEach(s=>s.getTracks().forEach(t=>t.stop()));cameraStream=screenStream=null;sourceVideo=null;$("video").srcObject=null;status("PREVIEW STOPPED");};
+$("goLive").onclick=goLive;$("endLive").onclick=endLive;
+$("micVol").oninput=e=>{if(micGain)micGain.gain.value=+e.target.value/100;};$("mediaVol").oninput=e=>{if(mediaGain)mediaGain.gain.value=+e.target.value/100;$("media").volume=+e.target.value/100;};
+$("record").onclick=recordComposed;$("stopRecord").onclick=()=>{if(recorder&&recorder.state!=="inactive")recorder.stop();$("record").disabled=false;$("stopRecord").disabled=true;};
+$("files").onchange=e=>{for(const f of e.target.files){mediaItems.push({file:f,url:URL.createObjectURL(f)});}const list=$("playlist");list.innerHTML="";mediaItems.forEach((it,i)=>{const li=document.createElement("li"),b=document.createElement("button");li.append(document.createTextNode(it.file.name));b.textContent="Load";b.onclick=()=>{mediaIndex=i;const m=$("media"),im=$("image");m.pause();m.removeAttribute("src");im.style.display="none";m.style.display="block";if(it.file.type.startsWith("image/")){m.style.display="none";im.src=it.url;im.style.display="block";}else{m.src=it.url;m.load();m.volume=+$("mediaVol").value/100;mediaSource=null;if(live)status("Media changed while live; audio mix may require restarting the broadcast.");}};li.append(b);list.append(li);});};
+$("playMedia").onclick=()=>$("media").play().catch(err);$("pauseMedia").onclick=()=>$("media").pause();$("clearMedia").onclick=()=>{$("media").pause();$("media").removeAttribute("src");$("image").style.display="none";mediaSource=null;};
+$("showLower").onclick=()=>{$("lowerTitle").textContent=$("title").value;$("lowerSub").textContent=$("subtitle").value;$("lower").style.display="block";};$("hideLower").onclick=()=>$("lower").style.display="none";$("applyTicker").onclick=()=>$("tickerText").textContent=$("ticker").value+" · ";
+$("showSlide").onclick=()=>{$("slide").textContent=($("reference").value+"\n"+$("slideText").value);$("slide").style.whiteSpace="pre-wrap";};
+document.querySelectorAll(".scene").forEach(b=>b.onclick=()=>{if(b.dataset.scene==="camera")setCamera().catch(err);else if(b.dataset.scene==="screen")setScreen().catch(err);else{sourceVideo=null;$("video").srcObject=null;status("STANDBY SCENE");}});
+$("muteButton")?.addEventListener("click",()=>{if(micGain){muted=!muted;micGain.gain.value=muted?0:+$("micVol").value/100;$("muteButton").textContent=muted?"Unmute microphone":"Mute microphone";}});
+window.addEventListener("beforeunload",()=>{if(room)room.disconnect();[cameraStream,screenStream].filter(Boolean).forEach(s=>s.getTracks().forEach(t=>t.stop()));mediaItems.forEach(x=>URL.revokeObjectURL(x.url));cancelAnimationFrame(raf);});
+getSourceVideo();raf=requestAnimationFrame(draw);status("STUDIO READY · SIGN IN THROUGH THOCI TV ADMIN DASHBOARD TO PUBLISH");
+})();
