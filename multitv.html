@@ -66,6 +66,39 @@ header{background:linear-gradient(110deg,#061638,#123a77);border-bottom:1px soli
  .screen .thoci-clock-mini b{font-size:8px}
 }
 @media(prefers-reduced-motion:reduce){.screen .thoci-crawl-viewport>span{animation:none}}
+</style><style id="thoci-multitv-redesign">
+body{background:radial-gradient(ellipse at 15% 0%,#17345d 0,#09172d 42%,#050d1c 100%)}
+header{background:linear-gradient(110deg,#081a35,#123a68 55%,#183d70);padding:18px clamp(14px,3vw,42px)}
+.brand strong{font-size:27px;letter-spacing:.02em}
+.intro{padding:20px 22px;border:1px solid #b58b3c55;border-radius:18px;background:linear-gradient(115deg,#122b4d,#0b1c35 70%);box-shadow:0 14px 35px #0003}
+.intro h1{font-size:clamp(30px,4.3vw,48px)}.intro p{font-size:14px;line-height:1.7}
+.layout{grid-template-columns:minmax(0,1fr) 360px;gap:20px}
+.screen-wrap{border-radius:18px;border-color:#b38d4a66;box-shadow:0 24px 65px #0006}
+.screen{width:100%;max-width:none;aspect-ratio:16/9;height:auto;max-height:none;min-height:260px}
+.player-meta{padding:18px 20px}.player-meta h2{font-size:27px}
+.stationbar{grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:12px;margin:18px 0 24px}
+.station{border-radius:14px;min-height:106px;padding:14px;background:linear-gradient(145deg,#142d50,#0c1d36);border-color:#385273}
+.station .number{display:inline-block;padding:4px 8px;border-radius:20px;background:#e9c46a18;color:#f6dda0;font-size:9px}
+.station strong{font-size:18px;margin:9px 0 4px}.station small{font-size:11px;line-height:1.5}
+.station.active{border-color:var(--gold);box-shadow:0 0 0 1px #e9c46a55,0 10px 25px #0003}
+.box{border-radius:17px;padding:18px;background:linear-gradient(150deg,#132744,#0c1b32);border-color:#334d70;box-shadow:0 12px 30px #0002}
+.channel-guide-box{position:sticky;top:74px}.guide-heading{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}
+.guide-heading h3{font-size:25px;margin:3px 0 0}.guide-count{font-size:9px;letter-spacing:.08em;color:#f5d88e;border:1px solid #b58b3c66;border-radius:30px;padding:6px 8px;white-space:nowrap}
+.channel-search{display:flex;align-items:center;gap:9px;background:#07162a;border:1px solid #385273;border-radius:11px;padding:0 12px;margin:12px 0}
+.channel-search span{font-size:23px;color:var(--gold)}.channel-search input{width:100%;border:0;outline:0;background:transparent;color:white;padding:12px 0;font:inherit;font-size:12px}.channel-search input::placeholder{color:#8295b1}
+.category-filters{display:flex;gap:6px;overflow-x:auto;padding:2px 0 12px;scrollbar-width:thin}
+.category-filters button{flex:0 0 auto;border:1px solid #3a5273;border-radius:30px;background:#0a1a30;color:#c5d3e6;padding:6px 10px;font-size:10px;font-weight:850}
+.category-filters button.selected,.category-filters button:hover{background:var(--gold);border-color:var(--gold);color:#07162c}
+.guide{display:grid;grid-template-columns:1fr;gap:8px;max-height:650px;overflow:auto;padding-right:3px}
+.guide button{width:100%;display:flex;align-items:center;gap:11px;text-align:left;border:1px solid #2b4568;background:linear-gradient(100deg,#142b4a,#0d1e36);border-radius:12px;padding:11px;min-height:67px}
+.guide button:before{content:attr(data-channel);flex:0 0 35px;height:35px;display:grid;place-items:center;border-radius:10px;background:#e9c46a1c;color:#f4d58e;font-size:10px;font-weight:950}
+.guide button strong{display:block;font:700 13px/1.3 Inter,system-ui,sans-serif;color:#f5f7fb;margin:0 0 4px}
+.guide button small{display:block;color:#aebdd2;font-size:10px;line-height:1.3}
+.guide button.active{border-color:var(--gold);background:linear-gradient(100deg,#29476c,#142d4e);box-shadow:inset 3px 0 var(--gold)}
+.guide button[hidden]{display:none}
+.section-title{font-size:27px;margin-top:28px}.schedule .item{padding:10px 2px}.footer{border-top:1px solid #b58b3c66}
+@media(max-width:1050px){.layout{grid-template-columns:1fr}.channel-guide-box{position:static}.guide{grid-template-columns:repeat(2,minmax(0,1fr));max-height:none}.sidebar{grid-template-columns:1fr 1fr}}
+@media(max-width:620px){header{padding:11px 10px}.brand strong{font-size:21px}.intro{padding:16px 14px;margin:10px 0 14px;border-radius:13px}.intro h1{font-size:31px}.layout{display:flex;flex-direction:column;gap:13px}.screen{width:100%;min-height:190px;max-height:none;aspect-ratio:16/9}.screen-wrap{border-radius:13px}.player-meta{padding:12px}.player-meta h2{font-size:20px}.controls{padding:0 10px 12px}.stationbar{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.station{min-height:100px;padding:10px}.station strong{font-size:15px}.guide{grid-template-columns:1fr;max-height:none}.sidebar{grid-template-columns:1fr}.channel-guide-box{width:100%}.guide-heading h3{font-size:22px}}
 </style></head>
 <body>
 <div class="topline">THE HEIRS OF CHRIST INTERNATIONAL <b>• RAISING HEIRS • TAKING NATIONS</b></div><div class="thoci-giving-dock" role="region" aria-label="THOCI Giving Portal"><span>♥ TITHES • OFFERINGS • PARTNERSHIP</span><a href="./index.html#giving">OPEN GIVING PORTAL →</a></div>
@@ -87,18 +120,7 @@ header{background:linear-gradient(110deg,#061638,#123a77);border-bottom:1px soli
 <div class="box"><div id="queue" class="schedule"><p>Choose a channel to view its programme line-up.</p></div></div>
 </section>
 <aside class="sidebar">
-<div class="box"><h3>Channel Guide</h3><div class="guide" id="guide">
-<button class="active" type="button" data-station="0"><strong>📖 JUDAH ONE TV — Apostle Professor Judah One</strong><small>Teachings &amp; Revelation</small></button>
-<button type="button" data-station="1"><strong>♫ 3ABN Praise Him</strong><small>Live gospel music and worship</small></button>
-<button type="button" data-station="2"><strong>🌍 Al Jazeera English</strong><small>International news</small></button>
-<button type="button" data-station="3"><strong>🎓 Flame TV</strong><small>Youth and campus Gospel programming</small></button>
-<button type="button" data-station="4"><strong>📺 Redemption TV</strong><small>Christian teaching and ministry broadcasts</small></button>
-<button type="button" data-station="5"><strong>💼 Real Life Network</strong><small>Faith, leadership and business programming</small></button>
-<button type="button" data-station="6"><strong>✨ Celebration TV</strong><small>Global Gospel broadcasts</small></button>
-<button type="button" data-station="7"><strong>🌟 Miracle TV</strong><small>Christian teaching and broadcasts</small></button>
-<button type="button" data-station="8"><strong>🎬 Mount Zion TV</strong><small>Christian movies and drama</small></button>
-<button type="button" data-station="9"><strong>📻 THOCI Radio</strong><small>Audio station</small></button>
-</div></div>
+<div class="box channel-guide-box"><div class="guide-heading"><div><span class="eyebrow">BROWSE & DISCOVER</span><h3>Channel Guide</h3></div><span class="guide-count">9 TV CHANNELS + RADIO</span></div><label class="channel-search"><span>⌕</span><input id="channelSearch" type="search" placeholder="Search channels..." aria-label="Search channels"></label><div class="category-filters" id="categoryFilters"><button class="selected" type="button" data-filter="all">All</button><button type="button" data-filter="Ministry">Ministry</button><button type="button" data-filter="Movies">Movies</button><button type="button" data-filter="Music">Music</button><button type="button" data-filter="News">News</button><button type="button" data-filter="Youth">Youth</button><button type="button" data-filter="Lifestyle">Lifestyle</button><button type="button" data-filter="Radio">Radio</button></div><div class="guide" id="guide"></div></div>
 <div class="box"><h3>Broadcast Information</h3><p class="source-note">THOCI TV programmes are loaded from the existing published THOCI media library. External feeds depend on each broadcaster’s availability and embedding permissions.</p></div>
 <div class="box"><h3>THOCI Radio</h3><p>THOCI Radio is integrated into the channel lineup above. Select the Radio station to listen without leaving MultiTV.</p></div>
 </aside>
@@ -164,10 +186,16 @@ async function pollSharedProgress(){
 function startSharedSync(){stopSharedSync();sharedPollTimer=setInterval(pollSharedProgress,(stations[active]?.judah||stations[active]?.global)?5000:10000);}
 const SOUND_KEY='thoci_multitv_volume_v1';let savedVolume=75;let volumeTouched=true;try{savedVolume=Math.max(0,Math.min(100,Number(localStorage.getItem(SOUND_KEY))||75));}catch(_){}function applyVolume(){const slider=$('volumeControl'),out=$('volumeValue'),btn=$('muteToggle');const value=Math.max(0,Math.min(100,Number(slider?.value??savedVolume)));savedVolume=value;try{localStorage.setItem(SOUND_KEY,String(value));}catch(_){}if(out)out.textContent=value+'%';if(btn)btn.textContent=value===0?'🔇 Muted':'🔊 Sound On';if(media){try{if('muted'in media)media.muted=!volumeTouched||value===0;if('volume'in media)media.volume=value/100;}catch(_){}}if(ytPlayer){try{if(!volumeTouched||value===0)ytPlayer.mute?.();else{ytPlayer.unMute?.();ytPlayer.setVolume?.(value);}}catch(_){}}}function bindVolumeControls(){const slider=$('volumeControl');if(!slider)return;slider.value=String(savedVolume);slider.addEventListener('input',()=>{volumeTouched=true;applyVolume()});$('muteToggle')?.addEventListener('click',()=>{volumeTouched=true;slider.value=Number(slider.value)>0?'0':String(savedVolume||75);if(Number(slider.value)>0)savedVolume=Number(slider.value);applyVolume();});applyVolume();}document.addEventListener('DOMContentLoaded',bindVolumeControls);function source(url){try{const u=new URL(url);if(u.protocol!=='https:')return null;if(/\.m3u8$/i.test(u.pathname))return{kind:'hls',url};if(/\.(mp3|m4a|aac|ogg|oga|wav)(?:$|[?#])/i.test(url))return{kind:'audio',url};if(/\.(mp4|webm|m4v|mov)(?:$|[?#])/i.test(url))return{kind:'video',url};if((u.hostname.includes('facebook.com')&&(u.pathname.includes('/videos/')||u.pathname.includes('/reel/')||u.pathname.includes('/share/v/')||u.pathname.includes('/watch/')))||u.hostname==='fb.watch'){return{kind:'facebook',url};}if(u.hostname.includes('youtube.com')||u.hostname==='youtu.be'){const list=u.searchParams.get('list');if(list)return{kind:'playlist',list};let id=u.hostname==='youtu.be'?u.pathname.slice(1):u.searchParams.get('v');if(!id&&u.pathname.includes('/embed/'))id=u.pathname.split('/embed/')[1];return id?{kind:'youtube',id}:null;}return null;}catch(_){return null}}
 function setStatus(t,bad=false){$('status').textContent=t;$('status').style.color=bad?'#ffb6ae':'#aebdd5'}
+function stationCategory(s){return s.radio?'Radio':s.news?'News':s.youtubePlaylist?'Movies':s.id==='thoci4'?'Music':s.id==='youth-campus'?'Youth':s.id==='kingdom-business'?'Lifestyle':'Ministry'}
+function applyGuideFilters(){
+ const q=String($('channelSearch')?.value||'').trim().toLowerCase(),filter=document.querySelector('#categoryFilters .selected')?.dataset.filter||'all';
+ $('guide').querySelectorAll('[data-station]').forEach(b=>{const s=stations[Number(b.dataset.station)],matchesCategory=filter==='all'||stationCategory(s)===filter,matchesQuery=!q||(s.name+' '+s.title+' '+stationCategory(s)).toLowerCase().includes(q);b.hidden=!(matchesCategory&&matchesQuery);});
+}
 function paintSelectors(){
- $('stationbar').innerHTML=stations.map((s,i)=>'<button class="station '+(i===active?'active':'')+'" data-station="'+i+'"><span class="number">'+(s.radio?'RADIO':'CHANNEL '+(i+1))+'</span><strong>'+s.icon+' '+s.name+'</strong><small>'+s.title+'</small></button>').join('');
- $('guide').innerHTML=stations.map((s,i)=>'<button class="'+(i===active?'active':'')+'" data-station="'+i+'"><strong>'+s.name+' — '+s.title+'</strong><small>'+(s.radio?'Audio station':s.news?'International news desk':'Christian television')+'</small></button>').join('');
+ $('stationbar').innerHTML=stations.map((s,i)=>'<button class="station '+(i===active?'active':'')+'" data-station="'+i+'"><span class="number">'+(s.radio?'RADIO':'CHANNEL '+String(i+1).padStart(2,'0'))+'</span><strong>'+s.icon+' '+s.name+'</strong><small>'+s.title+'</small></button>').join('');
+ $('guide').innerHTML=stations.map((s,i)=>'<button class="'+(i===active?'active':'')+'" data-station="'+i+'" data-channel="'+(s.radio?'FM':String(i+1).padStart(2,'0'))+'"><span><strong>'+s.name+'</strong><small>'+stationCategory(s)+' • '+(s.radio?'Audio station':s.news?'International news':'Watch channel')+'</small></span></button>').join('');
  document.querySelectorAll('[data-station]').forEach(b=>b.addEventListener('click',()=>selectStation(Number(b.dataset.station))));
+ applyGuideFilters();
 }
 function clearPlayer(){if(progressTimer){clearInterval(progressTimer);progressTimer=null;}if(ytPlayer){try{ytPlayer.destroy()}catch(_){}}ytPlayer=null;currentItem=null;if(media){try{media.pause();media.removeAttribute('src');media.load?.()}catch(_){}}media=null;const box=$('screen');box.innerHTML='<div class="prayer-overlay"><b>THOCI PRAYER LINE</b><span>0700-7000-566</span><b class="whatsapp-label">WHATSAPP PRAYER LINE</b><span>+234 810 158 9945</span></div><img class="watermark" src="./logo.svg" alt="THOCI"><div class="empty"><img src="./logo.svg" alt=""><h2>Loading station…</h2><p>Please wait while the selected station is prepared.</p></div>';$('openSource').hidden=true;}
 function showEmpty(title,body,link,label){$('screen').innerHTML='<div class="prayer-overlay"><b>THOCI PRAYER LINE</b><span>0700-7000-566</span><b class="whatsapp-label">WHATSAPP PRAYER LINE</b><span>+234 810 158 9945</span></div><img class="watermark" src="./logo.svg" alt="THOCI"><div class="empty"><h2>'+esc(title)+'</h2><p>'+esc(body)+'</p>'+(link?'<p><a style="color:#efc96f;text-decoration:underline;font-weight:800" target="_blank" rel="noopener" href="'+esc(link)+'">'+esc(label||'Open station')+' ↗</a></p>':'')+'</div>';$('openSource').hidden=true;$('programmeTitle').textContent=title;$('programmeDetail').textContent=body;$('playState').textContent='READY';}
@@ -417,7 +445,7 @@ $('previous').addEventListener('click',()=>{if(items.length)playItem(index-1);})
 $('next').addEventListener('click',()=>{if(items.length)playItem(index+1);});
 $('play').addEventListener('click',()=>{if(media?.play)media.play().catch(()=>{});else if(items.length)playItem(index);else selectStation(active);});
 $('fullscreen').addEventListener('click',()=>{const el=$('screen');if(document.fullscreenElement)document.exitFullscreen?.();else el.requestFullscreen?.();});
-paintSelectors();updateUltraSaver();window.thociSelectStation=selectStation;try{resumeState=JSON.parse(localStorage.getItem(RESUME_KEY)||'{}')._stationState||null}catch(_){}const hash=location.hash.toLowerCase();const hashRadio=hash==='#radio',hashNews=hash==='#news';const savedIndex=hashNews?stations.findIndex(x=>x.news):hashRadio?stations.findIndex(x=>x.radio):(resumeState?stations.findIndex(x=>x.id===resumeState.station):-1);selectStation(savedIndex>=0?savedIndex:0);
+paintSelectors();$('channelSearch')?.addEventListener('input',applyGuideFilters);$('categoryFilters')?.querySelectorAll('[data-filter]').forEach(b=>b.addEventListener('click',()=>{$('categoryFilters').querySelectorAll('[data-filter]').forEach(x=>x.classList.toggle('selected',x===b));applyGuideFilters();}));updateUltraSaver();window.thociSelectStation=selectStation;try{resumeState=JSON.parse(localStorage.getItem(RESUME_KEY)||'{}')._stationState||null}catch(_){}const hash=location.hash.toLowerCase();const hashRadio=hash==='#radio',hashNews=hash==='#news';const savedIndex=hashNews?stations.findIndex(x=>x.news):hashRadio?stations.findIndex(x=>x.radio):(resumeState?stations.findIndex(x=>x.id===resumeState.station):-1);selectStation(savedIndex>=0?savedIndex:0);
 })();
 </script>
 
