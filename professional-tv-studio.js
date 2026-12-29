@@ -14,7 +14,8 @@ function addControls(){
  const preview=document.querySelector(".preview");const slide=$("slide");
  if(slide){const ref=document.createElement("div");ref.id="slideRef";ref.className="muted";slide.after(ref);}
 }
-function refreshRemoteCameras(){const s=$("remoteCamera");if(!s)return;const chosen=s.value;s.innerHTML="<option value=\"local\">This device — local camera</option>";remoteCameras.forEach((v,id)=>{const o=document.createElement("option");o.value=id;o.textContent=v.participant.name||id;s.append(o)});if([...s.options].some(o=>o.value===chosen))s.value=chosen;}\nfunction drawCover(text){ctx.fillStyle="#071b49";ctx.fillRect(0,0,1920,1080);ctx.fillStyle="#e1b84e";ctx.textAlign="center";ctx.font="bold 58px Georgia";ctx.fillText("THOCI TV",960,430);ctx.fillStyle="#fff";ctx.font="42px Georgia";ctx.fillText(text||"RAISING HEIRS · TAKING NATIONS",960,535);}
+function refreshRemoteCameras(){const s=$("remoteCamera");if(!s)return;const chosen=s.value;s.innerHTML="<option value=\"local\">This device — local camera</option>";remoteCameras.forEach((v,id)=>{const o=document.createElement("option");o.value=id;o.textContent=v.participant.name||id;s.append(o)});if([...s.options].some(o=>o.value===chosen))s.value=chosen;}
+function drawCover(text){ctx.fillStyle="#071b49";ctx.fillRect(0,0,1920,1080);ctx.fillStyle="#e1b84e";ctx.textAlign="center";ctx.font="bold 58px Georgia";ctx.fillText("THOCI TV",960,430);ctx.fillStyle="#fff";ctx.font="42px Georgia";ctx.fillText(text||"RAISING HEIRS · TAKING NATIONS",960,535);}
 function draw(){
  ctx.fillStyle="#030914";ctx.fillRect(0,0,canvas.width,canvas.height);
  const source=activeSource||sourceVideo;
