@@ -12,3 +12,23 @@
 <p>Opening THOCI MultiTV… <a href="./multitv.html?v=channels-marriage-family-20261219-v2" style="color:#efc96f">Tap here if it does not open automatically.</a></p>
 </body>
 </html>
+<!-- Remove unavailable Cross Over and Cross Over Season entries from the TV catalogue. -->
+<script id="thoci-remove-cross-over-tv-links">
+(()=> {
+ const isTarget = el => {
+  const label=(el.textContent||"").replace(/\\s+/g," ").trim().toLowerCase();
+  const href=(el.getAttribute("href")||"").toLowerCase();
+  const key=(label+" "+href).replace(/[_-]+/g," ");
+  return /cross\\s*over(?:\\s*season)?/.test(key) || /crossover(?:season)?/.test(key.replace(/\\s/g,""));
+ };
+ const remove=()=>{
+  document.querySelectorAll("a,button,[role='link']").forEach(el=>{
+   if(!isTarget(el))return;
+   const card=el.closest("article,.card,.video-card,.media-card,li");
+   (card||el).remove();
+  });
+ };
+ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",remove,{once:true});else remove();
+ new MutationObserver(remove).observe(document.documentElement,{childList:true,subtree:true});
+})();
+</script>
