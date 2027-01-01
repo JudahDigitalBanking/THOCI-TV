@@ -34,7 +34,7 @@ function draw(){
 }
 async function initAuth(){
  if(!window.supabase){await new Promise((resolve,reject)=>{const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";s.onload=resolve;s.onerror=()=>reject(new Error("Authentication library could not load."));document.head.append(s);});}
- sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storage:localStorage}});
+ if(!sb)sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storage:localStorage}});
  const {data,error}=await sb.auth.getSession();if(error)throw error;if(!data.session)throw new Error("Sign in to THOCI TV as an authorised administrator first, then open the studio from the admin dashboard.");
  return data.session;
 }
