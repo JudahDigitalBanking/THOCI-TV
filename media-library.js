@@ -29,10 +29,10 @@
     {title:"The Four Seasons That You Must Not Joke With as a Leading Light",speaker:"Apostle Paul Owobamirin • Heir General",media_url:"https://www.youtube.com/watch?v=mK4IxfvbiIc",playlist_category:"Teachings",created_at:"2026-12-01T00:00:01Z"},
     {title:"Crusade at Oke Ogbo, Oniyanrin 2",speaker:"Apostle Paul Owobamirin • Heir General",media_url:"https://www.youtube.com/watch?v=BLe0ou1FUsA",playlist_category:"Sermons",created_at:"2026-12-01T00:00:02Z"},
     {title:"Manifestation of the Sons of God",speaker:"Apostle Paul Owobamirin • CREM Osogbo • 16 June 2024",media_url:"https://www.facebook.com/OwobamirinPaul/videos/manifestation-of-the-sons-of-god-apostle-paul-owobamirin-crem-osogbo-youth-fathe/1021751592641902/",playlist_category:"Teachings",created_at:"2026-12-01T00:00:03Z"},
-    {title:"Heir General Facebook Video 1 — Title pending",speaker:"Apostle Professor Judah One • Heir General",media_url:"https://www.facebook.com/share/v/1G8YssXppL/",playlist_category:"Teachings",created_at:"2027-01-01T00:00:04Z"},
-    {title:"Heir General Facebook Video 2 — Title pending",speaker:"Apostle Professor Judah One • Heir General",media_url:"https://www.facebook.com/share/v/1AHZK6oR2h/",playlist_category:"Teachings",created_at:"2027-01-01T00:00:05Z"},
+    {title:"Cross Over Night",speaker:"Apostle Professor Judah One • Heir General",media_url:"https://www.facebook.com/share/v/1G8YssXppL/",playlist_category:"Teachings",created_at:"2027-01-01T00:00:04Z"},
+    {title:"Cross Over Retreat Service",speaker:"Apostle Professor Judah One • Heir General",media_url:"https://www.facebook.com/share/v/1AHZK6oR2h/",playlist_category:"Teachings",created_at:"2027-01-01T00:00:05Z"},
     {title:"Live Service with Judah One — Prayer Ground",speaker:"Apostle Professor Judah One • Heir General",media_url:"https://www.facebook.com/61594995191915/videos/live-service-with-judah-one-prayer-ground-give-your-tithe-offering-through-the-t/1151657071021092/",playlist_category:"Sermons",created_at:"2027-01-01T00:00:06Z"},
-    {title:"Heir General Facebook Video 3 — Title pending",speaker:"Apostle Professor Judah One • Heir General",media_url:"https://www.facebook.com/share/v/1AT33RYDA5/",playlist_category:"Teachings",created_at:"2027-01-01T00:00:07Z"}
+    {title:"Cross Over Retreat Service",speaker:"Apostle Professor Judah One • Heir General",media_url:"https://www.facebook.com/share/v/1AT33RYDA5/",playlist_category:"Teachings",created_at:"2027-01-01T00:00:07Z"}
   ];
   const category = x => {
     const raw = String(x.playlist_category || "").trim();
@@ -276,10 +276,10 @@
       {title:"Apostle Paul Owobamirin — The Four Seasons That You Must Not Joke With as a Leading Light",speaker:"Heir General • Apostle Paul Owobamirin",media_url:"https://www.youtube.com/watch?v=mK4IxfvbiIc",playlist_category:"Teachings",created_at:"2026-12-01T00:00:01Z",_kind:"video"},
       {title:"Apostle Paul Owobamirin — Crusade at Oke Ogbo, Oniyanrin 2",speaker:"Heir General • Apostle Paul Owobamirin",media_url:"https://www.youtube.com/watch?v=BLe0ou1FUsA",playlist_category:"Sermons",created_at:"2026-12-01T00:00:02Z",_kind:"video"},
       {title:"Manifestation of the Sons of God — Apostle Paul Owobamirin",speaker:"Apostle Paul Owobamirin • CREM Osogbo • 16 June 2024",media_url:"https://www.facebook.com/OwobamirinPaul/videos/manifestation-of-the-sons-of-god-apostle-paul-owobamirin-crem-osogbo-youth-fathe/1021751592641902/",playlist_category:"Teachings",created_at:"2026-12-01T00:00:03Z",_kind:"video"},
-      {title:"Heir General Facebook Video 1 — Title pending",speaker:"Apostle Professor Judah One • Heir General",media_url:"https://www.facebook.com/share/v/1G8YssXppL/",playlist_category:"Teachings",created_at:"2027-01-01T00:00:04Z",_kind:"video"},
-      {title:"Heir General Facebook Video 2 — Title pending",speaker:"Apostle Professor Judah One • Heir General",media_url:"https://www.facebook.com/share/v/1AHZK6oR2h/",playlist_category:"Teachings",created_at:"2027-01-01T00:00:05Z",_kind:"video"},
+      {title:"Cross Over Night",speaker:"Apostle Professor Judah One • Heir General",media_url:"https://www.facebook.com/share/v/1G8YssXppL/",playlist_category:"Teachings",created_at:"2027-01-01T00:00:04Z",_kind:"video"},
+      {title:"Cross Over Retreat Service",speaker:"Apostle Professor Judah One • Heir General",media_url:"https://www.facebook.com/share/v/1AHZK6oR2h/",playlist_category:"Teachings",created_at:"2027-01-01T00:00:05Z",_kind:"video"},
       {title:"Live Service with Judah One — Prayer Ground",speaker:"Apostle Professor Judah One • Heir General",media_url:"https://www.facebook.com/61594995191915/videos/live-service-with-judah-one-prayer-ground-give-your-tithe-offering-through-the-t/1151657071021092/",playlist_category:"Sermons",created_at:"2027-01-01T00:00:06Z",_kind:"video"},
-      {title:"Heir General Facebook Video 3 — Title pending",speaker:"Apostle Professor Judah One • Heir General",media_url:"https://www.facebook.com/share/v/1AT33RYDA5/",playlist_category:"Teachings",created_at:"2027-01-01T00:00:07Z",_kind:"video"}
+      {title:"Cross Over Retreat Service",speaker:"Apostle Professor Judah One • Heir General",media_url:"https://www.facebook.com/share/v/1AT33RYDA5/",playlist_category:"Teachings",created_at:"2027-01-01T00:00:07Z",_kind:"video"}
     ];
     let activeScheduleId=null;
     function refresh(){
