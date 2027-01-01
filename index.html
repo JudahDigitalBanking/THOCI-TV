@@ -1756,6 +1756,8 @@ document.addEventListener('DOMContentLoaded',()=>{
  $("thociSwitchPhoneCamera")?.addEventListener("click",switchCamera);
  $("thociMutePhoneMic")?.addEventListener("click",toggleMic);
  $("thociJoinLive")?.addEventListener("click",joinViewer);
+ // Auto-connect the public channel player so it is ready before the studio goes on air.
+ setTimeout(()=>{if(!$("thociJoinLive")?.disabled&&!viewerRoom)joinViewer()},1800);
  $("thociFullscreenLive")?.addEventListener("click",async()=>{const box=$("thociLiveRemote");if(!box)return;try{if(!document.fullscreenElement){await box.requestFullscreen();try{await screen.orientation?.lock?.("landscape")}catch{}}else await document.exitFullscreen()}catch{viewerStatus("Full-screen mode is not available here. Use the video player's full-screen control.")}});
  window.addEventListener("pagehide",()=>{try{stopAudienceTracking();studioRoom?.disconnect();viewerRoom?.disconnect();localTracks.forEach(t=>t.stop())}catch{}});
 })();
