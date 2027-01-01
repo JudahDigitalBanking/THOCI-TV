@@ -2,7 +2,7 @@
 (()=>{"use strict";
 const $=id=>document.getElementById(id);
 const SUPABASE_URL="https://jqvwvayrjmwphgpdnrbm.supabase.co",SUPABASE_KEY="sb_publishable_SH1gmg8dVbIFYZmiYeIDQA_ZLg8DnzP",TOKEN_URL=SUPABASE_URL+"/functions/v1/thoci-livekit-token",RECORDING_URL=SUPABASE_URL+"/functions/v1/thoci-livekit-recording",ROOM_NAME="thoci-tv-main";
-let sb=null,room=null,sdk=null,activeSocialRelay=null,activeYoutubeRelay=null,activeCloudRecording=null,relayStatus=null,cameraStream=null,screenStream=null,sourceVideo=null,activeSource=null,remoteCameras=new Map(),mediaItems=[],mediaIndex=-1,mediaUrl=null,raf=0,canvasStream=null,mixCtx=null,mixDestination=null,micSource=null,mediaSource=null,micGain=null,mediaGain=null,recorder=null,chunks=[],muted=false,live=false;
+let sb=null,room=null,sdk=null,activeSocialRelay=null,activeYoutubeRelay=null,activeCloudRecording=null,relayStatus=null,cameraStream=null,screenStream=null,sourceVideo=null,activeSource=null,remoteCameras=new Map(),mediaItems=[],mediaIndex=-1,mediaUrl=null,raf=0,canvasStream=null,mixCtx=null,mixDestination=null,micSource=null,mediaSource=null,micGain=null,mediaGain=null,recorder=null,chunks=[],muted=false,live=false,activePresentation="";
 const canvas=document.createElement("canvas");canvas.width=1920;canvas.height=1080;const ctx=canvas.getContext("2d");
 const status=t=>{const e=$("status");if(e)e.textContent=t;const s=$("broadcastStatus");if(s)s.textContent=t;};
 const err=e=>{console.error("THOCI Studio",e);status("ERROR · "+(e?.message||e));};
