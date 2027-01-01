@@ -1,8 +1,8 @@
 /* THOCI TV Professional Studio: authenticated LiveKit publishing with composed scenes. */
 (()=>{"use strict";
 const $=id=>document.getElementById(id);
-const SUPABASE_URL="https://jqvwvayrjmwphgpdnrbm.supabase.co",SUPABASE_KEY="sb_publishable_SH1gmg8dVbIFYZmiYeIDQA_ZLg8DnzP",TOKEN_URL=SUPABASE_URL+"/functions/v1/thoci-livekit-token",ROOM_NAME="thoci-tv-main";
-let sb=null,room=null,sdk=null,activeSocialRelay=null,activeYoutubeRelay=null,relayStatus=null,cameraStream=null,screenStream=null,sourceVideo=null,activeSource=null,remoteCameras=new Map(),mediaItems=[],mediaIndex=-1,mediaUrl=null,raf=0,canvasStream=null,mixCtx=null,mixDestination=null,micSource=null,mediaSource=null,micGain=null,mediaGain=null,recorder=null,chunks=[],muted=false,live=false;
+const SUPABASE_URL="https://jqvwvayrjmwphgpdnrbm.supabase.co",SUPABASE_KEY="sb_publishable_SH1gmg8dVbIFYZmiYeIDQA_ZLg8DnzP",TOKEN_URL=SUPABASE_URL+"/functions/v1/thoci-livekit-token",RECORDING_URL=SUPABASE_URL+"/functions/v1/thoci-livekit-recording",ROOM_NAME="thoci-tv-main";
+let sb=null,room=null,sdk=null,activeSocialRelay=null,activeYoutubeRelay=null,activeCloudRecording=null,relayStatus=null,cameraStream=null,screenStream=null,sourceVideo=null,activeSource=null,remoteCameras=new Map(),mediaItems=[],mediaIndex=-1,mediaUrl=null,raf=0,canvasStream=null,mixCtx=null,mixDestination=null,micSource=null,mediaSource=null,micGain=null,mediaGain=null,recorder=null,chunks=[],muted=false,live=false;
 const canvas=document.createElement("canvas");canvas.width=1920;canvas.height=1080;const ctx=canvas.getContext("2d");
 const status=t=>{const e=$("status");if(e)e.textContent=t;const s=$("broadcastStatus");if(s)s.textContent=t;};
 const err=e=>{console.error("THOCI Studio",e);status("ERROR · "+(e?.message||e));};
@@ -91,6 +91,7 @@ function updateRelayButtons(){
  $("stopFacebookRelay").disabled=!activeSocialRelay;
  $("startYoutubeRelay").disabled=!(live&&checked&&yt&&!activeYoutubeRelay);
  $("stopYoutubeRelay").disabled=!activeYoutubeRelay;
+ $("startCloudRecording").disabled=!(live&&!activeCloudRecording);$("stopCloudRecording").disabled=!activeCloudRecording;
 }
 async function checkRelayStatus(){
  $("checkDestinations").disabled=true;$("destinationStatus").textContent="Checking secure server configuration…";
@@ -129,10 +130,32 @@ async function stopYoutubeRelay(){
  catch(error){$("destinationStatus").textContent="YOUTUBE STOP NEEDS ATTENTION · "+error.message;throw error;}
  finally{updateRelayButtons();}
 }
+async function recordingRequest(action,details={}){
+ const {data}=await sb.auth.getSession(),token=data.session?.access_token;
+ if(!token)throw new Error("Administrator session expired. Sign in again.");
+ const response=await fetch(RECORDING_URL,{method:"POST",headers:{"Content-Type":"application/json","apikey":SUPABASE_KEY,"Authorization":"Bearer "+token},body:JSON.stringify({action,...details})});
+ const result=await response.json().catch(()=>({}));
+ if(!response.ok)throw new Error(result.error||"Cloud recording request failed.");
+ return result;
+}
+async function startCloudRecording(){
+ if(!live||!room)throw new Error("Start the THOCI TV programme first.");
+ $("startCloudRecording").disabled=true;$("cloudRecordingStatus").textContent="Starting secure cloud recording…";
+ try{activeCloudRecording=await recordingRequest("start",{title:$("title").value.trim()||"THOCI TV Live Broadcast",room:ROOM_NAME});$("cloudRecordingStatus").textContent="🔴 CLOUD RECORDING ACTIVE · "+activeCloudRecording.filepath;updateRelayButtons();}
+ catch(error){$("cloudRecordingStatus").textContent="CLOUD RECORDING NOT STARTED · "+error.message;throw error;}
+ finally{updateRelayButtons();}
+}
+async function stopCloudRecording(){
+ if(!activeCloudRecording)return;$("stopCloudRecording").disabled=true;$("cloudRecordingStatus").textContent="Stopping and publishing recording to the THOCI TV archive…";
+ const saved=activeCloudRecording;
+ try{const result=await recordingRequest("stop",{egressId:saved.egressId,filepath:saved.filepath,title:saved.title,room:ROOM_NAME});activeCloudRecording=null;$("cloudRecordingStatus").textContent="✅ "+(result.message||"Cloud recording saved.")+(result.recordingUrl?" · "+result.recordingUrl:"");}
+ catch(error){$("cloudRecordingStatus").textContent="ARCHIVE NEEDS ATTENTION · "+error.message;throw error;}
+ finally{updateRelayButtons();}
+}
 async function endLive(){
  if(!live&&!room)return;status("ENDING BROADCAST…");
- try{if(activeSocialRelay)await stopSocialRelay();if(activeYoutubeRelay)await stopYoutubeRelay();}
- catch(e){console.error("External stream stop warning",e);}
+ try{if(activeSocialRelay)await stopSocialRelay();if(activeYoutubeRelay)await stopYoutubeRelay();if(activeCloudRecording)await stopCloudRecording();}
+ catch(e){status("STOP ACTION NEEDS ATTENTION · "+e.message+" · Broadcast remains live so you can retry.");return;}
  live=false;try{if(room)await room.disconnect()}catch(e){console.warn(e)}room=null;
  await cleanupTracks(true);$("goLive").disabled=false;$("endLive").disabled=true;updateRelayButtons();status("BROADCAST ENDED");
 }
@@ -141,7 +164,7 @@ function recordComposed(){if(!cameraStream&&!screenStream){status("Start camera 
 addControls();
 $("camera").onclick=()=>setCamera($("cameraDevice")?.value).catch(err);$("cameraDevice")?.addEventListener("change",e=>setCamera(e.target.value).catch(err));$("remoteCamera")?.addEventListener("change",e=>{const item=remoteCameras.get(e.target.value);if(item){activeSource=item.video;$("video").srcObject=item.video.srcObject;status("PROGRAM SOURCE · REMOTE PHONE CAMERA");}else{activeSource=sourceVideo;$("video").srcObject=sourceVideo?.srcObject||null;status("PROGRAM SOURCE · LOCAL CAMERA");}});navigator.mediaDevices?.addEventListener?.("devicechange",()=>refreshCameras().catch(err));refreshCameras().catch(err);$("screen").onclick=()=>setScreen().catch(err);
 $("stop").onclick=()=>{[cameraStream,screenStream].filter(Boolean).forEach(s=>s.getTracks().forEach(t=>t.stop()));cameraStream=screenStream=null;sourceVideo=null;activeSource=null;$("video").srcObject=null;status("PREVIEW STOPPED");};
-$("goLive").onclick=goLive;$("endLive").onclick=endLive;$("checkDestinations").onclick=()=>checkRelayStatus().catch(err);$("startFacebookRelay").onclick=()=>startSocialRelay().catch(err);$("stopFacebookRelay").onclick=()=>stopSocialRelay().catch(err);$("startYoutubeRelay").onclick=()=>startYoutubeRelay().catch(err);$("stopYoutubeRelay").onclick=()=>stopYoutubeRelay().catch(err);
+$("goLive").onclick=goLive;$("endLive").onclick=endLive;$("checkDestinations").onclick=()=>checkRelayStatus().catch(err);$("startFacebookRelay").onclick=()=>startSocialRelay().catch(err);$("stopFacebookRelay").onclick=()=>stopSocialRelay().catch(err);$("startYoutubeRelay").onclick=()=>startYoutubeRelay().catch(err);$("stopYoutubeRelay").onclick=()=>stopYoutubeRelay().catch(err);$("startCloudRecording").onclick=()=>startCloudRecording().catch(err);$("stopCloudRecording").onclick=()=>stopCloudRecording().catch(err);
 $("micVol").oninput=e=>{if(micGain)micGain.gain.value=+e.target.value/100;};$("mediaVol").oninput=e=>{if(mediaGain)mediaGain.gain.value=+e.target.value/100;$("media").volume=+e.target.value/100;};
 $("record").onclick=recordComposed;$("stopRecord").onclick=()=>{if(recorder&&recorder.state!=="inactive")recorder.stop();$("record").disabled=false;$("stopRecord").disabled=true;};
 function loadMediaAt(i,autoPlay=true){if(!mediaItems.length)return;mediaIndex=(i+mediaItems.length)%mediaItems.length;const it=mediaItems[mediaIndex],m=$("media"),im=$("image");m.pause();m.onended=null;m.removeAttribute("src");im.style.display="none";m.style.display="block";if(it.file.type.startsWith("image/")){m.style.display="none";im.src=it.url;im.style.display="block";status("PLAYLIST IMAGE · "+it.file.name);}else{m.src=it.url;m.load();m.volume=+$("mediaVol").value/100;m.onended=()=>loadMediaAt(mediaIndex+1,true);if(autoPlay){const start=()=>m.play().then(()=>status("PLAYING "+(mediaIndex+1)+" OF "+mediaItems.length+" · "+it.file.name)).catch(()=>status("Playlist is ready. Tap Play to begin; the next item will play automatically."));m.addEventListener("canplay",start,{once:true});}if(live)status("MEDIA PLAYLIST UPDATED · next item will auto-play.");}document.querySelectorAll("#playlist li").forEach((li,n)=>li.style.outline=n===mediaIndex?"2px solid #d8b65f":"none");ensureMediaAudioSource();}
