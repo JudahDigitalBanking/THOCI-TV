@@ -540,7 +540,7 @@ document.addEventListener('click',e=>{
  const channel=e.target.closest('#guide [data-station]');if(channel){const id=channel.dataset.station;write(KEY_R,[id,...read(KEY_R).filter(x=>x!==id)].slice(0,12));renderShelves();showView('live')}
 });
 const observer=new MutationObserver(()=>{updateFavButtons();renderShelves()});
-const guide=$('guide');if(guide)observer.observe(guide,{childList:true,subtree:true});
+const guide=$('guide');if(guide)observer.observe(guide,{childList:true});
 ensureShelves();updateFavButtons();renderShelves();showView('home');
 })();
 </script>
