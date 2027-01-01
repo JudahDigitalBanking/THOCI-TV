@@ -2,7 +2,7 @@
 (()=>{"use strict";
 const $=id=>document.getElementById(id);
 const SUPABASE_URL="https://jqvwvayrjmwphgpdnrbm.supabase.co",SUPABASE_KEY="sb_publishable_SH1gmg8dVbIFYZmiYeIDQA_ZLg8DnzP",TOKEN_URL=SUPABASE_URL+"/functions/v1/thoci-livekit-token",RECORDING_URL=SUPABASE_URL+"/functions/v1/thoci-livekit-recording",ROOM_NAME="thoci-tv-main";
-let lowerThirdVisible=false;let sb=null,room=null,sdk=null,activeSocialRelay=null,activeYoutubeRelay=null,activeCloudRecording=null,relayStatus=null,cameraStream=null,screenStream=null,sourceVideo=null,activeSource=null,remoteCameras=new Map(),mediaItems=[],mediaIndex=-1,mediaUrl=null,raf=0,canvasStream=null,mixCtx=null,mixDestination=null,micSource=null,mediaSource=null,micGain=null,mediaGain=null,recorder=null,chunks=[],muted=false,live=false,activePresentation="",showLogo=true,showClock=true,showPrayer=true,prayerLineText="Prayer: 0700-7000566"+String.fromCharCode(10)+"WhatsApp: +2348101589945";
+let lowerThirdVisible=false;let sb=null,room=null,radioRoom=null,radioAudioTrack=null,sdk=null,activeSocialRelay=null,activeYoutubeRelay=null,activeCloudRecording=null,relayStatus=null,cameraStream=null,screenStream=null,sourceVideo=null,activeSource=null,remoteCameras=new Map(),mediaItems=[],mediaIndex=-1,mediaUrl=null,raf=0,canvasStream=null,mixCtx=null,mixDestination=null,micSource=null,mediaSource=null,micGain=null,mediaGain=null,recorder=null,chunks=[],muted=false,live=false,activePresentation="",showLogo=true,showClock=true,showPrayer=true,prayerLineText="Prayer: 0700-7000566"+String.fromCharCode(10)+"WhatsApp: +2348101589945";
 const brandLogo=new Image();brandLogo.src="./logo.svg";
 const canvas=document.createElement("canvas");canvas.width=1920;canvas.height=1080;const ctx=canvas.getContext("2d");
 const status=t=>{const e=$("status");if(e)e.textContent=t;const s=$("broadcastStatus");if(s)s.textContent=t;};
@@ -44,6 +44,27 @@ async function initAuth(){
 }
 async function loadSDK(){if(sdk)return sdk;const sources=["https://cdn.jsdelivr.net/npm/livekit-client@2.25.0/+esm","https://unpkg.com/livekit-client@2.25.0/dist/livekit-client.esm.mjs"];let last;for(const u of sources){try{sdk=await import(u);if(sdk.Room&&sdk.RoomEvent)return sdk;}catch(e){last=e;}}throw new Error("LiveKit client could not load: "+(last?.message||"network error"));}
 async function getPublisherToken(){const {data}=await sb.auth.getSession(),token=data.session?.access_token;if(!token)throw new Error("Administrator session expired. Sign in again.");const r=await fetch(TOKEN_URL,{method:"POST",headers:{"Content-Type":"application/json","apikey":SUPABASE_KEY,"Authorization":"Bearer "+token},body:JSON.stringify({role:"publisher",identity:"thoci-camera-"+(crypto.randomUUID?crypto.randomUUID():Date.now()+"-"+Math.random().toString(16).slice(2)),name:"THOCI TV Professional Studio",room:ROOM_NAME})});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||"The server refused broadcast access. Confirm administrator permission and LiveKit configuration.");if(!d.serverUrl||!d.token)throw new Error("Secure LiveKit credentials were not returned.");return d;}
+async function startRadioSimulcast(audioTrack){
+ const credentials=await (async()=>{
+  const {data}=await sb.auth.getSession(),token=data.session?.access_token;
+  if(!token)throw new Error("Administrator session expired before Radio could connect.");
+  const response=await fetch(TOKEN_URL,{method:"POST",headers:{"Content-Type":"application/json","apikey":SUPABASE_KEY,"Authorization":"Bearer "+token},body:JSON.stringify({role:"publisher",identity:"thoci-studio-radio-"+(crypto.randomUUID?crypto.randomUUID():Date.now()),name:"THOCI Professional Studio Radio",room:"thoci-radio-live"})});
+  const dataOut=await response.json().catch(()=>({}));
+  if(!response.ok||!dataOut.serverUrl||!dataOut.token)throw new Error(dataOut.error||"Radio broadcast credentials were not returned.");
+  return dataOut;
+ })();
+ const {Room,RoomEvent,LocalAudioTrack}=sdk;
+ const nextRoom=new Room({adaptiveStream:false,dynacast:false});
+ nextRoom.on(RoomEvent.Disconnected,()=>{if(live)status("⚠️ TV IS LIVE · RADIO CONNECTION LOST");});
+ await nextRoom.connect(credentials.serverUrl,credentials.token);
+ const nextTrack=new LocalAudioTrack(audioTrack);
+ try{await nextRoom.localParticipant.publishTrack(nextTrack);radioRoom=nextRoom;radioAudioTrack=nextTrack;}
+ catch(e){try{nextTrack.stop()}catch{};try{await nextRoom.disconnect()}catch{};throw e;}
+}
+async function stopRadioSimulcast(){
+ const activeRoom=radioRoom;radioRoom=null;
+ try{if(radioAudioTrack){try{await activeRoom?.localParticipant.unpublishTrack(radioAudioTrack,true)}catch{};try{radioAudioTrack.stop()}catch{}}}finally{radioAudioTrack=null;try{await activeRoom?.disconnect()}catch(e){console.warn("Radio disconnect",e)}}
+}
 function getSourceVideo(){if(!$("sourceVideo")){const v=document.createElement("video");v.id="sourceVideo";v.autoplay=true;v.muted=true;v.playsInline=true;v.style.display="none";document.body.append(v);}return $("sourceVideo");}
 async function refreshCameras(){const select=$("cameraDevice");if(!select||!navigator.mediaDevices?.enumerateDevices)return;const devices=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==="videoinput");const previous=select.value;select.innerHTML="";devices.forEach((d,i)=>{const o=document.createElement("option");o.value=d.deviceId;o.textContent=d.label||"Camera "+(i+1);select.append(o)});if(devices.some(d=>d.deviceId===previous))select.value=previous;}
 async function setCamera(deviceId){if(cameraStream)cameraStream.getTracks().forEach(t=>t.stop());cameraStream=await navigator.mediaDevices.getUserMedia({video:{...(deviceId?{deviceId:{exact:deviceId}}:{}),width:{ideal:1920},height:{ideal:1080},frameRate:{ideal:30}},audio:false});sourceVideo=getSourceVideo();sourceVideo.srcObject=cameraStream;await sourceVideo.play();activeSource=null;$("video").srcObject=cameraStream;await refreshCameras();status("CAMERA READY · "+(cameraStream.getVideoTracks()[0]?.label||"LOCAL CAMERA"));}
@@ -78,7 +99,7 @@ async function goLive(){
  await room.connect(credentials.serverUrl,credentials.token);
  const videoTrack=new sdk.LocalVideoTrack(canvasStream.getVideoTracks()[0]);await room.localParticipant.publishTrack(videoTrack,{simulcast:true});
  const audioTrack=new sdk.LocalAudioTrack(audioTracks[0]);await room.localParticipant.publishTrack(audioTrack);
- live=true;$("goLive").disabled=true;$("endLive").disabled=false;status("🔴 LIVE ON THOCI TV · "+ROOM_NAME);checkRelayStatus().catch(err);updateRelayButtons();try{await startCloudRecording();status("🔴 LIVE ON THOCI TV · CLOUD RECORDING ACTIVE");}catch(recordError){console.error("Automatic THOCI cloud recording failed",recordError);status("🔴 LIVE ON THOCI TV · CLOUD RECORDING NEEDS ATTENTION: "+(recordError?.message||recordError));if($("cloudRecordingStatus"))$("cloudRecordingStatus").textContent="AUTOMATIC CLOUD RECORDING FAILED · "+(recordError?.message||recordError);}
+ live=true;$("goLive").disabled=true;$("endLive").disabled=false;status("🔴 LIVE ON THOCI TV · CONNECTING RADIO…");try{await startRadioSimulcast(audioTracks[0]);status("🔴 LIVE ON THOCI TV + THOCI RADIO · TV VIDEO/AUDIO AND RADIO AUDIO ARE LIVE");}catch(radioError){console.error("THOCI Radio simulcast failed",radioError);status("⚠️ TV IS LIVE · RADIO DID NOT CONNECT: "+(radioError?.message||radioError));}checkRelayStatus().catch(err);updateRelayButtons();try{await startCloudRecording();status("🔴 LIVE ON THOCI TV · CLOUD RECORDING ACTIVE");}catch(recordError){console.error("Automatic THOCI cloud recording failed",recordError);status("🔴 LIVE ON THOCI TV · CLOUD RECORDING NEEDS ATTENTION: "+(recordError?.message||recordError));if($("cloudRecordingStatus"))$("cloudRecordingStatus").textContent="AUTOMATIC CLOUD RECORDING FAILED · "+(recordError?.message||recordError);}
  }catch(e){err(e);await cleanupTracks(false);$("goLive").disabled=false;}
 }
 async function relayRequest(action,details={}){
@@ -162,7 +183,7 @@ async function endLive(){
  if(!live&&!room)return;status("ENDING BROADCAST…");
  try{if(activeSocialRelay)await stopSocialRelay();if(activeYoutubeRelay)await stopYoutubeRelay();if(activeCloudRecording)await stopCloudRecording();}
  catch(e){status("STOP ACTION NEEDS ATTENTION · "+e.message+" · Broadcast remains live so you can retry.");return;}
- live=false;try{if(room)await room.disconnect()}catch(e){console.warn(e)}room=null;
+ live=false;try{await stopRadioSimulcast()}catch(e){console.warn("Radio shutdown",e)}try{if(room)await room.disconnect()}catch(e){console.warn(e)}room=null;
  await cleanupTracks(true);$("goLive").disabled=false;$("endLive").disabled=true;updateRelayButtons();status("BROADCAST ENDED");
 }
 async function cleanupTracks(stopCamera){if(canvasStream)canvasStream.getTracks().forEach(t=>t.stop());canvasStream=null;if(window.__thociStudioMic){window.__thociStudioMic.getTracks().forEach(t=>t.stop());window.__thociStudioMic=null;}if(mixCtx){try{await mixCtx.close()}catch{}mixCtx=null;}mixDestination=null;micSource=null;mediaSource=null;micGain=null;mediaGain=null;if(stopCamera){[cameraStream,screenStream].filter(Boolean).forEach(s=>s.getTracks().forEach(t=>t.stop()));cameraStream=screenStream=null;sourceVideo=null;$("video").srcObject=null;}}
