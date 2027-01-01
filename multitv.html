@@ -193,7 +193,7 @@ function applyGuideFilters(){
  $('guide').querySelectorAll('[data-station]').forEach(b=>{const s=stations[Number(b.dataset.station)],matchesCategory=filter==='all'||stationCategory(s)===filter,matchesQuery=!q||(s.name+' '+s.title+' '+stationCategory(s)).toLowerCase().includes(q);b.hidden=!(matchesCategory&&matchesQuery);});
 }
 function paintSelectors(){
- $('stationbar').innerHTML=stations.map((s,i)=>'<button class="station '+(i===active?'active':'')+'" data-station="'+i+'"><span class="number">'+(s.radio?'RADIO '+s.number:'CHANNEL '+s.number)+'</span><strong>'+s.icon+' '+s.name+'</strong><small>'+stationCategory(s)+' • '+s.title+'</small></button>').join('');
+ // The old stationbar container was removed in the guide redesign. Render stations only in the current channel guide.
  $('guide').innerHTML=stations.map((s,i)=>'<button class="'+(i===active?'active':'')+'" data-station="'+i+'" data-channel="'+s.number+'"><span class="guide-channel-info"><strong>'+s.name+'</strong><small>'+stationCategory(s)+' • '+(s.radio?'Audio station':s.news?'International news':'Watch channel')+'</small></span></button>').join('');
  document.querySelectorAll('[data-station]').forEach(b=>b.addEventListener('click',()=>selectStation(Number(b.dataset.station))));
  applyGuideFilters();
