@@ -100,16 +100,48 @@ header{background:linear-gradient(110deg,#081a35,#123a68 55%,#183d70);padding:18
 .section-title{font-size:27px;margin-top:28px}.schedule .item{padding:10px 2px}.footer{border-top:1px solid #b58b3c66}
 @media(max-width:1050px){.layout{grid-template-columns:1fr}.channel-guide-box{position:static}.guide{grid-template-columns:repeat(2,minmax(0,1fr));max-height:none}.sidebar{grid-template-columns:1fr 1fr}}
 @media(max-width:620px){header{padding:11px 10px}.brand strong{font-size:21px}.intro{padding:16px 14px;margin:10px 0 14px;border-radius:13px}.intro h1{font-size:31px}.layout{display:flex;flex-direction:column;gap:13px}.screen{width:100%;min-height:190px;max-height:none;aspect-ratio:16/9}.screen-wrap{border-radius:13px}.player-meta{padding:12px}.player-meta h2{font-size:20px}.controls{padding:0 10px 12px}.stationbar{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.station{min-height:100px;padding:10px}.station strong{font-size:15px}.guide{grid-template-columns:1fr;max-height:none}.sidebar{grid-template-columns:1fr}.channel-guide-box{width:100%}.guide-heading h3{font-size:22px}}
+
+/* DStv-inspired navigation and personal channel shelves */
+.multitv-nav{position:sticky;top:0;z-index:30;display:flex;gap:7px;overflow-x:auto;padding:10px clamp(12px,3vw,38px);background:#081a32f5;border-bottom:1px solid #b58b3c66;backdrop-filter:blur(12px);scrollbar-width:none}
+.multitv-nav::-webkit-scrollbar{display:none}
+.multitv-nav button{flex:0 0 auto;border:1px solid #385273;border-radius:30px;padding:9px 15px;background:#102744;color:#dce7f6;font-size:11px;font-weight:900;letter-spacing:.04em}
+.multitv-nav button[aria-selected=true],.multitv-nav button:hover{background:var(--gold);border-color:var(--gold);color:#07162c}
+.multitv-home{margin:18px 0 20px;padding:19px;border:1px solid #b58b3c66;border-radius:17px;background:linear-gradient(110deg,#172f52,#0b1c35 75%);box-shadow:0 12px 30px #0003}
+.multitv-home-head{display:flex;align-items:end;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.multitv-home h2{font:26px Georgia;margin:4px 0;color:#fff}.multitv-home p{margin:0;color:#b9c9df;font-size:12px}
+.multitv-shelf{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-top:15px}
+.multitv-tile{display:flex;align-items:center;gap:11px;min-width:0;text-align:left;border:1px solid #395477;border-radius:12px;padding:12px;background:linear-gradient(120deg,#183456,#10223c);color:#fff}
+.multitv-tile:hover{border-color:var(--gold);transform:translateY(-1px)}
+.multitv-tile .tile-num{display:grid;place-items:center;flex:0 0 42px;height:42px;border-radius:10px;background:#efc96f20;color:#f5d88e;font-size:11px;font-weight:950}
+.multitv-tile strong{display:block;font-size:12px;line-height:1.3}.multitv-tile small{display:block;color:#afc0d9;font-size:10px;margin-top:3px}
+.multitv-guide-actions{display:flex;gap:6px;align-items:center;margin-left:auto}
+.multitv-fav{border:1px solid #516987!important;border-radius:30px!important;background:#0b1d35!important;color:#f5d88e!important;padding:6px 9px!important;font-size:13px!important}
+.multitv-fav[aria-pressed=true]{background:#4b3a14!important;border-color:var(--gold)!important}
+.guide button .guide-channel-info{flex:1;min-width:0}
+.guide button .guide-channel-info small{display:block}
+.multitv-empty{padding:16px;color:#aebdd5;font-size:12px;border:1px dashed #405a7a;border-radius:10px}
+@media(max-width:620px){.multitv-nav{top:0;padding:8px}.multitv-nav button{padding:8px 12px}.multitv-home{padding:14px;margin:12px 0}.multitv-home h2{font-size:22px}.multitv-shelf{grid-template-columns:repeat(2,minmax(0,1fr))}.multitv-tile{padding:9px;gap:7px}.multitv-tile .tile-num{flex-basis:34px;height:34px}}
 </style></head>
 <body>
 <div class="topline">THE HEIRS OF CHRIST INTERNATIONAL <b>• RAISING HEIRS • TAKING NATIONS</b></div><div class="thoci-giving-dock" role="region" aria-label="THOCI Giving Portal"><span>♥ TITHES • OFFERINGS • PARTNERSHIP</span><a href="./index.html#giving">OPEN GIVING PORTAL →</a></div>
 <header>
 <a class="brand" href="./index.html"><img src="./logo.svg" alt="THOCI crest"><span><strong>THOCI MULTITV</strong><small>9 TELEVISION CHANNELS • 1 RADIO STATION</small></span></a>
 <div class="head-actions"><a class="gold" href="./index.html#giving">♥ Tithes &amp; Offerings</a><button class="multi-saver-toggle" id="multiSaverToggle" type="button" aria-pressed="true">▣ ULTRA SAVER ON</button><a href="./index.html">THOCI TV Home</a><a class="gold" href="./index.html#radio">♫ Open THOCI Radio</a><a class="gold" data-thoci-whatsapp-group href="https://chat.whatsapp.com/Jr8401r12gB5eQjHe4EJz0?s=cl&p=a&iam=2" target="_blank" rel="noopener noreferrer">💬 Heirs WhatsApp Group</a></div>
-</header>
+</header><nav class="multitv-nav" aria-label="MultiTV navigation" id="multiTvNav">
+<button type="button" data-view="home" aria-selected="true">⌂ Home</button>
+<button type="button" data-view="live" aria-selected="false">▶ Live TV</button>
+<button type="button" data-view="guide" aria-selected="false">▤ TV Guide</button>
+<button type="button" data-view="favourites" aria-selected="false">★ Favourites</button>
+<button type="button" data-view="recent" aria-selected="false">◷ Recently Watched</button>
+<button type="button" data-view="search" aria-selected="false">⌕ Search</button>
+</nav>
+
 <main class="wrap">
 <section class="intro"><div><div class="eyebrow">YOUR CHRISTIAN TELEVISION NETWORK</div><h1>One Network. Nine Channels + Radio.</h1><p>Browse a numbered channel lineup, grouped by genre like a pay-TV electronic programme guide. Select any channel to start watching.</p></div><div class="livebadge"><i></i> THOCI MULTITV CHANNEL GUIDE</div></section>
-<div class="layout">
+<section class="multitv-home" id="multiTvHome">
+<div class="multitv-home-head"><div><span class="eyebrow">WELCOME TO YOUR VIEWING HOME</span><h2>Discover THOCI MultiTV</h2><p>Explore live channels, Christian movies, worship, news and radio.</p></div><span class="livebadge"><i></i> CHANNELS READY TO EXPLORE</span></div>
+<div class="multitv-shelf" id="multiTvFeatured"></div>
+</section><div class="layout">
 <section>
 <div class="screen-wrap">
 <div class="screen" id="screen"><div class="prayer-overlay"><b>THOCI PRAYER LINE</b><span>0700-7000-566</span><b class="whatsapp-label">WHATSAPP PRAYER LINE</b><span>+234 810 158 9945</span></div><img class="watermark" src="./logo.svg" alt="THOCI"><div class="empty"><img src="./logo.svg" alt=""><h2>WELCOME TO THOCI MULTITV</h2><p>Select a TV channel below or THOCI Radio to begin.</p></div></div>
@@ -458,4 +490,58 @@ function startThociTvClock(){
  const tick=()=>{clock.textContent=new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Lagos',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date());};
  tick();setInterval(tick,1000);
 }
-</script></body></html>
+</script>
+<script id="thoci-dstv-navigation">
+(()=>{'use strict';
+const KEY_F='thoci_multitv_favourites_v1',KEY_R='thoci_multitv_recent_v1';
+const $=id=>document.getElementById(id);
+const read=(k)=>{try{return JSON.parse(localStorage.getItem(k)||'[]')}catch(_){return[]}};
+const write=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(_){}};
+let view='home',activeIndex=0;
+function stationButtons(){return [...document.querySelectorAll('#guide [data-station]')]}
+function stationData(){return stationButtons().map(b=>({id:b.dataset.station,number:b.dataset.channel,name:b.querySelector('strong')?.textContent||'Channel',detail:b.querySelector('small')?.textContent||'',button:b}))}
+function selected(){const b=document.querySelector('#guide [data-station].active');return b?b.dataset.station:'0'}
+function tile(s){return '<button class="multitv-tile" type="button" data-launch="'+s.id+'"><span class="tile-num">'+s.number+'</span><span><strong>'+s.name+'</strong><small>'+s.detail+'</small></span></button>'}
+function renderShelves(){
+ const all=stationData(),fav=read(KEY_F),recent=read(KEY_R);
+ const featured=$('multiTvFeatured');if(featured)featured.innerHTML=all.slice(0,4).map(tile).join('')+tile(all.find(x=>x.id==='9')||all[all.length-1]);
+ const favBox=document.getElementById('multiTvFavouritesShelf');if(favBox){const xs=fav.map(id=>all.find(x=>x.id===id)).filter(Boolean);favBox.innerHTML=xs.length?xs.map(tile).join(''):'<div class="multitv-empty">Your favourite channels will appear here. Tap ★ beside any channel to save it.</div>'}
+ const recBox=document.getElementById('multiTvRecentShelf');if(recBox){const xs=recent.map(id=>all.find(x=>x.id===id)).filter(Boolean);recBox.innerHTML=xs.length?xs.map(tile).join(''):'<div class="multitv-empty">Channels you watch will appear here.</div>'}
+}
+function ensureShelves(){
+ const aside=document.querySelector('.channel-guide-box');
+ if(aside&&!$('multiTvFavouritesShelf')){const f=document.createElement('div');f.className='box';f.innerHTML='<h3>★ My Favourites</h3><div class="multitv-shelf" id="multiTvFavouritesShelf"></div>';aside.parentNode.insertBefore(f,aside.nextSibling)}
+ const guide=document.querySelector('.section-title');
+ if(guide&&!$('multiTvRecentShelf')){const r=document.createElement('div');r.className='box';r.innerHTML='<h3>◷ Recently Watched</h3><div class="multitv-shelf" id="multiTvRecentShelf"></div>';guide.insertAdjacentElement('afterend',r)}
+}
+function updateFavButtons(){
+ const fav=read(KEY);stationButtons().forEach(b=>{let wrap=b.querySelector('.multitv-guide-actions');if(!wrap){wrap=document.createElement('span');wrap.className='multitv-guide-actions';b.append(wrap)}
+ const id=b.dataset.station,on=fav.includes(id);wrap.innerHTML='<button type="button" class="multitv-fav" data-fav="'+id+'" aria-pressed="'+on+'" aria-label="'+(on?'Remove from':'Add to')+' favourites">'+(on?'★':'☆')+'</button>';});
+}
+function showView(v){
+ view=v;document.querySelectorAll('#multiTvNav [data-view]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.view===v)));
+ const home=$('multiTvHome'),layout=document.querySelector('.layout'),search=$('channelSearch');
+ if(home)home.hidden=!(v==='home');
+ if(layout)layout.hidden=(v==='home'||v==='favourites'||v==='recent');
+ if(v==='live'){layout.hidden=false;document.querySelector('.screen-wrap')?.scrollIntoView({behavior:'smooth',block:'start'})}
+ if(v==='guide'){layout.hidden=false;document.querySelector('.section-title')?.scrollIntoView({behavior:'smooth',block:'start'})}
+ if(v==='search'){layout.hidden=false;search?.focus();document.querySelector('.channel-guide-box')?.scrollIntoView({behavior:'smooth',block:'start'})}
+ if(v==='favourites'||v==='recent'){
+  layout.hidden=true;
+  let target=$('multiTvShelfPage');if(!target){target=document.createElement('section');target.id='multiTvShelfPage';target.className='multitv-home';$('multiTvHome').insertAdjacentElement('afterend',target)}
+  const ids=read(v==='favourites'?KEY_F:KEY_R),all=stationData(),xs=ids.map(id=>all.find(x=>x.id===id)).filter(Boolean);
+  target.hidden=false;target.innerHTML='<span class="eyebrow">'+(v==='favourites'?'YOUR SAVED CHANNELS':'PICK UP WHERE YOU LEFT OFF')+'</span><h2>'+(v==='favourites'?'Favourites':'Recently Watched')+'</h2><div class="multitv-shelf">'+(xs.length?xs.map(tile).join(''):'<div class="multitv-empty">'+(v==='favourites'?'No favourites saved yet. Use the ☆ button beside a channel.':'Your recently watched channels will appear here after you start watching.')+'</div>')+'</div>';
+ }else if($('multiTvShelfPage'))$('multiTvShelfPage').hidden=true;
+}
+document.addEventListener('click',e=>{
+ const fav=e.target.closest('[data-fav]');if(fav){e.stopPropagation();const id=fav.dataset.fav,a=read(KEY),next=a.includes(id)?a.filter(x=>x!==id):[...a,id];write(KEY_F,next);updateFavButtons();renderShelves();if(view==='favourites')showView(view);return}
+ const launch=e.target.closest('[data-launch]');if(launch){const id=launch.dataset.launch;window.thociSelectStation?.(Number(id));showView('live');return}
+ const nav=e.target.closest('#multiTvNav [data-view]');if(nav){showView(nav.dataset.view);return}
+ const channel=e.target.closest('#guide [data-station]');if(channel){const id=channel.dataset.station;write(KEY_R,[id,...read(KEY_R).filter(x=>x!==id)].slice(0,12));renderShelves();showView('live')}
+});
+const observer=new MutationObserver(()=>{updateFavButtons();renderShelves()});
+const guide=$('guide');if(guide)observer.observe(guide,{childList:true,subtree:true});
+ensureShelves();updateFavButtons();renderShelves();showView('home');
+})();
+</script>
+</body></html>
