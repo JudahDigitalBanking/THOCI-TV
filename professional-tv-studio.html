@@ -17,9 +17,9 @@
 <div class="controls"><button id="checkDestinations" class="light">Check connections</button><span id="destinationStatus" class="muted" role="status" aria-live="polite">Sign in and check configured destinations.</span></div>
 <div class="field"><label>Facebook Pages / TikTok</label><div class="controls"><button id="startFacebookRelay" class="gold" disabled>🔴 Start Facebook simulcast</button><button id="stopFacebookRelay" class="light" disabled>■ Stop social simulcast</button></div><small class="muted" id="facebookDestinationList">No destination status checked.</small></div>
 <div class="field"><label>YouTube channels</label><div class="controls"><button id="startYoutubeRelay" class="gold" disabled>▶ Start YouTube simulcast</button><button id="stopYoutubeRelay" class="light" disabled>■ Stop YouTube</button></div><small class="muted" id="youtubeDestinationList">No destination status checked.</small></div>
-<p class="muted">Secure server configuration supports up to 5 Facebook Page destinations and 5 YouTube channels, each with its own private RTMPS URL and stream key. Never enter stream keys in this page.</p>
+<p class="muted">Secure server configuration supports up to 5 Facebook Page destinations and 5 YouTube channels. Add private secrets on the server using FACEBOOK_RTMPS_URL / FACEBOOK_STREAM_KEY, then _2 through _5; use YOUTUBE_RTMPS_URL / YOUTUBE_STREAM_KEY, then _2 through _5. Never enter stream keys in this page or chat.</p>
 <div class="muted" id="relaySafetyNote">Facebook/TikTok streaming remains locked until the owner verifies the LiveKit plan and enables the server safety setting. YouTube is subject to its monthly safety allowance.</div>
 </div>
 </aside></div>
 <p class="muted" style="text-align:center;margin:18px">Camera, screen sharing and recording require browser permissions. Local recordings are saved to this device. Multiple authorised phones can publish camera feeds into the same LiveKit room; the director selects a remote feed for the programme output.</p></main>
-<script src="./professional-tv-studio.js?v=2"></script></body></html>
+<script src="./professional-tv-studio.js?v=3"></script></body></html>
