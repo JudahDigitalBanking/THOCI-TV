@@ -2,7 +2,7 @@
 (()=>{"use strict";
 const $=id=>document.getElementById(id);
 const SUPABASE_URL="https://jqvwvayrjmwphgpdnrbm.supabase.co",SUPABASE_KEY="sb_publishable_SH1gmg8dVbIFYZmiYeIDQA_ZLg8DnzP",TOKEN_URL=SUPABASE_URL+"/functions/v1/thoci-livekit-token",RECORDING_URL=SUPABASE_URL+"/functions/v1/thoci-livekit-recording",ROOM_NAME="thoci-tv-main";
-let sb=null,room=null,sdk=null,activeSocialRelay=null,activeYoutubeRelay=null,activeCloudRecording=null,relayStatus=null,cameraStream=null,screenStream=null,sourceVideo=null,activeSource=null,remoteCameras=new Map(),mediaItems=[],mediaIndex=-1,mediaUrl=null,raf=0,canvasStream=null,mixCtx=null,mixDestination=null,micSource=null,mediaSource=null,micGain=null,mediaGain=null,recorder=null,chunks=[],muted=false,live=false,activePresentation="",showLogo=true,showClock=true,showPrayer=true,prayerLineText="PRAYER LINE · 0700-7000-566";
+let sb=null,room=null,sdk=null,activeSocialRelay=null,activeYoutubeRelay=null,activeCloudRecording=null,relayStatus=null,cameraStream=null,screenStream=null,sourceVideo=null,activeSource=null,remoteCameras=new Map(),mediaItems=[],mediaIndex=-1,mediaUrl=null,raf=0,canvasStream=null,mixCtx=null,mixDestination=null,micSource=null,mediaSource=null,micGain=null,mediaGain=null,recorder=null,chunks=[],muted=false,live=false,activePresentation="",showLogo=true,showClock=true,showPrayer=true,prayerLineText="PRAYER 0700-7000-566 · WhatsApp +2348101589945";
 const brandLogo=new Image();brandLogo.src="./logo.svg";
 const canvas=document.createElement("canvas");canvas.width=1920;canvas.height=1080;const ctx=canvas.getContext("2d");
 const status=t=>{const e=$("status");if(e)e.textContent=t;const s=$("broadcastStatus");if(s)s.textContent=t;};
@@ -25,8 +25,10 @@ function draw(){
  const m=$("media"),im=$("image");
  if(m&&m.style.display!=="none"&&m.readyState>=2&&m.videoWidth){const w=520,h=w*m.videoHeight/m.videoWidth;ctx.fillStyle="#fff";ctx.fillRect(1350,35,535,Math.min(h+35,345));ctx.drawImage(m,1360,45,515,Math.min(h,325));}
  else if(im&&im.style.display!=="none"&&im.complete&&im.naturalWidth){ctx.drawImage(im,1370,50,500,280);}
- // Brand bug
- ctx.fillStyle="#071b49dd";ctx.fillRect(42,38,300,68);ctx.fillStyle="#f5d47c";ctx.font="bold 38px Arial";ctx.textAlign="left";ctx.fillText("THOCI TV",62,84);
+ // Compact corner branding keeps the camera picture unobstructed.
+ if(showLogo){ctx.fillStyle="#071b49e8";ctx.fillRect(1690,28,195,58);if(brandLogo.complete&&brandLogo.naturalWidth)ctx.drawImage(brandLogo,1698,34,44,44);ctx.fillStyle="#f5d47c";ctx.textAlign="left";ctx.font="bold 24px Arial";ctx.fillText("THOCI TV",1750,64);}
+ if(showPrayer&&prayerLineText){ctx.font="bold 17px Arial";const width=Math.min(780,ctx.measureText(prayerLineText).width+28);ctx.fillStyle="#071b49e8";ctx.fillRect(1920-width-30,98,width,34);ctx.strokeStyle="#e1b84e";ctx.lineWidth=1.5;ctx.strokeRect(1920-width-30,98,width,34);ctx.fillStyle="#ffe08a";ctx.textAlign="center";ctx.fillText(prayerLineText,1920-width/2-30,121);}
+ if(showClock){const now=new Intl.DateTimeFormat("en-NG",{timeZone:"Africa/Lagos",hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false}).format(new Date());ctx.font="bold 18px Arial";ctx.textAlign="center";ctx.fillStyle="#071b49dd";ctx.fillRect(1770,1000,115,34);ctx.strokeStyle="#e1b84e";ctx.strokeRect(1770,1000,115,34);ctx.fillStyle="#fff";ctx.fillText(now,1827,1023);}
  if($("lower").style.display!=="none"){ctx.fillStyle="#071b49e8";ctx.fillRect(0,850,1920,170);ctx.fillStyle="#e1b84e";ctx.fillRect(0,850,12,170);ctx.fillStyle="#fff";ctx.font="bold 48px Arial";ctx.fillText(($("lowerTitle").textContent||"").slice(0,55),55,920);ctx.font="32px Arial";ctx.fillText(($("lowerSub").textContent||"").slice(0,85),55,975);}
  const ticker=$("tickerText")?.textContent||"";if(ticker){const t=(ticker+"     •     ").repeat(4);const offset=(Date.now()/35)%(ctx.measureText(t).width||2000);ctx.fillStyle="#e1b84e";ctx.fillRect(0,1020,1920,60);ctx.fillStyle="#071b49";ctx.font="bold 28px Arial";ctx.fillText(t,1920-offset,1060);ctx.fillText(t,1920-offset+(ctx.measureText(t).width),1060);}
  const ref=$("reference")?.value||"",scripture=$("scriptureText")?.value||"",lyrics=$("lyricsText")?.value||"",presentation=activePresentation==="scripture"?scripture:activePresentation==="lyrics"?lyrics:"",presentationTitle=activePresentation==="lyrics"?($("lyricsTitle")?.value||"WORSHIP LYRICS"):ref;
@@ -107,8 +109,9 @@ async function checkRelayStatus(){
 }
 async function startSocialRelay(){
  if(!live||!room)throw new Error("Start the THOCI TV programme first.");
+ const url=$("facebookRtmpUrl").value.trim(),key=$("facebookStreamKey").value.trim();const destinations=url&&key?[{platform:"Facebook",url,key}]:[];
  $("startFacebookRelay").disabled=true;$("destinationStatus").textContent="Starting Facebook/TikTok simulcast…";
- try{activeSocialRelay=await relayRequest("start");$("destinationStatus").textContent="🔴 SOCIAL SIMULCAST STARTED · "+(activeSocialRelay.destinations||[]).join(" · ");$("stopFacebookRelay").disabled=false;}
+ try{activeSocialRelay=await relayRequest("start",{destinations});$("destinationStatus").textContent="🔴 SOCIAL SIMULCAST STARTED · "+(activeSocialRelay.destinations||[]).join(" · ");$("stopFacebookRelay").disabled=false;}
  catch(error){$("destinationStatus").textContent="SOCIAL SIMULCAST NOT STARTED · "+error.message;throw error;}
  finally{updateRelayButtons();}
 }
@@ -120,8 +123,9 @@ async function stopSocialRelay(){
 }
 async function startYoutubeRelay(){
  if(!live||!room)throw new Error("Start the THOCI TV programme first.");
+ const url=$("youtubeRtmpUrl").value.trim(),key=$("youtubeStreamKey").value.trim();const destinations=url&&key?[{platform:"YouTube",url,key}]:[];
  $("startYoutubeRelay").disabled=true;$("destinationStatus").textContent="Starting protected YouTube simulcast…";
- try{activeYoutubeRelay=await relayRequest("start_youtube");$("destinationStatus").textContent="🔴 YOUTUBE SIMULCAST STARTED · "+(activeYoutubeRelay.destinations||[]).join(" · ")+" · allowance "+activeYoutubeRelay.maxSeconds+" seconds";$("stopYoutubeRelay").disabled=false;}
+ try{activeYoutubeRelay=await relayRequest("start_youtube",{destinations});$("destinationStatus").textContent="🔴 YOUTUBE SIMULCAST STARTED · "+(activeYoutubeRelay.destinations||[]).join(" · ")+" · allowance "+activeYoutubeRelay.maxSeconds+" seconds";$("stopYoutubeRelay").disabled=false;}
  catch(error){$("destinationStatus").textContent="YOUTUBE NOT STARTED · "+error.message;throw error;}
  finally{updateRelayButtons();}
 }
