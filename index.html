@@ -2190,3 +2190,25 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 window.db?.auth.onAuthStateChange(()=>setTimeout(apply,0));
 })();
 </script></body></html>
+<!-- THOCI 2027 seasonal broadcast refresh -->
+<style>
+/* Seasonal TV overlay: clean New Year branding; remove any legacy festive cap artwork. */
+#thociLiveRemote .christmas-cap,#thociLiveRemote [class*="santa" i],
+#thociLiveRemote [id*="santa" i],#thociLiveRemote [class*="christmas" i],
+#thociLiveRemote [id*="christmas" i],#thociLiveRemote [data-seasonal="christmas"]{display:none!important}
+#thociNewYearBadge{position:absolute!important;z-index:30!important;top:clamp(12px,2vw,26px)!important;right:clamp(12px,2vw,26px)!important;
+display:inline-flex!important;align-items:center;gap:8px;padding:9px 15px;border:1px solid #f1d58c;border-radius:999px;
+background:linear-gradient(120deg,#071b49ed,#143d7ded);color:#ffe29a;font:800 clamp(10px,1.35vw,15px)/1.2 system-ui,sans-serif;
+letter-spacing:.13em;text-transform:uppercase;box-shadow:0 5px 22px #0007;pointer-events:none}
+#thociNewYearBadge:before{content:"✦";font-size:1.15em}
+@media(max-width:600px){#thociNewYearBadge{top:9px!important;right:9px!important;padding:7px 10px;font-size:10px}}
+</style>
+<script>
+(()=>{const install=()=>{const root=document.querySelector("#thociLiveRemote");if(!root)return;
+root.querySelectorAll('.christmas-cap,[class*="santa" i],[id*="santa" i],[class*="christmas" i],[id*="christmas" i],[data-seasonal="christmas"]').forEach(n=>n.remove());
+root.querySelectorAll("*").forEach(n=>{if(n.children.length===0&&/🎅|santa\s*hat|christmas\s*cap/i.test(n.textContent||""))n.remove()});
+let badge=document.getElementById("thociNewYearBadge");if(!badge){badge=document.createElement("div");badge.id="thociNewYearBadge";badge.setAttribute("aria-label","Happy New Year 2027");badge.textContent="Happy New Year 2027";root.appendChild(badge)}
+};if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",install);else install();
+new MutationObserver(install).observe(document.documentElement,{childList:true,subtree:true});
+})();
+</script>
