@@ -31,10 +31,22 @@
     {title:"Manifestation of the Sons of God",speaker:"Apostle Paul Owobamirin • CREM Osogbo • 16 June 2024",media_url:"https://www.facebook.com/OwobamirinPaul/videos/manifestation-of-the-sons-of-god-apostle-paul-owobamirin-crem-osogbo-youth-fathe/1021751592641902/",playlist_category:"Teachings",created_at:"2026-12-01T00:00:03Z"}
   ];
   const category = x => {
-    if (x.playlist_category) return x.playlist_category;
+    const raw = String(x.playlist_category || "").trim();
+    const key = raw.toLowerCase();
+    // Map the detailed admin playlists into clear viewer-facing filters.
+    if (/testimon|thanksgiving|healing report|advert/.test(key)) return "Testimonies";
+    if (/worship|praise|hymn|gospel music|song|prayer|intercession/.test(key)) return "Worship";
+    if (/word encounter|revelation time|solution hour|teach|bible study|lesson/.test(key)) return "Teachings";
+    if (/documentar/.test(key)) return "Documentaries";
+    if (/movie|film|cinema/.test(key)) return "Movies";
+    if (/judah one channel/.test(key)) return "JUDAH ONE Channel";
+    if (/sermon/.test(key)) return "Sermons";
+    if (raw && !/^(other|uncategorised)$/i.test(raw)) return raw;
     const t = ((x.title || "") + " " + (x.speaker || "")).toLowerCase();
     if (/testimon|thanksgiving|healing report/.test(t)) return "Testimonies";
     if (/worship|praise|hymn|gospel music|song|prayer chant/.test(t)) return "Worship";
+    if (/movie|film|cinema/.test(t)) return "Movies";
+    if (/documentar/.test(t)) return "Documentaries";
     if (/teach|word encounter|bible study|revelation|lesson/.test(t)) return "Teachings";
     return "Sermons";
   };
@@ -53,7 +65,7 @@
         : kind === "video"
           ? (native ? '<video controls preload="metadata" playsinline src="' + safe + '" style="width:100%;max-height:240px;background:#071735"></video>' : '<a href="' + safe + '" target="_blank" rel="noopener noreferrer">Open video →</a>')
           : '<audio controls preload="none" src="' + safe + '" style="width:100%"></audio>';
-    const actions = url ? '<div class="media-actions">' + (tt ? '<a href="' + safe + '" target="_blank" rel="noopener noreferrer">Open on TikTok</a>' : am ? '<a href="' + safe + '" target="_blank" rel="noopener noreferrer">Open on Audiomack</a>' : yt ? '<span class="muted">THOCI TV player</span>' : '<a href="' + safe + '" download>Download</a>') + '<button type="button" data-thoci-share="' + safe + '" data-title="' + title + '">Share</button></div>' : '';
+    const actions = url ? '<div class="media-actions">' + (tt ? '<a href="' + safe + '" target="_blank" rel="noopener noreferrer">Open on TikTok</a>' : am ? '<a href="' + safe + '" target="_blank" rel="noopener noreferrer">Open on Audiomack</a>' : yt ? '<a href="' + safe + '" target="_blank" rel="noopener noreferrer">Open on YouTube ↗</a>' : '<a href="' + safe + '" download>Download</a>') + '<button type="button" data-thoci-share="' + safe + '" data-title="' + title + '">Share</button></div>' : '';
     return '<article class="card"><div class="thumb">' + (kind === "audio" ? "♫" : "▶") + '</div><div class="card-body"><span class="category-badge">' + cat + '</span><h3>' + title + '</h3><p>' + esc(x.speaker || "THOCI TV") + '</p>' + player + actions + '</div></article>';
   };
   function render() {
