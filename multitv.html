@@ -305,14 +305,11 @@ async function loadLibrary(station){
  const rows=await res.json();let list=rows.filter(v=>source(v.media_url)&&matches(v,station));
  if(station.judah){
   const curated=[
-   {id:'heir-general-cross-over-night',title:'Cross Over Night',speaker:'Apostle Professor Judah One • Heir General',media_url:'https://www.facebook.com/share/v/1G8YssXppL/',playlist_category:'Judah One Channel'},
-   {id:'heir-general-cross-over-retreat-1',title:'Cross Over Retreat Service',speaker:'Apostle Professor Judah One • Heir General',media_url:'https://www.facebook.com/share/v/1AHZK6oR2h/',playlist_category:'Judah One Channel'},
-   {id:'heir-general-live-service-prayer-ground',title:'Live Service with Judah One — Prayer Ground',speaker:'Apostle Professor Judah One • Heir General',media_url:'https://www.facebook.com/61594995191915/videos/live-service-with-judah-one-prayer-ground-give-your-tithe-offering-through-the-t/1151657071021092/',playlist_category:'Judah One Channel'},
-   {id:'heir-general-cross-over-retreat-2',title:'Cross Over Retreat Service',speaker:'Apostle Professor Judah One • Heir General',media_url:'https://www.facebook.com/share/v/1AT33RYDA5/',playlist_category:'Judah One Channel'}
+   {id:'heir-general-live-service-prayer-ground',title:'Live Service with Judah One — Prayer Ground',speaker:'Apostle Professor Judah One • Heir General',media_url:'https://www.facebook.com/61594995191915/videos/live-service-with-judah-one-prayer-ground-give-your-tithe-offering-through-the-t/1151657071021092/',playlist_category:'Judah One Channel'}
   ];
   const curatedUrls=new Set(curated.map(v=>v.media_url));
   list=[...curated,...list.filter(v=>!curatedUrls.has(v.media_url))];
-  list=list.filter(v=>!isPlayTheFlute(v));
+  list=list.filter(v=>!isPlayTheFlute(v)&&!/cross\\s*over/i.test(String(v.title||'')));
  }
  return list;
 }
