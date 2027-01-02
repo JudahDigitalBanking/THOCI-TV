@@ -4,7 +4,7 @@ const $=id=>document.getElementById(id);
 const SUPABASE_URL="https://jqvwvayrjmwphgpdnrbm.supabase.co",SUPABASE_KEY="sb_publishable_SH1gmg8dVbIFYZmiYeIDQA_ZLg8DnzP",TOKEN_URL=SUPABASE_URL+"/functions/v1/thoci-livekit-token",RECORDING_URL=SUPABASE_URL+"/functions/v1/thoci-livekit-recording",ROOM_NAME="thoci-tv-main";
 let lowerThirdVisible=false;let sb=null,room=null,radioRoom=null,radioAudioTrack=null,sdk=null,activeSocialRelay=null,activeYoutubeRelay=null,activeCloudRecording=null,relayStatus=null,cameraStream=null,screenStream=null,sourceVideo=null,activeSource=null,remoteCameras=new Map(),mediaItems=[],mediaIndex=-1,mediaUrl=null,raf=0,canvasStream=null,mixCtx=null,mixDestination=null,micSource=null,mediaSource=null,micGain=null,mediaGain=null,recorder=null,chunks=[],muted=false,live=false,activePresentation="",showLogo=true,showClock=true,showPrayer=true,prayerLineText="Prayer: 0700-7000566"+String.fromCharCode(10)+"WhatsApp: +2348101589945";
 const brandLogo=new Image();brandLogo.src="./logo.svg";
-const canvas=document.createElement("canvas");canvas.width=1920;canvas.height=1080;const ctx=canvas.getContext("2d");
+const canvas=document.createElement("canvas");canvas.width=1280;canvas.height=720;const ctx=canvas.getContext("2d");ctx.scale(2/3,2/3);let lastDrawAt=0;
 const status=t=>{const e=$("status");if(e)e.textContent=t;const s=$("broadcastStatus");if(s)s.textContent=t;};
 const err=e=>{console.error("THOCI Studio",e);status("ERROR · "+(e?.message||e));};
 function addControls(){
@@ -20,9 +20,10 @@ function addControls(){
 function refreshRemoteCameras(){const s=$("remoteCamera");if(!s)return;const chosen=s.value;s.innerHTML="<option value=\"local\">This device — local camera</option>";remoteCameras.forEach((v,id)=>{const o=document.createElement("option");o.value=id;o.textContent=v.participant.name||id;s.append(o)});if([...s.options].some(o=>o.value===chosen))s.value=chosen;}
 function drawCover(text){ctx.fillStyle="#071b49";ctx.fillRect(0,0,1920,1080);ctx.fillStyle="#e1b84e";ctx.textAlign="center";ctx.font="bold 58px Georgia";if(brandLogo.complete&&brandLogo.naturalWidth)ctx.drawImage(brandLogo,760,300,400,400);ctx.fillStyle="#fff";ctx.font="42px Georgia";ctx.fillText(text||"RAISING HEIRS · TAKING NATIONS",960,535);}
 function draw(){
- ctx.fillStyle="#030914";ctx.fillRect(0,0,canvas.width,canvas.height);
+ const frameNow=performance.now();if(frameNow-lastDrawAt<66){raf=requestAnimationFrame(draw);return;}lastDrawAt=frameNow;
+ ctx.fillStyle="#030914";ctx.fillRect(0,0,1920,1080);
  const source=activeSource||sourceVideo;
- if(source&&source.readyState>=2&&source.videoWidth){const scale=Math.max(canvas.width/source.videoWidth,canvas.height/source.videoHeight);const w=source.videoWidth*scale,h=source.videoHeight*scale;ctx.drawImage(source,(canvas.width-w)/2,(canvas.height-h)/2,w,h);}else drawCover("RAISING HEIRS · TAKING NATIONS");
+ if(source&&source.readyState>=2&&source.videoWidth){const scale=Math.max(1920/source.videoWidth,1080/source.videoHeight);const w=source.videoWidth*scale,h=source.videoHeight*scale;ctx.drawImage(source,(1920-w)/2,(1080-h)/2,w,h);}else drawCover("RAISING HEIRS · TAKING NATIONS");
  // Selected programme media takes the full broadcast screen, not a tiny picture-in-picture.
  const m=$("media"),im=$("image");
  if(m&&m.src&&m.style.display!=="none"&&m.readyState>=2&&m.videoWidth){ctx.fillStyle="#000";ctx.fillRect(0,0,1920,1080);const scale=Math.min(1920/m.videoWidth,1080/m.videoHeight),w=m.videoWidth*scale,h=m.videoHeight*scale;ctx.drawImage(m,(1920-w)/2,(1080-h)/2,w,h);}
@@ -85,7 +86,7 @@ async function goLive(){
  status("CHECKING ADMIN ACCESS…");await thociStepTimeout(initAuth(),"Administrator sign-in check",12000);status("LOADING LIVE BROADCAST ENGINE…");await thociStepTimeout(loadSDK(),"Live broadcast engine loading",15000);
  if(!cameraStream&&!screenStream)await setCamera();
  await thociStepTimeout(setupAudio(),"Audio setup",12000);
- canvasStream=canvas.captureStream(30);const audioTracks=mixDestination.stream.getAudioTracks();audioTracks.forEach(t=>canvasStream.addTrack(t));
+ canvasStream=canvas.captureStream(15);const audioTracks=mixDestination.stream.getAudioTracks();audioTracks.forEach(t=>canvasStream.addTrack(t));
  status("REQUESTING SECURE LIVE BROADCAST ACCESS…");const credentials=await thociStepTimeout(getPublisherToken(),"Secure broadcast access request",15000);status("CONNECTING TO THOCI LIVE SERVER…");const {Room,RoomEvent}=sdk;room=new Room({adaptiveStream:false,dynacast:false});
  room.on(RoomEvent.Disconnected,()=>{if(live){live=false;status("LIVE CONNECTION LOST · RECONNECT REQUIRED");$("goLive").disabled=false;$("endLive").disabled=true;}});
  room.on(RoomEvent.TrackSubscribed,(track,publication,participant)=>{
