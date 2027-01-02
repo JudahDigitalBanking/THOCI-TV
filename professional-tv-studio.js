@@ -9,9 +9,11 @@ const status=t=>{const e=$("status");if(e)e.textContent=t;const s=$("broadcastSt
 const err=e=>{console.error("THOCI Studio",e);status("ERROR · "+(e?.message||e));};
 function addControls(){
  const bar=document.querySelector(".toolbar");if(!bar)return;
- const go=document.createElement("button");go.id="goLive";go.className="gold";go.textContent="🔴 GO LIVE TO THOCI TV";bar.insertBefore(go,bar.querySelector("#record"));
- const stop=document.createElement("button");stop.id="endLive";stop.textContent="■ END LIVE";stop.disabled=true;bar.insertBefore(stop,bar.querySelector("#record"));
- const label=document.createElement("span");label.id="broadcastStatus";label.className="status";label.textContent="LIVEKIT · OFFLINE";bar.append(label);
+ const go=$("goLive")||document.createElement("button");go.id="goLive";go.className="gold";go.textContent="🔴 GO LIVE TO THOCI TV";go.style.cssText="background:#c62828;color:#fff;font-weight:900;min-width:190px";
+ if(!go.isConnected)bar.insertBefore(go,bar.querySelector("#record"));
+ const stop=$("endLive")||document.createElement("button");stop.id="endLive";stop.textContent="■ END LIVE";stop.disabled=true;
+ if(!stop.isConnected)bar.insertBefore(stop,bar.querySelector("#record"));
+ let label=$("broadcastStatus");if(!label){label=document.createElement("span");label.id="broadcastStatus";label.className="status";label.textContent="LIVEKIT · OFFLINE";bar.append(label);}
  const preview=document.querySelector(".preview");const slide=$("slide");
  if(slide){const ref=document.createElement("div");ref.id="slideRef";ref.className="muted";slide.after(ref);}
 }
