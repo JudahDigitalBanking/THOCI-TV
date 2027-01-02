@@ -1570,8 +1570,8 @@ document.addEventListener('DOMContentLoaded',()=>{
    const button=$("thociJoinLive");if(button)button.disabled=true;
    let pendingViewer=null;
    try{
-     const {Room,RoomEvent,VideoQuality}=await loadSDK();const credentials=await getToken("viewer");
-     pendingViewer=new Room({adaptiveStream:true,dynacast:true});viewerRoom=pendingViewer;
+     const {Room,RoomEvent}=await loadSDK();const credentials=await getToken("viewer");
+     pendingViewer=new Room({adaptiveStream:true,dynacast:true,autoSubscribe:true});viewerRoom=pendingViewer;
      const box=$("thociLiveRemote"),slate=$("thociLiveWelcomeSlate"),branding=$("thociLiveBrandOverlay");
      if(box){box.style.cssText+=";display:block!important;position:relative!important;width:100vw!important;max-width:100vw!important;aspect-ratio:16/9!important;height:auto!important;min-height:0!important;max-height:none!important;margin:14px 0 0 calc(50% - 50vw)!important;padding:0!important;overflow:hidden!important;background:#000!important;isolation:isolate"}
      if(slate){slate.style.cssText+=";display:flex!important;position:absolute!important;inset:0!important;z-index:20!important;opacity:1!important;visibility:visible!important"}
@@ -1585,9 +1585,8 @@ document.addEventListener('DOMContentLoaded',()=>{
        el.style.cssText=track.kind==="video"?"position:absolute!important;inset:0!important;display:block!important;width:100%!important;height:100%!important;min-width:100%!important;min-height:100%!important;max-width:none!important;max-height:none!important;object-fit:cover!important;object-position:center center!important;background:#000!important;z-index:2!important":"display:none!important";
        el.setAttribute("playsinline","");el.setAttribute("webkit-playsinline","");el.autoplay=true;
        if(track.kind==="video"){
-         if(window.THOCI_GLOBAL_DATA_SAVER!==false){
-           try{publication?.setVideoQuality?.(VideoQuality.LOW);publication?.setVideoDimensions?.({width:256,height:144});}catch(err){console.warn("THOCI low-data live quality request:",err);}
-         }
+         // Do not force a low-resolution layer; receive the broadcaster's
+         // published video layer so the public player always gets a picture.
          el.controls=true;el.muted=false;
          el.addEventListener("playing",()=>{
            const welcome=$("thociLiveWelcomeSlate");
@@ -1632,6 +1631,26 @@ document.addEventListener('DOMContentLoaded',()=>{
      });
      viewerStatus("Connecting to THOCI TV automatically…");
      await pendingViewer.connect(credentials.serverUrl,credentials.token);
+     // Explicitly attach tracks that are already subscribed after room sync.
+     for(const participant of pendingViewer.remoteParticipants.values()){
+       for(const publication of participant.trackPublications.values()){
+         if(publication.track && publication.isSubscribed){
+           const remoteBox=$("thociLiveRemote");
+           const sid=publication.trackSid||"";
+           const alreadyAttached=[...(remoteBox?.querySelectorAll("video,audio")||[])].some(el=>el.dataset.thociTrackSid===sid);
+           if(remoteBox&&!alreadyAttached){
+             const track=publication.track;
+             const el=track.attach();
+             el.dataset.thociTrackSid=sid;
+             el.style.cssText=track.kind==="video"?"position:absolute!important;inset:0!important;display:block!important;width:100%!important;height:100%!important;min-width:100%!important;min-height:100%!important;max-width:none!important;max-height:none!important;object-fit:contain!important;background:#000!important;z-index:2!important":"display:none!important";
+             el.setAttribute("playsinline","");el.setAttribute("webkit-playsinline","");el.autoplay=true;
+             remoteBox.appendChild(el);
+             if(track.kind==="video"){el.muted=true;el.play?.().catch(()=>{});el.addEventListener("playing",()=>{if(slate){slate.style.opacity="0";setTimeout(()=>{slate.style.display="none"},850)}viewerStatus("🔴 THOCI TV IS LIVE · Incoming studio stream is playing.")},{once:true});}
+             else el.play?.().catch(()=>{});
+           }
+         }
+       }
+     }
      viewerReconnectDelay=3000;
      if(viewerReconnectTimer){clearTimeout(viewerReconnectTimer);viewerReconnectTimer=null}
      startAudienceTracking();
