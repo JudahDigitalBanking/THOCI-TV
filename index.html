@@ -1557,52 +1557,93 @@ document.addEventListener('DOMContentLoaded',()=>{
    try{if(radioMuted)await radioLocalTrack.mute();else await radioLocalTrack.unmute();const b=$("thociMuteRadioMic");if(b)b.textContent=radioMuted?"Unmute Radio Microphone":"Mute Radio Microphone";const s=$("thociRadioLiveStudioStatus");if(s)s.textContent=radioMuted?"Radio microphone muted. Radio broadcast remains live.":"Radio microphone is on. Radio broadcast remains live.";}
    catch(err){const s=$("thociRadioLiveStudioStatus");if(s)s.textContent="Microphone control failed: "+err.message;}
  }
+ let viewerConnecting=false,viewerReconnectTimer=null,viewerReconnectDelay=3000,viewerPageClosing=false;
+ function scheduleViewerReconnect(){
+   if(viewerPageClosing||viewerReconnectTimer||viewerRoom)return;
+   const wait=viewerReconnectDelay;
+   viewerReconnectTimer=setTimeout(()=>{viewerReconnectTimer=null;if(!viewerPageClosing&&!viewerRoom)joinViewer()},wait);
+   viewerReconnectDelay=Math.min(Math.round(viewerReconnectDelay*1.7),30000);
+ }
  async function joinViewer(){
+   if(viewerRoom||viewerConnecting||viewerPageClosing)return;
+   viewerConnecting=true;
    const button=$("thociJoinLive");if(button)button.disabled=true;
+   let pendingViewer=null;
    try{
      const {Room,RoomEvent,VideoQuality}=await loadSDK();const credentials=await getToken("viewer");
-     viewerRoom=new Room({adaptiveStream:true,dynacast:true});
+     pendingViewer=new Room({adaptiveStream:true,dynacast:true});viewerRoom=pendingViewer;
      const box=$("thociLiveRemote"),slate=$("thociLiveWelcomeSlate"),branding=$("thociLiveBrandOverlay");
      if(box){box.style.cssText+=";display:block!important;position:relative!important;width:100vw!important;max-width:100vw!important;aspect-ratio:16/9!important;height:auto!important;min-height:0!important;max-height:none!important;margin:14px 0 0 calc(50% - 50vw)!important;padding:0!important;overflow:hidden!important;background:#000!important;isolation:isolate"}
-     // Show the branded welcome intro immediately, before any live video arrives.
      if(slate){slate.style.cssText+=";display:flex!important;position:absolute!important;inset:0!important;z-index:20!important;opacity:1!important;visibility:visible!important"}
      if(branding){branding.style.cssText+=";display:flex!important;position:absolute!important;top:8px!important;left:8px!important;right:8px!important;z-index:30!important;visibility:visible!important;opacity:1!important"}
-     viewerRoom.on(RoomEvent.TrackSubscribed,(track,publication)=>{
+     pendingViewer.on(RoomEvent.ParticipantConnected,(participant)=>{
+       if((participant.identity||"").includes("ifastek-tv-rtmp")||(participant.name||"").includes("Ifastek"))viewerStatus("🔴 THOCI TV incoming studio stream detected. Connecting the live picture automatically…");
+     });
+     pendingViewer.on(RoomEvent.TrackSubscribed,(track,publication,participant)=>{
        const remoteBox=$("thociLiveRemote");if(!remoteBox)return;
        const el=track.attach();
        el.style.cssText=track.kind==="video"?"position:absolute!important;inset:0!important;display:block!important;width:100%!important;height:100%!important;min-width:100%!important;min-height:100%!important;max-width:none!important;max-height:none!important;object-fit:cover!important;object-position:center center!important;background:#000!important;z-index:2!important":"display:none!important";
-       el.setAttribute("playsinline","");el.setAttribute("webkit-playsinline","");
+       el.setAttribute("playsinline","");el.setAttribute("webkit-playsinline","");el.autoplay=true;
        if(track.kind==="video"){
-         // Request the lowest available simulcast layer while Global Data Saver is ON.
-         // Adaptive Stream stays enabled and falls back gracefully for non-simulcast sources.
          if(window.THOCI_GLOBAL_DATA_SAVER!==false){
            try{publication?.setVideoQuality?.(VideoQuality.LOW);publication?.setVideoDimensions?.({width:256,height:144});}catch(err){console.warn("THOCI low-data live quality request:",err);}
          }
-         el.controls=true;el.autoplay=true;el.muted=false;
+         el.controls=true;el.muted=false;
          el.addEventListener("playing",()=>{
            const welcome=$("thociLiveWelcomeSlate");
            if(welcome){welcome.style.transition="opacity .8s ease";welcome.style.opacity="0";setTimeout(()=>{welcome.style.display="none"},850)}
+           viewerStatus("🔴 THOCI TV IS LIVE · Incoming studio stream is playing.");
          },{once:true});
        }
        remoteBox.appendChild(el);
-       // Keep the logo and prayer-line overlay above the attached LiveKit video.
        if(slate)remoteBox.appendChild(slate);
        if(branding)remoteBox.appendChild(branding);
-       if(track.kind==="video")el.play?.().catch(()=>{viewerStatus("Live video is connected. Tap the video to start playback if your browser blocks autoplay.")});
+       if(track.kind==="video"){
+         el.play?.().catch(()=>{
+           el.muted=true;
+           el.play?.().then(()=>viewerStatus("🔴 THOCI TV IS LIVE · Picture is playing. Tap the video once to enable sound if your browser blocks audio autoplay.")).catch(()=>viewerStatus("THOCI TV stream connected. Tap the video to begin playback."));
+         });
+         el.addEventListener("click",()=>{el.muted=false;el.play?.().catch(()=>{});},{passive:true});
+       }else{
+         el.play?.().catch(()=>viewerStatus("THOCI TV audio is connected. Tap the live video once if your browser blocks audio autoplay."));
+       }
      });
-     viewerRoom.on(RoomEvent.Disconnected,()=>{
+     pendingViewer.on(RoomEvent.TrackUnsubscribed,(track)=>{
+       try{track.detach().forEach(element=>element.remove())}catch{}
+       if(track.kind==="video"){
+         if(slate){slate.style.display="flex";slate.style.opacity="1"}
+         viewerStatus("THOCI TV is connected and waiting for the next studio video. The next Ifastek stream will appear automatically.");
+       }
+     });
+     pendingViewer.on(RoomEvent.ParticipantDisconnected,(participant)=>{
+       if((participant.identity||"").includes("ifastek-tv-rtmp")||(participant.name||"").includes("Ifastek")){
+         if(slate){slate.style.display="flex";slate.style.opacity="1"}
+         viewerStatus("Studio stream ended. THOCI TV is standing by for the next Ifastek broadcast automatically.");
+       }
+     });
+     pendingViewer.on(RoomEvent.Disconnected,()=>{
        stopAudienceTracking();
+       if(viewerRoom===pendingViewer)viewerRoom=null;
        if(slate){slate.style.display="flex";slate.style.opacity="1"}
        if(branding){branding.style.display="flex";branding.style.opacity="1"}
-       viewerStatus("The live broadcast has ended or the connection was lost.");
+       viewerStatus("THOCI TV connection interrupted. Reconnecting automatically…");
        if(button){button.disabled=false;button.textContent="Reconnect to live broadcast"}
+       scheduleViewerReconnect();
      });
-     viewerStatus("Connecting to THOCI TV live broadcast…");
-     await viewerRoom.connect(credentials.serverUrl,credentials.token);
+     viewerStatus("Connecting to THOCI TV automatically…");
+     await pendingViewer.connect(credentials.serverUrl,credentials.token);
+     viewerReconnectDelay=3000;
+     if(viewerReconnectTimer){clearTimeout(viewerReconnectTimer);viewerReconnectTimer=null}
      startAudienceTracking();
-     viewerStatus("Connected. Waiting for Apostle Professor Judah One or the THOCI broadcast team to go on air…");
-     if(button)button.textContent="Connected to live TV";
-   }catch(err){viewerStatus(err.message||"Could not connect to the live broadcast.");if(button){button.disabled=false;button.textContent="Try joining again"}}
+     viewerStatus("THOCI TV is connected and standing by. When Ifastek starts streaming, the live picture will appear automatically.");
+     if(button){button.disabled=false;button.textContent="Connected · Auto Live Enabled"}
+   }catch(err){
+     if(viewerRoom===pendingViewer)viewerRoom=null;
+     try{await pendingViewer?.disconnect()}catch{}
+     viewerStatus((err.message||"Could not connect to THOCI TV.")+" · Retrying automatically…");
+     if(button){button.disabled=false;button.textContent="Auto reconnecting…"}
+     scheduleViewerReconnect();
+   }finally{viewerConnecting=false}
  }
  // No orientation prompt or gate: the phone may broadcast in either orientation.
  // The TV player and recording layout remain widescreen; device/browser handles rotation.
@@ -1826,10 +1867,10 @@ document.addEventListener('DOMContentLoaded',()=>{
  $("thociSwitchPhoneCamera")?.addEventListener("click",switchCamera);
  $("thociMutePhoneMic")?.addEventListener("click",toggleMic);
  $("thociJoinLive")?.addEventListener("click",joinViewer);
- // Auto-connect the public channel player so it is ready before the studio goes on air.
- setTimeout(()=>{if(!$("thociJoinLive")?.disabled&&!viewerRoom)joinViewer()},1800);
+ // Auto-connect the public channel player before the studio goes on air; reconnect automatically after network interruptions.
+ setTimeout(()=>{if(!$("thociJoinLive")?.disabled&&!viewerRoom)joinViewer()},800);
  $("thociFullscreenLive")?.addEventListener("click",async()=>{const box=$("thociLiveRemote");if(!box)return;try{if(!document.fullscreenElement){await box.requestFullscreen();try{await screen.orientation?.lock?.("landscape")}catch{}}else await document.exitFullscreen()}catch{viewerStatus("Full-screen mode is not available here. Use the video player's full-screen control.")}});
- window.addEventListener("pagehide",()=>{try{stopAudienceTracking();studioRoom?.disconnect();viewerRoom?.disconnect();localTracks.forEach(t=>t.stop())}catch{}});
+ window.addEventListener("pagehide",()=>{viewerPageClosing=true;if(viewerReconnectTimer)clearTimeout(viewerReconnectTimer);viewerReconnectTimer=null;try{stopAudienceTracking();studioRoom?.disconnect();viewerRoom?.disconnect();localTracks.forEach(t=>t.stop())}catch{}});
 })();
 </script>
 <script>
