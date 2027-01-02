@@ -38,6 +38,7 @@ function draw(){
  if(presentation){ctx.fillStyle="#071b49e8";ctx.fillRect(220,210,1480,600);ctx.strokeStyle="#e1b84e";ctx.lineWidth=8;ctx.strokeRect(220,210,1480,600);ctx.fillStyle="#e1b84e";ctx.textAlign="center";ctx.font="bold 38px Arial";ctx.fillText(presentationTitle.slice(0,70),960,300);ctx.fillStyle="#fff";ctx.font="48px Georgia";const words=presentation.split(/\s+/);let lines=[],line="";for(const word of words){const test=line?line+" "+word:word;if(ctx.measureText(test).width>1300){lines.push(line);line=word;}else line=test;}if(line)lines.push(line);lines.slice(0,7).forEach((x,i)=>ctx.fillText(x,960,410+i*62));}
  raf=requestAnimationFrame(draw);
 }
+function thociStepTimeout(promise,label,ms=15000){let timer;return Promise.race([Promise.resolve(promise),new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error(label+" timed out after "+Math.round(ms/1000)+" seconds. Check your connection and try again.")),ms);})]).finally(()=>clearTimeout(timer));}
 async function initAuth(){
  if(!window.supabase){await new Promise((resolve,reject)=>{const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";s.onload=resolve;s.onerror=()=>reject(new Error("Authentication library could not load."));document.head.append(s);});}
  if(!sb)sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storage:localStorage}});
@@ -81,11 +82,11 @@ async function setupAudio(){
 }
 async function goLive(){
  if(live)return;try{
- status("CHECKING ADMIN ACCESS…");await initAuth();status("LOADING LIVE BROADCAST ENGINE…");await loadSDK();
+ status("CHECKING ADMIN ACCESS…");await thociStepTimeout(initAuth(),"Administrator sign-in check",12000);status("LOADING LIVE BROADCAST ENGINE…");await thociStepTimeout(loadSDK(),"Live broadcast engine loading",15000);
  if(!cameraStream&&!screenStream)await setCamera();
- await setupAudio();
+ await thociStepTimeout(setupAudio(),"Audio setup",12000);
  canvasStream=canvas.captureStream(30);const audioTracks=mixDestination.stream.getAudioTracks();audioTracks.forEach(t=>canvasStream.addTrack(t));
- status("REQUESTING SECURE LIVE BROADCAST ACCESS…");const credentials=await getPublisherToken();status("CONNECTING TO THOCI LIVE SERVER…");const {Room,RoomEvent}=sdk;room=new Room({adaptiveStream:true,dynacast:true});
+ status("REQUESTING SECURE LIVE BROADCAST ACCESS…");const credentials=await thociStepTimeout(getPublisherToken(),"Secure broadcast access request",15000);status("CONNECTING TO THOCI LIVE SERVER…");const {Room,RoomEvent}=sdk;room=new Room({adaptiveStream:true,dynacast:true});
  room.on(RoomEvent.Disconnected,()=>{if(live){live=false;status("LIVE CONNECTION LOST · RECONNECT REQUIRED");$("goLive").disabled=false;$("endLive").disabled=true;}});
  room.on(RoomEvent.TrackSubscribed,(track,publication,participant)=>{
   if(track.kind!=="video")return;
@@ -100,9 +101,9 @@ async function goLive(){
  room.on(RoomEvent.ParticipantDisconnected,(participant)=>{
   const item=remoteCameras.get(participant.identity);if(item){item.video.remove();remoteCameras.delete(participant.identity);if(activeSource===item.video){activeSource=sourceVideo;$("video").srcObject=sourceVideo?.srcObject||null;}refreshRemoteCameras();}
  });
- await room.connect(credentials.serverUrl,credentials.token);status("CONNECTED · PUBLISHING PROGRAMME VIDEO…");
- const videoTrack=new sdk.LocalVideoTrack(canvasStream.getVideoTracks()[0]);await room.localParticipant.publishTrack(videoTrack,{simulcast:true});
- status("VIDEO PUBLISHED · PUBLISHING PROGRAMME AUDIO…");const audioTrack=new sdk.LocalAudioTrack(audioTracks[0]);await room.localParticipant.publishTrack(audioTrack);
+ await thociStepTimeout(room.connect(credentials.serverUrl,credentials.token),"THOCI live server connection",20000);status("CONNECTED · PUBLISHING PROGRAMME VIDEO…");
+ const videoTrack=new sdk.LocalVideoTrack(canvasStream.getVideoTracks()[0]);await thociStepTimeout(room.localParticipant.publishTrack(videoTrack,{simulcast:true}),"Programme video publishing",15000);
+ status("VIDEO PUBLISHED · PUBLISHING PROGRAMME AUDIO…");const audioTrack=new sdk.LocalAudioTrack(audioTracks[0]);await thociStepTimeout(room.localParticipant.publishTrack(audioTrack),"Programme audio publishing",15000);
  live=true;$("goLive").disabled=true;$("endLive").disabled=false;status("🔴 LIVE ON THOCI TV · CONNECTING RADIO…");try{await startRadioSimulcast(audioTracks[0]);status("🔴 LIVE ON THOCI TV + THOCI RADIO · TV VIDEO/AUDIO AND RADIO AUDIO ARE LIVE");}catch(radioError){console.error("THOCI Radio simulcast failed",radioError);status("⚠️ TV IS LIVE · RADIO DID NOT CONNECT: "+(radioError?.message||radioError));}try{await checkRelayStatus();if(relayStatus?.externalRelayEnabled&&(relayStatus.facebookConfigured||($("facebookRtmpUrl")?.value.trim()&&$("facebookStreamKey")?.value.trim()))){await startSocialRelay();status("🔴 THOCI TV + RADIO LIVE · FACEBOOK STREAM SENDING AUTOMATICALLY");}else if(relayStatus&&!relayStatus.externalRelayEnabled){$("destinationStatus").textContent="TV and Radio are live. Facebook auto-stream is locked by the server safety setting; owner approval is required.";}else if(relayStatus){$("destinationStatus").textContent="TV and Radio are live. No saved Facebook destination was found; save the Facebook RTMPS details first.";} }catch(relayError){console.error("Automatic Facebook simulcast failed",relayError);$("destinationStatus").textContent="FACEBOOK AUTO-STREAM NEEDS ATTENTION · "+(relayError?.message||relayError);}try{if(relayStatus?.youtubeConfigured||$("youtubeStreamKey")?.value.trim()){await startYoutubeRelay();status("🔴 THOCI TV + RADIO + FACEBOOK + YOUTUBE STREAMING");}else if(relayStatus){$("destinationStatus").textContent+=" · YouTube destination not configured; save YouTube RTMPS details first.";}}catch(youtubeError){console.error("Automatic YouTube simulcast failed",youtubeError);$("destinationStatus").textContent+=" · YOUTUBE AUTO-STREAM NEEDS ATTENTION · "+(youtubeError?.message||youtubeError);}updateRelayButtons();try{await startCloudRecording();status("🔴 LIVE ON THOCI TV · CLOUD RECORDING ACTIVE");}catch(recordError){console.error("Automatic THOCI cloud recording failed",recordError);status("🔴 LIVE ON THOCI TV · CLOUD RECORDING NEEDS ATTENTION: "+(recordError?.message||recordError));if($("cloudRecordingStatus"))$("cloudRecordingStatus").textContent="AUTOMATIC CLOUD RECORDING FAILED · "+(recordError?.message||recordError);}
  }catch(e){err(e);await cleanupTracks(false);$("goLive").disabled=false;}
 }
