@@ -1609,6 +1609,7 @@ document.addEventListener('DOMContentLoaded',()=>{
      pendingViewer.on(RoomEvent.TrackSubscribed,(track,publication,participant)=>{
        const remoteBox=$("thociLiveRemote");if(!remoteBox)return;
        const el=track.attach();
+       el.dataset.thociTrackSid=publication?.trackSid||"";
        el.style.cssText=track.kind==="video"?"position:absolute!important;inset:0!important;display:block!important;width:100%!important;height:100%!important;min-width:100%!important;min-height:100%!important;max-width:none!important;max-height:none!important;object-fit:cover!important;object-position:center center!important;background:#000!important;z-index:2!important":"display:none!important";
        el.setAttribute("playsinline","");el.setAttribute("webkit-playsinline","");el.autoplay=true;
        if(track.kind==="video"){
@@ -1676,8 +1677,16 @@ document.addEventListener('DOMContentLoaded',()=>{
              el.style.cssText=track.kind==="video"?"position:absolute!important;inset:0!important;display:block!important;width:100%!important;height:100%!important;min-width:100%!important;min-height:100%!important;max-width:none!important;max-height:none!important;object-fit:contain!important;background:#000!important;z-index:2!important":"display:none!important";
              el.setAttribute("playsinline","");el.setAttribute("webkit-playsinline","");el.autoplay=true;
              remoteBox.appendChild(el);
-             if(track.kind==="video"){el.muted=true;el.play?.().catch(()=>{});el.addEventListener("playing",()=>{if(slate){slate.style.opacity="0";setTimeout(()=>{slate.style.display="none"},850)}viewerStatus("🔴 THOCI TV IS LIVE · Incoming studio stream is playing.")},{once:true});}
-             else el.play?.().catch(()=>{});
+             if(track.kind==="video"){
+               el.controls=true;el.muted=true;
+               el.addEventListener("playing",()=>{
+                 document.body.classList.add("thoci-incoming-live-active");
+                 if(slate){slate.style.transition="opacity .25s ease";slate.style.opacity="0";setTimeout(()=>{slate.style.display="none"},250)}
+                 viewerStatus("🔴 THOCI TV IS LIVE · Incoming Ifastek broadcast has taken over the channel.");
+               },{once:true});
+               el.play?.().catch(()=>viewerStatus("Incoming THOCI TV picture is connected. Tap the video once if playback is blocked."));
+               el.addEventListener("click",()=>{el.muted=false;el.play?.().catch(()=>{});},{passive:true});
+             } else el.play?.().catch(()=>{});
            }
          }
        }
